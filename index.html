@@ -195,7 +195,7 @@ let memOK=true;
 const load=()=>{try{const s=localStorage.getItem(KEY);if(s){const o=JSON.parse(s),d=defaults();['lib','routines','sessions'].forEach(k=>delete o[k]);return {...d,...o,cfg:{...d.cfg,...(o.cfg||{})}}}}catch(e){memOK=false}return defaults()};
 let D=load();
 const snap=()=>{try{if(!(D.members.length+D.passes.length))return;const k='nbf_snap_'+today();if(localStorage.getItem(k))return;localStorage.setItem(k,JSON.stringify(D));const ks=Object.keys(localStorage).filter(x=>x.startsWith('nbf_snap_')).sort();while(ks.length>7)localStorage.removeItem(ks.shift())}catch(e){}};
-const save=()=>{try{snap();localStorage.setItem(KEY,JSON.stringify(D));$('#note').textContent='저장됨 · '+new Date().toTimeString().slice(0,5)}catch(e){memOK=false;$('#note').textContent='⚠ 저장 실패 — 백업 파일을 내려받으세요'}};
+const save=()=>{try{snap();localStorage.setItem(KEY,JSON.stringify(D));$('#note').innerHTML='저장됨 · '+hhmm()+(syncOn()?' · <span id="syncst">'+esc(syncMsg)+'</span>':'');queuePush()}catch(e){memOK=false;$('#note').textContent='⚠ 저장 실패 — 백업 파일을 내려받으세요'}};
 const ui={tab:'home',week:monday(today()),mon:today().slice(0,7),memQ:'',memF:'active',ls:'open',ms:'name'};
 
 /* ---------- 계산 ---------- */
@@ -465,11 +465,12 @@ const IMPORTS={members:['회원목록','회원명 상태 연락처 유입경로 
 function vSet(){
   const c=D.cfg;
   return `${memOK?'':'<div class="alert">⚠ 이 브라우저에서는 자동 저장이 막혀 있어요. 아래 “백업 내려받기”를 자주 쓰세요.</div>'}
-  <h2>백업·복원</h2>
+  ${syncHTML()}
+  <h2 style="margin-top:22px">백업·복원</h2>
   <p class="sub">앱 데이터는 이 기기 안에만 저장돼요. <b>백업 공유</b>를 누르면 구글 드라이브·카카오톡 등으로 바로 보낼 수 있어요.</p>
   <div class="acts" style="margin-top:6px"><button class="btn pri" style="margin-left:0" data-act="shareBackup" type="button">백업 공유(드라이브·카톡)</button><button class="btn" data-act="backup" type="button">파일로 내려받기</button><label class="btn" style="margin:0;display:inline-flex;align-items:center;color:var(--ink)">백업 불러오기<input type="file" id="rfile" accept=".json,application/json" hidden></label></div>
   <p class="hint">마지막 백업: ${c.lastBackup?fmtD(c.lastBackup):'없음'} · 현재 ${summ(D)}. 브라우저 데이터를 지우면 기록이 사라져요. 백업 파일에는 회원 정보가 있으니 개인 공간에만 보관하세요.</p>
-  ${(()=>{const ks=Object.keys(localStorage).filter(x=>x.startsWith('nbf_snap_')).sort().reverse();return ks.length?`<h3>자동 보관본 (매일 첫 실행 시점, 최근 7일)</h3><p class="hint" style="margin-top:0">실수로 지웠을 때 하루 전 상태로 되돌릴 수 있어요. 기기 고장·데이터 삭제에는 도움이 안 되니 백업도 꼭 받으세요.</p><div class="chips">${ks.map(k=>`<button class="chipb" data-act="snapRestore" data-k="${k}" type="button">${k.slice(9)} 되돌리기</button>`).join('')}</div>`:''})()}
+  ${(()=>{const ks=Object.keys(localStorage).filter(x=>x.startsWith('nbf_snap_')).sort().reverse();return ks.length?`<h3>자동 보관본 (매일 첫 실행 시점, 최근 7일)</h3><p class="hint" style="margin-top:0">실수로 지웠을 때 하루 전 상태로 되돌릴 수 있어요. 기기 고장·데이터 삭제에는 도움이 안 되니 백업도 꼭 받으세요.</p><div class="chips">${ks.map(k=>`<button class="chipb" data-act="snapRestore" data-k="${k}" type="button">${k.includes('~prev')?'연동 직전 내용':k.slice(9)} 되돌리기</button>`).join('')}</div>`:''})()}
   <h2 style="margin-top:22px">구글시트에서 가져오기</h2>
   <p class="sub">시트에서 <b>머리글 줄 포함</b>해서 표를 드래그해 복사(Ctrl+A → Ctrl+C)한 뒤 붙여넣고 “가져오기”를 누르세요. 처음 한 번만 하면 돼요.</p>
   <div class="box"><div class="two"><div><label>가져올 시트</label><select class="f" id="itype">${Object.entries(IMPORTS).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('')}</select></div><div><label>방식</label><select class="f" id="imode"><option value="add">추가·갱신(중복은 건너뜀)</option><option value="rep">해당 데이터 전부 바꾸기</option></select></div></div>
@@ -532,6 +533,107 @@ function exportCSV(t){let H,R;
   download('뉴바핏_'+t+'_'+today()+'.csv','\ufeff'+[H,...R].map(r=>r.map(csvCell).join(',')).join('\n'),'text/csv');
 }
 
+/* ---------- PC·핸드폰 연동 (구글 Apps Script) ---------- */
+const SK='nbf_sync';
+const SY=Object.assign({url:'',token:'',rev:0,hash:''},(()=>{try{return JSON.parse(localStorage.getItem(SK))||{}}catch(e){return{}}})());
+const syncSave=()=>{try{localStorage.setItem(SK,JSON.stringify(SY))}catch(e){}};
+const hsh=str=>{let h=5381;for(let i=0;i<str.length;i++)h=((h<<5)+h+str.charCodeAt(i))|0;return String(h)};
+const dataJson=()=>JSON.stringify(D);
+const syncOn=()=>!!(SY.url&&SY.token);
+const hhmm=()=>new Date().toTimeString().slice(0,5);
+let syncTimer,syncBusy=false,syncMsg='';
+function setSync(m){syncMsg=m;let el=$('#syncst');if(!el&&syncOn()&&$('#note')){$('#note').insertAdjacentHTML('beforeend',' · <span id="syncst"></span>');el=$('#syncst')}if(el)el.textContent=m;const e2=$('#syncbig');if(e2)e2.textContent=m}
+async function api(body){const r=await fetch(SY.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({token:SY.token,...body}),redirect:'follow'});return r.json()}
+function queuePush(){if(!syncOn())return;if(SY.hash&&hsh(dataJson())===SY.hash)return;setSync('☁ 동기화 대기');clearTimeout(syncTimer);syncTimer=setTimeout(()=>push(),2500)}
+async function push(force){if(!syncOn()||syncBusy)return;const j=dataJson();if(!force&&SY.hash&&hsh(j)===SY.hash)return;syncBusy=true;setSync('☁ 올리는 중…');
+  try{const r=await api({action:'put',baseRev:SY.rev,data:JSON.parse(j),force:!!force});
+    if(r.ok){SY.rev=r.rev;SY.hash=hsh(j);syncSave();setSync('☁ 동기화됨 '+hhmm())}
+    else if(r.conflict){syncBusy=false;await pull();return}
+    else setSync('⚠ '+(r.error==='auth'?'토큰이 달라요':'동기화 오류'))}
+  catch(e){setSync('⚠ 오프라인 — 연결되면 자동으로 올려요')}
+  syncBusy=false}
+const normData=o=>{const d=defaults();['lib','routines','sessions'].forEach(k=>delete o[k]);return {...d,...o,cfg:{...d.cfg,...(o.cfg||{})}}};
+function applyRemote(r,quiet){try{localStorage.setItem('nbf_snap_~prev',dataJson())}catch(e){}
+  D=normData(JSON.parse(JSON.stringify(r.data)));SY.rev=r.rev;SY.hash=hsh(dataJson());syncSave();save();render();setSync('☁ 동기화됨 '+hhmm());if(!quiet)toast('다른 기기의 최신 내용을 받았어요 → '+summ(D))}
+async function pull(){if(!syncOn()||syncBusy)return;if(dlg.open)return;setSync('☁ 확인 중…');
+  try{const r=await api({action:'get'});if(!r.ok){setSync('⚠ '+(r.error==='auth'?'토큰이 달라요':'동기화 오류'));return}
+    const hasLocal=D.members.length+D.passes.length+D.lessons.length>0;
+    const dirty=SY.hash?hsh(dataJson())!==SY.hash:hasLocal;
+    if(!r.data){if(hasLocal)await push(true);else setSync('☁ 동기화됨 '+hhmm());return}
+    if(r.rev===SY.rev){if(dirty)await push();else setSync('☁ 동기화됨 '+hhmm());return}
+    if(!dirty){applyRemote(r);return}
+    ui.pendingRemote=r;syncConflictDlg(r)}
+  catch(e){setSync('⚠ 오프라인 — 연결되면 자동으로 올려요')}}
+function syncConflictDlg(r){openDlg(`<h2>두 기기의 내용이 달라요</h2><p class="sub">이 기기에만 저장된 변경이 있고, 다른 기기에서도 내용이 바뀌었어요. 어느 쪽을 쓸지 골라 주세요.</p>
+  <div class="box"><b>이 기기</b><br>${summ(D)}</div><div class="box" style="margin-top:8px"><b>다른 기기(서버)</b><br>${summ(normData(JSON.parse(JSON.stringify(r.data))))}${r.updated?'<br><small>마지막 저장 '+esc(String(r.updated).replace('T',' ').slice(0,16))+' (UTC)</small>':''}</div>
+  <p class="hint">고르기 전의 이 기기 내용은 설정의 “자동 보관본 → 연동 직전 내용”에서 되돌릴 수 있어요.</p>
+  <div class="acts"><button class="btn pri" style="margin-left:0" data-act="syncTake" type="button">다른 기기 내용 받기</button><button class="btn" data-act="syncForce" type="button">이 기기 내용으로 덮어쓰기</button></div>`)}
+const b64e=o=>'NBF1.'+btoa(unescape(encodeURIComponent(JSON.stringify(o))));
+const b64d=t=>{try{return JSON.parse(decodeURIComponent(escape(atob(String(t).trim().replace(/^NBF1\./,'')))))}catch(e){return null}};
+const newToken=()=>{const a=new Uint8Array(24);crypto.getRandomValues(a);return [...a].map(x=>'abcdefghijklmnopqrstuvwxyz0123456789'[x%36]).join('')};
+const scriptText=tk=>`// 뉴바핏 센터관리 연동 스크립트 (내 구글 드라이브에 데이터 파일 1개를 저장합니다)
+const TOKEN = ${JSON.stringify(tk)};
+const FILE = 'nbf-center-data.json';
+function getFile_() {
+  const it = DriveApp.getFilesByName(FILE);
+  if (it.hasNext()) return it.next();
+  return DriveApp.createFile(FILE, JSON.stringify({ rev: 0, data: null }), 'application/json');
+}
+function out_(o) {
+  return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
+}
+function setup() { getFile_(); }
+function doGet() { return out_({ ok: true, msg: 'ready' }); }
+function doPost(e) {
+  let req;
+  try { req = JSON.parse(e.postData.contents); } catch (x) { return out_({ ok: false, error: 'bad request' }); }
+  if (req.token !== TOKEN) return out_({ ok: false, error: 'auth' });
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const f = getFile_();
+    const cur = JSON.parse(f.getBlob().getDataAsString());
+    if (req.action === 'ping') return out_({ ok: true, rev: cur.rev });
+    if (req.action === 'get') return out_({ ok: true, rev: cur.rev, updated: cur.updated || '', data: cur.data });
+    if (req.action === 'put') {
+      if (Number(req.baseRev) !== Number(cur.rev) && !req.force) return out_({ ok: false, conflict: true, rev: cur.rev });
+      const n = { rev: cur.rev + 1, updated: new Date().toISOString(), data: req.data };
+      f.setContent(JSON.stringify(n));
+      return out_({ ok: true, rev: n.rev });
+    }
+    return out_({ ok: false, error: 'unknown action' });
+  } finally { lock.releaseLock(); }
+}
+`;
+function syncHTML(){
+  if(syncOn())return `<h2>PC·핸드폰 연동</h2><div class="box"><b id="syncbig">${esc(syncMsg||'☁ 연결됨')}</b><p class="hint" style="margin-bottom:6px">수정하면 몇 초 뒤 자동으로 올라가고, 앱을 열 때마다 최신 내용을 받아와요. 인터넷이 없으면 연결될 때 올라가요.</p>
+  <div class="acts" style="margin-top:4px"><button class="btn pri" style="margin-left:0" data-act="syncNow" type="button">지금 동기화</button><button class="btn" data-act="syncCode" type="button">다른 기기용 연결 코드 복사</button><button class="btn dng" data-act="syncOff" type="button">연동 해제</button></div>
+  <p class="hint">연결 코드에는 접속 정보가 들어 있어요. 핸드폰에 붙여넣은 뒤 대화방에서 지우세요.</p></div>`;
+  return `<h2>PC·핸드폰 연동</h2><div class="box"><p class="sub" style="margin-top:0">내 구글 드라이브에 데이터를 저장해서 PC와 핸드폰이 같은 내용을 보게 해요. <b>처음 한 번만</b> 설정하면 돼요. (PC에서 하세요)</p>
+  <ol class="hint" style="padding-left:20px;line-height:1.8"><li>아래 <b>① 스크립트 복사</b>를 누릅니다.</li><li>script.google.com → <b>새 프로젝트</b>를 열고, 편집기의 기존 코드를 모두 지운 뒤 붙여넣고 저장(Ctrl+S)합니다.</li><li>위쪽 함수 선택에서 <b>setup</b>을 고르고 <b>실행</b> → 권한 검토 → 계정 선택 → “고급” → “(프로젝트 이름)으로 이동” → 허용합니다.</li><li><b>배포 → 새 배포</b> → 유형 “웹 앱” → 실행 사용자 <b>나</b>, 액세스 권한 <b>모든 사용자</b> → 배포합니다.</li><li>나온 <b>웹 앱 URL</b>(…/exec)을 아래에 붙여넣고 <b>② 연결하기</b>를 누릅니다.</li></ol>
+  <div class="acts" style="margin-top:4px"><button class="btn pri" style="margin-left:0" data-act="syncScript" type="button">① 스크립트 복사</button></div>
+  <label>웹 앱 URL</label><input class="f" id="sy_url" placeholder="https://script.google.com/macros/s/…/exec">
+  <label>또는 다른 기기에서 복사한 연결 코드</label><input class="f" id="sy_code" placeholder="NBF1.…">
+  <div class="acts"><button class="btn pri" style="margin-left:0" data-act="syncConnect" type="button">② 연결하기</button></div><p class="hint" id="syres"></p></div>`}
+const SYNC_ACT={
+ syncScript:()=>{if(!SY.token){SY.token=newToken();syncSave()}const t=scriptText(SY.token);(navigator.clipboard?.writeText(t)||Promise.reject()).then(()=>toast('스크립트를 복사했어요. script.google.com에 붙여넣으세요.'),()=>openDlg(`<h2>스크립트 복사</h2><p class="sub">아래 내용을 모두 선택(Ctrl+A)해서 복사하세요.</p><textarea class="f" id="scr" readonly style="min-height:300px;font-family:monospace;font-size:12px">${esc(t)}</textarea><div class="acts"><button class="btn" data-act="close" type="button">닫기</button></div>`))},
+ syncConnect:async()=>{const code=($('#sy_code')?.value||'').trim(),url=($('#sy_url')?.value||'').trim(),res=$('#syres');
+   let u=url,t=SY.token;if(code){const o=b64d(code);if(!o||!o.u||!o.t){res.textContent='연결 코드가 올바르지 않아요.';return}u=o.u;t=o.t}
+   if(!/^https:\/\/script\.google\.com\/macros\/s\/.+\/exec/.test(u)){res.textContent='웹 앱 URL이 올바르지 않아요. “…/exec”로 끝나는 주소를 붙여넣으세요.';return}
+   if(!t){res.textContent='먼저 “① 스크립트 복사”를 눌러 스크립트를 만드세요.';return}
+   SY.url=u;SY.token=t;SY.rev=0;SY.hash='';res.textContent='연결 확인 중…';
+   try{const r=await api({action:'ping'});if(!r.ok){SY.url='';res.textContent=r.error==='auth'?'토큰이 달라요. 스크립트를 다시 복사해 붙여넣고 새로 배포했는지 확인하세요.':'연결에 실패했어요.';return}
+     syncSave();toast('연결됐어요. 동기화를 시작합니다.');render();await pull()}
+   catch(e){SY.url='';res.textContent='연결에 실패했어요. 주소가 맞는지, 배포 때 “모든 사용자”를 골랐는지 확인하세요.'}},
+ syncNow:()=>{clearTimeout(syncTimer);pull()},
+ syncCode:()=>{const t=b64e({u:SY.url,t:SY.token});(navigator.clipboard?.writeText(t)||Promise.reject()).then(()=>toast('연결 코드를 복사했어요. 핸드폰 설정의 “연결 코드”에 붙여넣으세요.'),()=>openDlg(`<h2>연결 코드</h2><textarea class="f" readonly style="min-height:120px">${esc(t)}</textarea><div class="acts"><button class="btn" data-act="close" type="button">닫기</button></div>`))},
+ syncOff:()=>{if(!confirm('연동을 해제할까요? 이 기기의 데이터는 그대로 남고, 드라이브의 데이터 파일도 그대로 있어요.'))return;SY.url='';SY.token='';SY.rev=0;SY.hash='';syncSave();render()},
+ syncTake:()=>{const r=ui.pendingRemote;closeDlg();if(r)applyRemote(r)},
+ syncForce:()=>{ui.pendingRemote=null;closeDlg();try{localStorage.setItem('nbf_snap_~prev',dataJson())}catch(e){}push(true)}
+};
+document.addEventListener('visibilitychange',()=>{if(!syncOn())return;if(document.visibilityState==='visible')pull();else{clearTimeout(syncTimer);push()}});
+window.addEventListener('online',()=>{if(syncOn())pull()});
+
 /* ---------- 렌더·이벤트 ---------- */
 function render(){
   $$('#nav button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.t===ui.tab)));
@@ -580,10 +682,11 @@ const ACT={
    let isNew=false;if(!m){isNew=true;m={id:uid(),name:l.name,phone:l.phone||'',status:'진행중',source:l.src||'',locker:'',goal:'',caution:'',memo:l.memo||'',adj:0};D.members.push(m)}
    ui.payLead={id:l.id,mid:m.id,isNew};ui.payDef={type:l.type||'신규',count:l.count||'',amount:l.amount||'',src:l.src||''};save();render();payDlg(m.id)},
 
+ ...SYNC_ACT,
  leadF:b=>{ui.ls=b.dataset.s;render()},
  shareBackup:async()=>{D.cfg.lastBackup=today();save();const f=new File([JSON.stringify(D)],'nbf_backup_'+today()+'.json',{type:'application/json'});
    if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:'뉴바핏 백업'});render();toast('백업을 공유했어요 → '+summ(D))}catch(e){}}else ACT.backup()},
- snapRestore:b=>{const k=b.dataset.k;if(!confirm(k.slice(9)+' 시작 시점의 데이터로 되돌립니다. 현재 데이터는 사라져요. 먼저 백업을 받으셨나요?'))return;
+ snapRestore:b=>{const k=b.dataset.k;if(!confirm((k.includes('~prev')?'연동 직전 상태':k.slice(9)+' 시작 시점')+'의 데이터로 되돌립니다. 현재 데이터는 사라져요. 먼저 백업을 받으셨나요?'))return;
    try{const o=JSON.parse(localStorage.getItem(k));D={...defaults(),...o};save();render();toast('되돌렸어요 → '+summ(D))}catch(e){toast('되돌리지 못했어요.')}},
  lead:b=>leadDlg(b.dataset.id),
  saveLead:()=>{const f=F();if(!f.name?.trim())return $('#err').textContent='이름을 입력하세요.';
@@ -625,7 +728,8 @@ document.addEventListener('change',e=>{const t=e.target;
 /* 잠금 */
 function lockCheck(){const p=D.cfg.pin;if(!p)return;$('#lock').hidden=false;const i=$('#pin');i.oninput=()=>{if(i.value===p){$('#lock').hidden=true;i.value=''}};setTimeout(()=>i.focus(),50)}
 buildNav();applyTheme();render();save();lockCheck();try{navigator.storage?.persist?.()}catch(e){}
-window.__app={get D(){return D},ui,ACT,doImport,remain,expiry,render,expFlag,expV,tplText,todoList,renewalStats};
+if(syncOn())pull();
+window.__app={get D(){return D},SY,pull,push,scriptText,b64e,b64d,ui,ACT,doImport,remain,expiry,render,expFlag,expV,tplText,todoList,renewalStats};
 </script>
 <script>if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})</script></body>
 </html>
