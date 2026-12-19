@@ -191,7 +191,7 @@ const monShift=(m,n)=>{const [y,mo]=m.split('-').map(Number);const d=new Date(y,
 
 /* ---------- 데이터 ---------- */
 const KEY='nbf_center_v1';
-const defaults=()=>({snooze:{},members:[],passes:[],lessons:[],expenses:[],leads:[],cfg:{open:'07:00',close:'22:00',daysPer:4,goal:6000000,fixed:1280000,pin:'',feeCard:0.4,newGoal:5,reGoal:70,theme:'auto'}});
+const defaults=()=>({snooze:{},members:[],passes:[],lessons:[],expenses:[],leads:[],cfg:{open:'07:00',close:'22:00',daysPer:4,goal:5000000,fixed:1000000,pin:'',syncToken:'',feeCard:0.4,newGoal:5,reGoal:70,theme:'auto'}});
 let memOK=true;
 const load=()=>{try{const s=localStorage.getItem(KEY);if(s){const o=JSON.parse(s),d=defaults();['lib','routines','sessions'].forEach(k=>delete o[k]);return {...d,...o,cfg:{...d.cfg,...(o.cfg||{})}}}}catch(e){memOK=false}return defaults()};
 let D=load();
@@ -538,12 +538,13 @@ const SK='nbf_sync';
 const SY=Object.assign({url:'',token:'',rev:0,hash:''},(()=>{try{return JSON.parse(localStorage.getItem(SK))||{}}catch(e){return{}}})());
 const syncSave=()=>{try{localStorage.setItem(SK,JSON.stringify(SY))}catch(e){}};
 const hsh=str=>{let h=5381;for(let i=0;i<str.length;i++)h=((h<<5)+h+str.charCodeAt(i))|0;return String(h)};
-const dataJson=()=>JSON.stringify(D);
+const dataJson=()=>JSON.stringify({...D,cfg:{...D.cfg,syncToken:undefined}});
 const syncOn=()=>!!(SY.url&&SY.token);
+const syncTok=()=>((D.cfg&&D.cfg.syncToken)||SY.token);
 const hhmm=()=>new Date().toTimeString().slice(0,5);
 let syncTimer,syncBusy=false,syncMsg='';
 function setSync(m){syncMsg=m;let el=$('#syncst');if(!el&&syncOn()&&$('#note')){$('#note').insertAdjacentHTML('beforeend',' · <span id="syncst"></span>');el=$('#syncst')}if(el)el.textContent=m;const e2=$('#syncbig');if(e2)e2.textContent=m}
-async function api(body){const r=await fetch(SY.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({token:SY.token,...body}),redirect:'follow'});return r.json()}
+async function api(body){const r=await fetch(SY.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({token:syncTok(),...body}),redirect:'follow'});return r.json()}
 function queuePush(){if(!syncOn())return;if(SY.hash&&hsh(dataJson())===SY.hash)return;setSync('☁ 동기화 대기');clearTimeout(syncTimer);syncTimer=setTimeout(()=>push(),2500)}
 async function push(force){if(!syncOn()||syncBusy)return;const j=dataJson();if(!force&&SY.hash&&hsh(j)===SY.hash)return;syncBusy=true;setSync('☁ 올리는 중…');
   try{const r=await api({action:'put',baseRev:SY.rev,data:JSON.parse(j),force:!!force});
@@ -554,7 +555,7 @@ async function push(force){if(!syncOn()||syncBusy)return;const j=dataJson();if(!
   syncBusy=false}
 const normData=o=>{const d=defaults();['lib','routines','sessions'].forEach(k=>delete o[k]);return {...d,...o,cfg:{...d.cfg,...(o.cfg||{})}}};
 function applyRemote(r,quiet){try{localStorage.setItem('nbf_snap_~prev',dataJson())}catch(e){}
-  D=normData(JSON.parse(JSON.stringify(r.data)));SY.rev=r.rev;SY.hash=hsh(dataJson());syncSave();save();render();setSync('☁ 동기화됨 '+hhmm());if(!quiet)toast('다른 기기의 최신 내용을 받았어요 → '+summ(D))}
+  const st=(D.cfg&&D.cfg.syncToken)||'';D=normData(JSON.parse(JSON.stringify(r.data)));if(st)D.cfg.syncToken=st;SY.rev=r.rev;SY.hash=hsh(dataJson());syncSave();save();render();setSync('☁ 동기화됨 '+hhmm());if(!quiet)toast('다른 기기의 최신 내용을 받았어요 → '+summ(D))}
 async function pull(){if(!syncOn()||syncBusy)return;if(dlg.open)return;setSync('☁ 확인 중…');
   try{const r=await api({action:'get'});if(!r.ok){setSync('⚠ '+(r.error==='auth'?'토큰이 달라요':'동기화 오류'));return}
     const hasLocal=D.members.length+D.passes.length+D.lessons.length>0;
@@ -583,7 +584,7 @@ function out_(o) {
   return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
 }
 function setup() { getFile_(); }
-function doGet() { return out_({ ok: true, msg: 'ready' }); }
+function doGet(e) { if (!e || !e.parameter || e.parameter.token !== TOKEN) return out_({ ok: false, error: 'auth' }); return out_({ ok: true, msg: 'ready' }); }
 function doPost(e) {
   let req;
   try { req = JSON.parse(e.postData.contents); } catch (x) { return out_({ ok: false, error: 'bad request' }); }
@@ -613,17 +614,19 @@ function syncHTML(){
   <ol class="hint" style="padding-left:20px;line-height:1.8"><li>아래 <b>① 스크립트 복사</b>를 누릅니다.</li><li>script.google.com → <b>새 프로젝트</b>를 열고, 편집기의 기존 코드를 모두 지운 뒤 붙여넣고 저장(Ctrl+S)합니다.</li><li>위쪽 함수 선택에서 <b>setup</b>을 고르고 <b>실행</b> → 권한 검토 → 계정 선택 → “고급” → “(프로젝트 이름)으로 이동” → 허용합니다.</li><li><b>배포 → 새 배포</b> → 유형 “웹 앱” → 실행 사용자 <b>나</b>, 액세스 권한 <b>모든 사용자</b> → 배포합니다.</li><li>나온 <b>웹 앱 URL</b>(…/exec)을 아래에 붙여넣고 <b>② 연결하기</b>를 누릅니다.</li></ol>
   <div class="acts" style="margin-top:4px"><button class="btn pri" style="margin-left:0" data-act="syncScript" type="button">① 스크립트 복사</button></div>
   <label>웹 앱 URL</label><input class="f" id="sy_url" placeholder="https://script.google.com/macros/s/…/exec">
+  <label>동기화 비밀키 (선택)</label><input class="f" id="sy_key" value="${esc((D.cfg||{}).syncToken||'')}" placeholder="비워 두면 자동으로 만든 키를 씁니다" autocomplete="off">
+  <p class="hint" style="margin-top:4px">Apps Script에도 같은 비밀키를 넣어 두면 URL이 알려져도 키 없이는 읽기·쓰기가 차단됩니다. <b>① 스크립트 복사</b>를 누르면 이 키가 스크립트에 들어가요.</p>
   <label>또는 다른 기기에서 복사한 연결 코드</label><input class="f" id="sy_code" placeholder="NBF1.…">
   <div class="acts"><button class="btn pri" style="margin-left:0" data-act="syncConnect" type="button">② 연결하기</button></div><p class="hint" id="syres"></p></div>`}
 const SYNC_ACT={
- syncScript:()=>{if(!SY.token){SY.token=newToken();syncSave()}const t=scriptText(SY.token);(navigator.clipboard?.writeText(t)||Promise.reject()).then(()=>toast('스크립트를 복사했어요. script.google.com에 붙여넣으세요.'),()=>openDlg(`<h2>스크립트 복사</h2><p class="sub">아래 내용을 모두 선택(Ctrl+A)해서 복사하세요.</p><textarea class="f" id="scr" readonly style="min-height:300px;font-family:monospace;font-size:12px">${esc(t)}</textarea><div class="acts"><button class="btn" data-act="close" type="button">닫기</button></div>`))},
+ syncScript:()=>{const k=($('#sy_key')?.value||'').trim();if(k){D.cfg.syncToken=k;SY.token=k}else{if(!SY.token||D.cfg.syncToken)SY.token=newToken();D.cfg.syncToken=''}save();syncSave();const t=scriptText(SY.token);(navigator.clipboard?.writeText(t)||Promise.reject()).then(()=>toast('스크립트를 복사했어요. script.google.com에 붙여넣으세요.'),()=>openDlg(`<h2>스크립트 복사</h2><p class="sub">아래 내용을 모두 선택(Ctrl+A)해서 복사하세요.</p><textarea class="f" id="scr" readonly style="min-height:300px;font-family:monospace;font-size:12px">${esc(t)}</textarea><div class="acts"><button class="btn" data-act="close" type="button">닫기</button></div>`))},
  syncConnect:async()=>{const code=($('#sy_code')?.value||'').trim(),url=($('#sy_url')?.value||'').trim(),res=$('#syres');
-   let u=url,t=SY.token;if(code){const o=b64d(code);if(!o||!o.u||!o.t){res.textContent='연결 코드가 올바르지 않아요.';return}u=o.u;t=o.t}
+   const k=($('#sy_key')?.value||'').trim(),hadTok=D.cfg.syncToken||'';let u=url,t=SY.token;if(code){const o=b64d(code);if(!o||!o.u||!o.t){res.textContent='연결 코드가 올바르지 않아요.';return}u=o.u;t=o.t;D.cfg.syncToken=''}else if(k){D.cfg.syncToken=k;SY.token=k;t=k}
    if(!/^https:\/\/script\.google\.com\/macros\/s\/.+\/exec/.test(u)){res.textContent='웹 앱 URL이 올바르지 않아요. “…/exec”로 끝나는 주소를 붙여넣으세요.';return}
    if(!t){res.textContent='먼저 “① 스크립트 복사”를 눌러 스크립트를 만드세요.';return}
    SY.url=u;SY.token=t;SY.rev=0;SY.hash='';res.textContent='연결 확인 중…';
-   try{const r=await api({action:'ping'});if(!r.ok){SY.url='';res.textContent=r.error==='auth'?'토큰이 달라요. 스크립트를 다시 복사해 붙여넣고 새로 배포했는지 확인하세요.':'연결에 실패했어요.';return}
-     syncSave();toast('연결됐어요. 동기화를 시작합니다.');render();await pull()}
+   try{const r=await api({action:'ping'});if(!r.ok){SY.url='';D.cfg.syncToken=hadTok;res.textContent=r.error==='auth'?'토큰이 달라요. 스크립트를 다시 복사해 붙여넣고 새로 배포했는지 확인하세요.':'연결에 실패했어요.';return}
+     syncSave();save();toast('연결됐어요. 동기화를 시작합니다.');render();await pull()}
    catch(e){SY.url='';res.textContent='연결에 실패했어요. 주소가 맞는지, 배포 때 “모든 사용자”를 골랐는지 확인하세요.'}},
  syncNow:()=>{clearTimeout(syncTimer);pull()},
  syncCode:()=>{const t=b64e({u:SY.url,t:SY.token});(navigator.clipboard?.writeText(t)||Promise.reject()).then(()=>toast('연결 코드를 복사했어요. 핸드폰 설정의 “연결 코드”에 붙여넣으세요.'),()=>openDlg(`<h2>연결 코드</h2><textarea class="f" readonly style="min-height:120px">${esc(t)}</textarea><div class="acts"><button class="btn" data-act="close" type="button">닫기</button></div>`))},
@@ -684,10 +687,10 @@ const ACT={
 
  ...SYNC_ACT,
  leadF:b=>{ui.ls=b.dataset.s;render()},
- shareBackup:async()=>{D.cfg.lastBackup=today();save();const f=new File([JSON.stringify(D)],'nbf_backup_'+today()+'.json',{type:'application/json'});
+ shareBackup:async()=>{D.cfg.lastBackup=today();save();const f=new File([dataJson()],'nbf_backup_'+today()+'.json',{type:'application/json'});
    if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:'뉴바핏 백업'});render();toast('백업을 공유했어요 → '+summ(D))}catch(e){}}else ACT.backup()},
  snapRestore:b=>{const k=b.dataset.k;if(!confirm((k.includes('~prev')?'연동 직전 상태':k.slice(9)+' 시작 시점')+'의 데이터로 되돌립니다. 현재 데이터는 사라져요. 먼저 백업을 받으셨나요?'))return;
-   try{const o=JSON.parse(localStorage.getItem(k));D={...defaults(),...o};save();render();toast('되돌렸어요 → '+summ(D))}catch(e){toast('되돌리지 못했어요.')}},
+   try{const o=JSON.parse(localStorage.getItem(k));const st=(D.cfg&&D.cfg.syncToken)||'';D={...defaults(),...o};D.cfg=Object.assign({},defaults().cfg,D.cfg,{syncToken:st});save();render();toast('되돌렸어요 → '+summ(D))}catch(e){toast('되돌리지 못했어요.')}},
  lead:b=>leadDlg(b.dataset.id),
  saveLead:()=>{const f=F();if(!f.name?.trim())return $('#err').textContent='이름을 입력하세요.';
    const v={name:f.name.trim(),phone:f.phone,status:f.status,type:f.type,prob:f.prob,src:f.src,count:+f.count||0,amount:+f.amount||0,next:f.next,when:f.when,memo:f.memo};
@@ -709,9 +712,9 @@ const ACT={
  delExp:b=>{D.expenses=D.expenses.filter(e=>e.id!==b.dataset.id);save();closeDlg();render()},
  imp:()=>{const t=$('#itext').value;if(!t.trim())return $('#ires').textContent='붙여넣은 내용이 없어요.';const r=doImport($('#itype').value,t,$('#imode').value);$('#ires').textContent=r;$('#itext').value='';toast(r)},
  exp:b=>exportCSV(b.dataset.t),
- backup:()=>{D.cfg.lastBackup=today();save();download('nbf_backup_'+today()+'.json',JSON.stringify(D),'application/json');render();toast(D.members.length+D.passes.length?'백업 저장: '+summ(D):'⚠ 이 앱에는 데이터가 비어 있어요. 이 파일은 빈 백업이에요.')},
+ backup:()=>{D.cfg.lastBackup=today();save();download('nbf_backup_'+today()+'.json',dataJson(),'application/json');render();toast(D.members.length+D.passes.length?'백업 저장: '+summ(D):'⚠ 이 앱에는 데이터가 비어 있어요. 이 파일은 빈 백업이에요.')},
  saveCfg:()=>{const f=F();Object.assign(D.cfg,{open:f.open,close:f.close,daysPer:+f.daysPer||4,goal:+f.goal||0,fixed:+f.fixed||0,pin:f.pin||'',feeCard:f.feeCard===''?0.4:(+f.feeCard||0),newGoal:+f.newGoal||5,reGoal:+f.reGoal||70});save();toast('설정을 저장했어요.')},
- reset:()=>{if(!confirm('모든 데이터를 지웁니다. 백업을 받으셨나요? 계속할까요?'))return;if(!confirm('정말 전체 초기화할까요? 되돌릴 수 없어요.'))return;D=defaults();save();render()}
+ reset:()=>{if(!confirm('모든 데이터를 지웁니다. 백업을 받으셨나요? 계속할까요?'))return;if(!confirm('정말 전체 초기화할까요? 되돌릴 수 없어요.'))return;const st=(D.cfg&&D.cfg.syncToken)||'';D=defaults();D.cfg.syncToken=st;save();render()}
 };
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b&&ACT[b.dataset.act])ACT[b.dataset.act](b,e)});
 document.addEventListener('input',e=>{const t=e.target;
@@ -723,10 +726,18 @@ document.addEventListener('change',e=>{const t=e.target;
   if(t.id==='tplsel'){const mm=memById(t.dataset.mid);$('#msg').innerHTML=esc(tplText(t.value,mm)).replace(/\n/g,'<br>');const a=$('#smsgo');if(a)a.href='sms:'+ph(mm)+'?body='+encodeURIComponent(tplText(t.value,mm));return}
   if(t.id==='mf'){ui.memF=t.value;$('#cards').innerHTML=cardsHTML();return}
   if(t.id==='msort'){ui.ms=t.value;$('#cards').innerHTML=cardsHTML();return}
-  if(t.id==='rfile'){const f=t.files[0];if(!f)return;f.text().then(s=>{try{const o=JSON.parse(s);if(!o.members||!o.passes)throw 0;if(!confirm('파일 내용: '+summ({members:o.members,passes:o.passes,lessons:o.lessons||[],leads:o.leads||[]})+'\n\n현재 데이터를 이 내용으로 바꿉니다. 계속할까요?'))return;D={...defaults(),...o};['lib','routines','sessions'].forEach(k=>delete D[k]);save();render();toast('복원했어요 → '+summ(D))}catch(x){toast('올바른 백업 파일이 아니에요.')}});return}
+  if(t.id==='rfile'){const f=t.files[0];if(!f)return;f.text().then(s=>{try{const o=JSON.parse(s);if(!o.members||!o.passes)throw 0;if(!confirm('파일 내용: '+summ({members:o.members,passes:o.passes,lessons:o.lessons||[],leads:o.leads||[]})+'\n\n현재 데이터를 이 내용으로 바꿉니다. 계속할까요?'))return;const st=(D.cfg&&D.cfg.syncToken)||'';D={...defaults(),...o};['lib','routines','sessions'].forEach(k=>delete D[k]);D.cfg.syncToken=st;save();render();toast('복원했어요 → '+summ(D))}catch(x){toast('올바른 백업 파일이 아니에요.')}});return}
 });
-/* 잠금 */
-function lockCheck(){const p=D.cfg.pin;if(!p)return;$('#lock').hidden=false;const i=$('#pin');i.oninput=()=>{if(i.value===p){$('#lock').hidden=true;i.value=''}};setTimeout(()=>i.focus(),50)}
+/* 잠금 · 10분 미사용 시 자동 잠금 */
+const LOCK_MS=600000;
+let lastAct=Date.now();
+['pointerdown','keydown','touchstart'].forEach(ev=>document.addEventListener(ev,()=>{lastAct=Date.now()},{passive:true,capture:true}));
+function bindPin(){$('#pin').oninput=()=>{if($('#pin').value===D.cfg.pin){$('#lock').hidden=true;$('#pin').value='';lastAct=Date.now()}}}
+function showLock(){if(!D.cfg.pin||!$('#lock').hidden)return;$('#lock').hidden=false;$('#pin').value='';bindPin();setTimeout(()=>$('#pin').focus(),50)}
+function lockCheck(){if(!D.cfg.pin)return;lastAct=Date.now();$('#lock').hidden=false;const i=$('#pin');i.value='';bindPin();setTimeout(()=>i.focus(),50)}
+function autoLock(){if(D.cfg.pin&&Date.now()-lastAct>=LOCK_MS)showLock()}
+setInterval(autoLock,30000);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')autoLock()});
 buildNav();applyTheme();render();save();lockCheck();try{navigator.storage?.persist?.()}catch(e){}
 if(syncOn())pull();
 window.__app={get D(){return D},SY,pull,push,scriptText,b64e,b64d,ui,ACT,doImport,remain,expiry,render,expFlag,expV,tplText,todoList,renewalStats};
