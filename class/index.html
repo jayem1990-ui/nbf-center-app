@@ -107,7 +107,7 @@ pre.msg{white-space:pre-wrap;font:inherit;font-size:13.5px;margin:8px 0 0;backgr
 <nav id="nav"></nav>
 <div id="modal"><div class="mh"><span class="grow" id="mt"></span><button class="btn s o" data-act="mclose">닫기</button></div><div class="mb" id="mb"></div></div>
 <div id="toast"></div><datalist id="dlr"><option value="5"><option value="8"><option value="10"><option value="12"><option value="15"><option value="20"></datalist>
-<input type="file" id="phf" accept="image/*" multiple hidden><input type="file" id="impf" accept="application/json,.json" hidden>
+<div style="position:fixed;left:-9999px;top:0;width:1px;height:1px;overflow:hidden;opacity:0" aria-hidden="true"><input type="file" id="phf" accept="image/*" multiple tabindex="-1"><input type="file" id="impf" tabindex="-1"></div>
 <script>
 'use strict';
 const DEF={"ex":[],"routines":[],"lists":{"parts":["볼 릴리즈 상체","볼 릴리즈 하체","스트레칭","하체전면","하체후면","가슴","등","어깨","팔·전완","코어·전신","기능","상체 세트(가슴·등)","상체 세트(어깨·팔·코어)","하체 세트(하체 2종)","트라이세트(3종 연속)","자이언트세트(4종 연속)","체형평가","기타(직접입력)"],"wu":["체형평가","볼 릴리즈 상체","볼 릴리즈 하체","스트레칭","코어·전신","기능","하체전면","하체후면","기타(직접입력)"],"main":["하체전면","하체후면","등","가슴","어깨","팔·전완","코어·전신","기능","상체 세트(가슴·등)","상체 세트(어깨·팔·코어)","하체 세트(하체 2종)","트라이세트(3종 연속)","자이언트세트(4종 연속)","기타(직접입력)"],"body":["거북목","라운드숄더","흉추후만","견갑불안정","어깨가동성","골반전방경사","골반후방경사","골반비대칭","측만","고관절굴곡근단축","둔근약화","무릎정렬","발목·발","균형","코어안정"],"caut":["허리","목","어깨","무릎","손목","고관절","심혈관","골다공증","낙상"]},"asof":""};
@@ -619,10 +619,10 @@ function exForm(){const e=XE.e,L=DB().lists;return `<div class="card">${fld('부
 
 /* ---------- 설정 ---------- */
 function vSet(){const d=DB(),bytes=(localStorage.getItem(LS)||'').length;
-  $('#main').innerHTML=`<div class="card"><div class="nm">백업 · 복원</div><div class="note">기록은 이 기기의 브라우저에만 저장돼요. 브라우저 데이터를 지우면 사라지니 주 1회 백업 파일을 받아 두세요. 사진도 함께 담겨요.</div><div class="row"><button class="btn grow" data-act="exp">백업 파일 받기</button><button class="btn o grow" data-act="imp">백업에서 복원</button></div><div class="note">회원 ${D.members.length}명 · 수업 ${D.sessions.length}회 · ${Math.round(bytes/1024)}KB 사용 · 사진 <span id="phn">-</span>장</div></div>
+  $('#main').innerHTML=`<div class="card"><div class="nm">백업 · 복원</div><div class="note">기록은 이 기기의 브라우저에만 저장돼요. 브라우저 데이터를 지우면 사라지니 주 1회 백업 파일을 받아 두세요. 사진도 함께 담겨요.</div><div class="row"><button class="btn grow" data-act="exp">백업 파일 받기</button><label class="btn o grow" for="impf" style="text-align:center;margin:0;font-size:15px">백업에서 복원</label></div><div class="note">회원 ${D.members.length}명 · 수업 ${D.sessions.length}회 · ${Math.round(bytes/1024)}KB 사용 · 사진 <span id="phn">-</span>장</div></div>
   ${syncHTML()}
-  <div class="card"><div class="nm">운동DB · 루틴</div><div class="note">현재 운동 ${d.ex.length}개 · 루틴 ${d.routines.length}개${d.asof?' ('+h(d.asof)+' 기준)':''}<br>운동DB·루틴은 앱 파일에 들어 있지 않고 이 기기와 내 구글 드라이브(연동 시)에만 보관돼요. 운동 탭·루틴 탭에서 바로 추가·편집할 수 있어요.</div>
-   <div class="row"><button class="btn o grow" data-act="dbImp">운동DB 파일 불러오기</button>${d.ex.length?'<button class="btn o grow" data-act="dbExp">운동DB 파일로 내보내기</button>':''}</div>
+  <div class="card"><div class="nm">운동DB · 루틴</div><div class="note">현재 운동 ${d.ex.length}개 · 루틴 ${d.routines.length}개${d.asof?' ('+h(d.asof)+' 기준)':''}<br>운동DB·루틴은 앱 파일에 들어 있지 않고 이 기기와 내 구글 드라이브(연동 시)에만 보관돼요. 운동 탭·루틴 탭에서 바로 추가·편집할 수 있어요.</div>${d.ex.length?'':'<div class="bx y">받아 둔 <b>운동DB_루틴.json</b> 파일을 아래 버튼으로 고르거나, 이 화면 위로 끌어다 놓으세요.</div>'}
+   <div class="row"><label class="btn o grow" for="impf" style="text-align:center;margin:0;font-size:15px">운동DB 파일 불러오기</label>${d.ex.length?'<button class="btn o grow" data-act="dbExp">운동DB 파일로 내보내기</button>':''}</div>
    <details style="margin-top:8px"><summary>구글시트에서 붙여넣어 갱신</summary><div class="note">운동DB 시트: 제목 줄 포함 A~U열 전체를 복사 · 루틴 시트: 제목 줄 포함 A~K열 전체를 복사해서 붙여넣어 주세요.</div>${fld('운동DB',`<textarea id="pdb" placeholder="운동DB 시트 붙여넣기"></textarea>`)}${fld('루틴',`<textarea id="prt" placeholder="루틴 시트 붙여넣기"></textarea>`)}<button class="btn w" data-act="pasteDb">붙여넣은 내용으로 갱신</button></details></div>
   <div class="card"><div class="nm">구글시트와 다른 점</div><div class="note">• 시트의 계산 규칙(볼륨·추정 1RM·증량 추천·예상 시간·태그 자동 감지·재평가 판정·리포트)을 그대로 옮겼어요.<br>• 회원 여러 명을 한 앱에서 관리해요 (시트는 회원마다 파일 1개).<br>• PC·핸드폰 연동을 켜면 내 기기끼리 기록이 맞춰져요(사진 제외). 회원이 직접 기록하는 기능은 없어요. 회원에게는 ‘회원 전달용’·‘메시지’·‘성과 리포트 인쇄’로 공유해 주세요.<br>• 센터관리 앱의 ‘회원 성과’와는 아직 연결되지 않아요.</div></div>
   <div class="card"><div class="nm">전체 삭제</div><button class="btn d w" style="margin-top:8px" data-act="wipe">이 기기의 회원·수업 기록 모두 지우기</button></div>`;
@@ -728,12 +728,14 @@ document.addEventListener('input',e=>{const t=e.target;
   if(t.dataset.inp==='pkq'){PK.q=t.value;$('#pkl').innerHTML=pkList();return}
   if(t.dataset.inp==='exq'){D.ui.ex.q=t.value;exList();save();return}
   if(t.dataset.o==null||t.tagName==='SELECT'||t.type==='checkbox'||t.type==='date')return;R[t.dataset.o][t.dataset.f]=t.value;dirty();if(t.dataset.up)U[t.dataset.up](t);save()});
+document.addEventListener('dragover',e=>{if(e.dataTransfer&&[...e.dataTransfer.types].includes('Files'))e.preventDefault()});
+document.addEventListener('drop',e=>{const f=e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files[0];if(!f)return;e.preventDefault();if(/\.json$/i.test(f.name)||f.type==='application/json')restore(f)});
 document.addEventListener('change',e=>{const t=e.target;
   if(t.id==='phf')return addPhotos(t.files);if(t.id==='impf')return restore(t.files[0]);
   if(t.dataset.chg)return C[t.dataset.chg](t);
   if(t.dataset.o==null)return;R[t.dataset.o][t.dataset.f]=t.type==='checkbox'?t.checked:t.value;dirty();if(t.dataset.up)U[t.dataset.up](t);if(t.dataset.re)render();else save()});
 async function addPhotos(files){const a=phArr(PHT);if(!a)return;let n=0;for(const f of [...files]){if(PHT[0]==='s'&&a.length>=12){toast('사진은 수업당 12장까지예요.');break}try{const id='p_'+uid();await IDB.put(id,await shrink(f));a.push(id);n++}catch(e){toast('사진을 저장하지 못했어요.')}}if(n){render();toast('사진 '+n+'장을 저장했어요.')}}
-function restore(file){if(!file)return;const fr=new FileReader();fr.onload=async()=>{try{const j=JSON.parse(fr.result);if(j.app==='nbf-class-db'&&j.db&&Array.isArray(j.db.ex)){if(DB().ex.length&&!confirm(`지금 운동DB(운동 ${DB().ex.length}개 · 루틴 ${DB().routines.length}개)를 파일 내용(운동 ${j.db.ex.length}개 · 루틴 ${j.db.routines.length}개)으로 바꿀까요?`))return;D.db=j.db;reindex();render();toast(`운동 ${j.db.ex.length}개 · 루틴 ${j.db.routines.length}개를 불러왔어요.`);return}if(j.app!=='nbf-class'||!Array.isArray(j.members))throw 0;
+function restore(file){if(!file)return;const fr=new FileReader();fr.onerror=()=>alert('파일을 읽지 못했어요. 파일을 다시 내려받아 시도해 주세요.');fr.onload=async()=>{try{const j=JSON.parse(String(fr.result).replace(/^\uFEFF/,''));if(j.app==='nbf-class-db'&&j.db&&Array.isArray(j.db.ex)){if(DB().ex.length&&!confirm(`지금 운동DB(운동 ${DB().ex.length}개 · 루틴 ${DB().routines.length}개)를 파일 내용(운동 ${j.db.ex.length}개 · 루틴 ${j.db.routines.length}개)으로 바꿀까요?`))return;D.db=j.db;reindex();render();toast(`운동 ${j.db.ex.length}개 · 루틴 ${j.db.routines.length}개를 불러왔어요.`);return}if(j.app!=='nbf-class'||!Array.isArray(j.members))throw 0;
     if(!confirm(`백업(${(j.at||'').slice(0,10)}) 회원 ${j.members.length}명 · 수업 ${j.sessions.length}회로 지금 기록을 바꿀까요?`))return;
     D.members=j.members;D.sessions=j.sessions;D.fav=j.fav||{};D.db=j.db||null;if(j.ph)for(const k of Object.keys(j.ph))await IDB.put(k,j.ph[k]);migrate();reindex();render();toast('복원했어요.')}catch(e){alert('수업노트 백업 파일이나 운동DB 파일이 아니에요.')}};fr.readAsText(file)}
 /* 예전 버전 기록 맞추기 */
