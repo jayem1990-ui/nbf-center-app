@@ -3,6 +3,7 @@
 <head><link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#0f766e">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
 <title>뉴바핏 센터관리</title>
 <style>
 :root{color-scheme:light dark;--page:light-dark(#eceff1,#0c0e0f);--bg:light-dark(#fff,#171a1c);--ink:light-dark(#14171a,#eef1f2);--mute:light-dark(#5d6670,#9aa3ab);--line:light-dark(#e2e7ea,#2a2f33);--soft:light-dark(#f2f5f6,#202427);--pri:#0f766e;--pri2:#0b5c56;--hot:#e8590c;--blue:#2f62f0;--red:#d92d20;--ok:#16794a;--sh:0 1px 2px rgba(16,24,28,.05),0 6px 18px rgba(16,24,28,.06)}
@@ -263,7 +264,6 @@ function tplText(k,m){
   if(k==='lead')return `${m.name}님, 안녕하세요 뉴트럴바디핏입니다 :) 문의 남겨 주셔서 감사해요. 체험·상담은 편한 시간에 맞춰 안내드릴게요. 원하시는 요일과 시간대를 알려 주세요!`;
   const e=expiry(m),r=remain(m),H=m.name+'님, 안녕하세요 뉴트럴바디핏입니다 :)\n';
   const nl=D.lessons.filter(l=>l.mids.includes(m.id)&&l.state==='booked'&&l.date>=today()).sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start))[0];
-  if(k==='lead')return `${m.name}님, 안녕하세요 뉴트럴바디핏입니다 :) 문의 남겨 주셔서 감사해요. 체험·상담은 편한 시간에 맞춰 안내드릴게요. 원하시는 요일과 시간대를 알려 주세요!`;
   if(k==='unpaid')return H+`지난 결제 중 ${won(unpaid(m))}이(가) 남아 있어 안내드려요. 편하실 때 확인 부탁드려요. 감사합니다 :)`;
   if(k==='expire')return H+`이용기간이 ${e?fmtD(e):'곧'}까지로 마무리돼요. 남은 ${r}회 수업은 만기 전에 미리 일정을 잡아 두시면 좋아요. 편한 요일·시간을 알려 주세요!`;
   if(k==='idle')return H+`한동안 뵙지 못해 안부 여쭤요. 몸 상태나 일정에 변동이 있으셨나요? 무리 없는 시간대로 다시 잡아 드릴게요. 편하실 때 말씀해 주세요.`;
