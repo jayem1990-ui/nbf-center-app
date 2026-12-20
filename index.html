@@ -952,7 +952,7 @@ function x3Top(){const r=D.members.map(m=>({m,v:passesOf(m).reduce((a,p)=>a+(+p.
 function x3Lead(){const t=today(),open=D.leads.filter(l=>!['등록 완료','거절','보류'].includes(l.status)),nn=open.filter(l=>!l.next),tr=D.leads.filter(l=>(l.type||'신규')==='신규'&&l.when&&l.created&&['체험 예약','체험 완료','상담 중','등록 완료'].includes(l.status)),w=tr.length?tr.reduce((a,l)=>a+Math.max(0,diff(l.created,l.when)),0)/tr.length:null;
   return `<div style="display:grid;gap:10px;margin:0 0 14px">${det('⏱ 상담 속도',`문의 후 체험·상담까지 평균 <b>${w==null?'-':w.toFixed(1)}일</b> (${tr.length}건 기준). 문의가 들어온 당일·이튿날 안에 체험 일정을 잡을수록 전환이 좋아요.<br>진행 중인 상담 ${open.length}건 중 <b>${nn.length}건</b>은 다음 연락일이 비어 있어요.${nn.length?`<div class="acts" style="margin-top:8px"><button class="btn sm" data-act="xnext3" type="button">비어 있는 건 3일 뒤로 일괄 지정</button></div>`:''}`)}</div>`}
 function x3Map(){openDlg(`<h2>📖 기능 지도</h2><div style="font-size:14px;line-height:1.7"><b>홈</b> 브리핑 · 신규/재등록 목표 · 미처리 수업 · 이번 주 챙길 회원 · 축하 · 복귀 · 데이터 점검 · 멈춘 상담<br><b>일정</b> 수업 예약·완료·노쇼<br><b>회원</b> 보기 선택(복귀 대상 포함) · 정렬 · 회원 상세(출석 그래프·소개)<br><b>매출</b> 손익분기 · 객단가 · 다음 달 만기 · 미수 경과 · 요일 분포 · 지난달 비교 · TOP 5 · 월말 정리 · 🧲 유입 분석<br><b>상담</b> 전환 현황 · 거절 사유 · 상담 속도<br><b>설정</b> 목표·비용·백업·되돌리기</div><div class="acts"><button class="btn" data-act="close" type="button">닫기</button></div>`)}
-function x3Home(){return `<div class="acts" style="margin:14px 0"><button class="btn sm" data-act="xmap" type="button">📖 기능 지도</button></div>${x3Week()}`}
+function x3Home(){return `<div class="acts" style="margin:14px 0"><button class="btn sm" data-act="xmap" type="button">📖 기능 지도</button> <button class="btn sm" data-act="xhcdlg" type="button">⚙ 홈 카드 설정</button></div>${x3Week()}`}
 Object.assign(ACT,{xmap:x3Map,xnext3:()=>{const n=D.leads.filter(l=>!['등록 완료','거절','보류'].includes(l.status)&&!l.next);if(!n.length)return;if(!confirm(`다음 연락일이 비어 있는 상담 ${n.length}건을 3일 뒤로 지정할까요?`))return;n.forEach(l=>l.next=addD(today(),3));save();render();toast(n.length+'건에 지정했어요.')}});
 /* ===== EXT3 END ===== */
 /* ===== EXT4 START (배치3: 41~50) ===== */
@@ -970,6 +970,13 @@ function x4Mkt(mo){const ex=D.expenses.filter(e=>/광고|마케팅|홍보/.test(
   return det('📣 마케팅비 효율',c?`이번 달 광고·마케팅 비용 ${won(c)} · 신규 ${nw}명${nw?` → 신규 1명당 <b>${won(c/nw)}</b>`:' (신규 없음)'}`:'비용 탭에서 항목을 “광고·마케팅”으로 입력하면 신규 1명당 비용을 계산해 드려요.')}
 Object.assign(ACT,{xq:(old=>b=>{if(['after','noshow','unpaid'].includes(b.dataset.k)){const k=b.dataset.k,t=today();XQ.k=k;XQ.i=0;XQ.L=k==='unpaid'?D.members.filter(m=>unpaid(m)>0).map(m=>({m,k})):[...new Set(D.lessons.filter(l=>l.date===t&&l.state===(k==='after'?'done':'noshow')).flatMap(l=>l.mids))].map(id=>memById(id)).filter(Boolean).map(m=>({m,k}));if(!XQ.L.length)return toast('보낼 대상이 없어요.');xqShow()}else old(b)})(ACT.xq)});
 /* ===== EXT4 END ===== */
+/* ===== EXT5: 홈 카드 보이기/숨기기 ===== */
+const HC=[['🧭','이번 주 챙길 회원'],['🎉','횟수 달성 축하'],['💤','복귀 대상'],['🧹','데이터 점검'],['📆','예약 없는 회원'],['⏳','멈춰 있는 상담'],['🗓','이번 주 요일별 수업'],['👥','회원 구성·만기 캘린더'],['🔥','연락 우선순위']];
+function xHideApply(){if(ui.tab!=='home')return;const h=(D.cfg&&D.cfg.hide)||{};$$('#view .tg').forEach(el=>{const t=(el.querySelector('h3,summary')||{}).textContent||'';const k=HC.find(x=>t.trim().startsWith(x[0]));el.style.display=k&&h[k[0]]?'none':''})}
+const _render=render;render=function(){_render.apply(this,arguments);try{xHideApply()}catch(e){}};
+function xHcDlg(){const h=(D.cfg&&D.cfg.hide)||{};openDlg(`<h2>홈 카드 보이기 설정</h2><p class="sub">안 보셔도 되는 카드는 꺼 두세요. 데이터는 그대로 있어요.</p>${HC.map(([k,t])=>`<label style="display:flex;gap:10px;align-items:center;padding:8px 0"><input type="checkbox" data-act="xhc" data-k="${k}" ${h[k]?'':'checked'} style="width:22px;height:22px"> ${k} ${t}</label>`).join('')}<div class="acts"><button class="btn" data-act="close" type="button">닫기</button></div>`)}
+Object.assign(ACT,{xhcdlg:xHcDlg,xhc:b=>{D.cfg.hide=D.cfg.hide||{};D.cfg.hide[b.dataset.k]=!b.checked;save();xHideApply()}});
+
 
 
 
