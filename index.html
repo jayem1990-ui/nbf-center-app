@@ -275,7 +275,7 @@ function vLead(){
   const chip=(k,tx)=>`<button type="button" class="chipb" data-act="leadF" data-s="${k}" aria-pressed="${ui.ls===k}">${tx}</button>`;
   const row=l=>{const od=l.next&&l.next<=t&&op(l);
     return `<div class="lrow"><div class="b"><b>${esc(l.name)}</b> <span class="pill">${esc(l.status)}</span> <span class="pill">${esc(l.prob||'')}</span><small>${l.type||'신규'}${l.count?' · '+l.count+'회':''}${l.amount?' · 예상 '+won(l.amount):''}${l.src?' · '+esc(l.src):''}${l.memo?' · '+esc(l.memo):''}</small><small class="${od?'od':''}">${l.next?'다음 연락 '+fmtD(l.next)+(od?' (오늘 연락!)':''):'연락 예정일 없음'}</small></div>
-    <div class="acts2">${ph(l)?`<a class="btn sm" href="tel:${ph(l)}">📞</a><a class="btn sm" href="sms:${ph(l)}?body=${encodeURIComponent(tplText(['체험 완료','상담 중'].includes(l.status)?'trial':l.status==='보류'||l.status==='거절'?'lostlead':'lead',l))}">💬</a>`:''}${op(l)?`<button class="btn sm" data-act="snz" data-k="leadn" data-id="${l.id}" type="button">연락함 +3일</button>`:''}${l.status!=='등록 완료'&&l.status!=='거절'?`<button class="btn sm pri" data-act="leadMem" data-id="${l.id}" type="button">등록·결제</button>`:''}<button class="btn sm" data-act="lead" data-id="${l.id}" type="button">수정</button></div></div>`};
+    <div class="acts2">${ph(l)?`<a class="btn sm" href="tel:${ph(l)}">📞</a><a class="btn sm" href="sms:${ph(l)}?body=${encodeURIComponent(tplText(['체험 완료','상담 중'].includes(l.status)?'trial':l.status==='보류'||l.status==='거절'?'lostlead':'lead',l))}">💬</a>`:''}${x6Next(l)?`<button class="btn sm pri" data-act="xnext" data-id="${l.id}" type="button">→ ${x6Next(l)}</button>`:''}${op(l)?`<button class="btn sm" data-act="snz" data-k="leadn" data-id="${l.id}" type="button">연락함 +3일</button>`:''}${l.status!=='등록 완료'&&l.status!=='거절'?`<button class="btn sm pri" data-act="leadMem" data-id="${l.id}" type="button">등록·결제</button>`:''}<button class="btn sm" data-act="lead" data-id="${l.id}" type="button">수정</button></div></div>`};
   return `<div class="bar"><span class="lbl">진행 ${open.length}건 · 예상 ${won(open.reduce((a,l)=>a+(+l.amount||0),0))} · 가중 ${won(open.reduce((a,l)=>a+(+l.amount||0)*(wp[l.prob]||.3),0))}</span><button class="btn pri" data-act="lead" type="button" style="margin-left:auto">+ 상담 등록</button></div>
   ${leadFunnel()}${x3Lead()}<div class="chips">${chip('open','진행 중 '+open.length)}${LST.map(st=>chip(st,st+' '+D.leads.filter(l=>l.status===st).length)).join('')}${chip('all','전체 '+D.leads.length)}${D.leads.length?`<span class="pill g">전환율 ${Math.round(won_/D.leads.length*100)}%</span>`:''}</div>
   ${list.length?list.map(row).join(''):'<div class="empty">해당하는 상담이 없어요. “+ 상담 등록”으로 문의를 바로 기록하세요.</div>'}`;
@@ -395,12 +395,12 @@ function lessonDlg(id){
 /* ---------- 회원 ---------- */
 function cardsHTML(){
   const q=ui.memQ.trim().toLowerCase();
-  let ms=D.members.filter(m=>ui.memF==='all'||(ui.memF==='active'?isActive(m):ui.memF==='warn'?(m.status==='진행중'&&alertsOf(m).length>0):ui.memF==='back'?xComeback().includes(m):m.status==='종료'));
+  let ms=D.members.filter(m=>ui.memF==='all'||(ui.memF==='active'?isActive(m):ui.memF==='warn'?(m.status==='진행중'&&alertsOf(m).length>0):ui.memF==='back'?xComeback().includes(m):['unpaid','nobook','new'].includes(ui.memF)?x6Pass(m,ui.memF):m.status==='종료'));
   if(q)ms=ms.filter(m=>(m.name+(m.phone||'')).toLowerCase().includes(q));
   const ex=m=>expiry(m)||'9999';
   ms.sort((a,b)=>ui.ms==='remain'?remain(a)-remain(b):ui.ms==='last'?(lastVisit(a)||'0').localeCompare(lastVisit(b)||'0'):ui.ms==='exp'?ex(a).localeCompare(ex(b)):a.name.localeCompare(b.name,'ko'));
   if(!ms.length)return '<div class="empty">조건에 맞는 회원이 없어요. 위쪽 보기를 “전체”로 바꿔 보세요.</div>';
-  return ms.map(m=>{const r=remain(m),e=expiry(m),al=alertsOf(m);
+  return x6Sum(ms)+ms.map(m=>{const r=remain(m),e=expiry(m),al=alertsOf(m);
     return `<button type="button" class="card" data-act="member" data-id="${m.id}"><div class="nm">${esc(m.name)}${m.status!=='진행중'?`<span class="pill">${esc(m.status)}</span>`:''}</div>
     <div class="st">잔여 <b class="${r<=3&&m.status==='진행중'?'warn':''}">${r}회</b>${e?` · 만기 ${fmtD(e)}`:''}</div>
     <div class="ph">${esc(m.phone||'')}${al.length?` <span class="warn">${al.map(x=>x.t).join(' · ')}</span>`:''}</div></button>`}).join('');
@@ -408,7 +408,7 @@ function cardsHTML(){
 function vMem(){
   const n=D.members.filter(m=>m.status==='진행중').length;
   return `<div class="bar"><input class="search" id="mq" type="search" placeholder="이름·전화번호 검색" value="${esc(ui.memQ)}" autocomplete="off">
-  <select class="f" id="mf" style="width:auto">${[['active','진행중·휴면'],['warn','챙길 회원'],['all','전체'],['back','복귀 대상'],['end','종료']].map(([v,t])=>`<option value="${v}"${ui.memF===v?' selected':''}>${t}</option>`).join('')}</select>
+  <select class="f" id="mf" style="width:auto">${[['active','진행중·휴면'],['warn','챙길 회원'],['all','전체'],['back','복귀 대상'],['unpaid','미수 있음'],['nobook','예약 없음'],['new','신규 30일 이내'],['end','종료']].map(([v,t])=>`<option value="${v}"${ui.memF===v?' selected':''}>${t}</option>`).join('')}</select>
   <select class="f" id="msort" style="width:auto">${[['name','이름순'],['remain','잔여 적은 순'],['exp','만기 임박 순'],['last','오래 안 온 순']].map(([v,t])=>`<option value="${v}"${ui.ms===v?' selected':''}>${t}</option>`).join('')}</select>
   <button class="btn pri" data-act="member" type="button" style="margin-left:auto">+ 회원 등록</button></div><p class="hint" style="margin:0 0 8px">진행중 ${n}명 · 전체 ${D.members.length}명</p><div class="cards" id="cards">${cardsHTML()}</div>`;
 }
@@ -951,7 +951,7 @@ function x3Top(){const r=D.members.map(m=>({m,v:passesOf(m).reduce((a,p)=>a+(+p.
   return det('🏆 누적 결제 상위 회원 TOP 5',r.length?r.map((x,i)=>bar((i+1)+'. '+x.m.name,x.v,r[0].v,won(x.v))).join('')+'<div class="mute" style="font-size:12px">오래 함께한 회원일수록 감사 인사와 작은 케어가 재등록으로 이어져요.</div>':'결제 기록이 쌓이면 보여요.')}
 function x3Lead(){const t=today(),open=D.leads.filter(l=>!['등록 완료','거절','보류'].includes(l.status)),nn=open.filter(l=>!l.next),tr=D.leads.filter(l=>(l.type||'신규')==='신규'&&l.when&&l.created&&['체험 예약','체험 완료','상담 중','등록 완료'].includes(l.status)),w=tr.length?tr.reduce((a,l)=>a+Math.max(0,diff(l.created,l.when)),0)/tr.length:null;
   return `<div style="display:grid;gap:10px;margin:0 0 14px">${det('⏱ 상담 속도',`문의 후 체험·상담까지 평균 <b>${w==null?'-':w.toFixed(1)}일</b> (${tr.length}건 기준). 문의가 들어온 당일·이튿날 안에 체험 일정을 잡을수록 전환이 좋아요.<br>진행 중인 상담 ${open.length}건 중 <b>${nn.length}건</b>은 다음 연락일이 비어 있어요.${nn.length?`<div class="acts" style="margin-top:8px"><button class="btn sm" data-act="xnext3" type="button">비어 있는 건 3일 뒤로 일괄 지정</button></div>`:''}`)}</div>`}
-function x3Map(){openDlg(`<h2>📖 기능 지도</h2><div style="font-size:14px;line-height:1.7"><b>홈</b> 브리핑 · 신규/재등록 목표 · 미처리 수업 · 이번 주 챙길 회원 · 축하 · 복귀 · 데이터 점검 · 멈춘 상담<br><b>일정</b> 수업 예약·완료·노쇼<br><b>회원</b> 보기 선택(복귀 대상 포함) · 정렬 · 회원 상세(출석 그래프·소개)<br><b>매출</b> 손익분기 · 객단가 · 다음 달 만기 · 미수 경과 · 요일 분포 · 지난달 비교 · TOP 5 · 월말 정리 · 🧲 유입 분석<br><b>상담</b> 전환 현황 · 거절 사유 · 상담 속도<br><b>설정</b> 목표·비용·백업·되돌리기</div><div class="acts"><button class="btn" data-act="close" type="button">닫기</button></div>`)}
+function x3Map(){openDlg(`<h2>📖 기능 지도</h2><div style="font-size:14px;line-height:1.7"><b>홈</b> 브리핑 · 신규/재등록 목표 · 미처리 수업 · 이번 주 챙길 회원 · 축하 · 복귀 · 데이터 점검 · 멈춘 상담<br><b>일정</b> 수업 예약·완료·노쇼<br><b>회원</b> 보기 선택(복귀 대상 포함) · 정렬 · 회원 상세(출석 그래프·소개)<br><b>매출</b> 손익분기 · 객단가 · 다음 달 만기 · 미수 경과 · 요일 분포 · 지난달 비교 · TOP 5 · 월말 정리 · 🧲 유입 분석<br><b>상담</b> 전환 현황 · 거절 사유 · 상담 속도<br><b>설정</b> 목표·비용·백업·되돌리기</div><div class="acts" style="margin-top:10px"><button class="btn sm" data-act="xday" type="button">📋 오늘·내일 일정 복사</button><button class="btn sm" data-act="xcsv" type="button">📤 회원·결제 CSV 내보내기</button></div><div class="acts"><button class="btn" data-act="close" type="button">닫기</button></div>`)}
 function x3Home(){return `<div class="acts" style="margin:14px 0"><button class="btn sm" data-act="xmap" type="button">📖 기능 지도</button> <button class="btn sm" data-act="xhcdlg" type="button">⚙ 홈 카드 설정</button></div>${x3Week()}`}
 Object.assign(ACT,{xmap:x3Map,xnext3:()=>{const n=D.leads.filter(l=>!['등록 완료','거절','보류'].includes(l.status)&&!l.next);if(!n.length)return;if(!confirm(`다음 연락일이 비어 있는 상담 ${n.length}건을 3일 뒤로 지정할까요?`))return;n.forEach(l=>l.next=addD(today(),3));save();render();toast(n.length+'건에 지정했어요.')}});
 /* ===== EXT3 END ===== */
@@ -970,6 +970,26 @@ function x4Mkt(mo){const ex=D.expenses.filter(e=>/광고|마케팅|홍보/.test(
   return det('📣 마케팅비 효율',c?`이번 달 광고·마케팅 비용 ${won(c)} · 신규 ${nw}명${nw?` → 신규 1명당 <b>${won(c/nw)}</b>`:' (신규 없음)'}`:'비용 탭에서 항목을 “광고·마케팅”으로 입력하면 신규 1명당 비용을 계산해 드려요.')}
 Object.assign(ACT,{xq:(old=>b=>{if(['after','noshow','unpaid'].includes(b.dataset.k)){const k=b.dataset.k,t=today();XQ.k=k;XQ.i=0;XQ.L=k==='unpaid'?D.members.filter(m=>unpaid(m)>0).map(m=>({m,k})):[...new Set(D.lessons.filter(l=>l.date===t&&l.state===(k==='after'?'done':'noshow')).flatMap(l=>l.mids))].map(id=>memById(id)).filter(Boolean).map(m=>({m,k}));if(!XQ.L.length)return toast('보낼 대상이 없어요.');xqShow()}else old(b)})(ACT.xq)});
 /* ===== EXT4 END ===== */
+/* ===== EXT6: 회원 필터·요약 · 상담 다음 단계 · 내보내기 · 일정 복사 ===== */
+const LSTEP=['문의','체험 예약','체험 완료','상담 중','등록 완료'];
+const x6Next=l=>{const i=LSTEP.indexOf(l.status);return i>=0&&i<LSTEP.length-1?LSTEP[i+1]:(l.status==='연락 전'?'문의':'')};
+function x6Pass(m,f){const t=today();
+  if(f==='unpaid')return unpaid(m)>0&&m.status!=='종료';
+  if(f==='nobook')return m.status==='진행중'&&remain(m)>0&&!D.lessons.some(l=>l.mids.includes(m.id)&&l.state==='booked'&&l.date>=t);
+  if(f==='new'){const ps=passesOf(m).map(p=>p.date).sort();return m.status==='진행중'&&ps[0]&&diff(ps[0],t)<=30}
+  return false}
+function x6Sum(ms){const a=ms.filter(m=>m.status==='진행중'),rm=a.map(remain);return `<div class="mute" style="grid-column:1/-1;font-size:13px">${ms.length}명 표시${a.length?` · 진행중 ${a.length}명 평균 잔여 ${(rm.reduce((x,y)=>x+y,0)/a.length).toFixed(1)}회 · 잔여 3회 이하 ${rm.filter(r=>r<=3).length}명`:''}</div>`}
+function x6Csv(){const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"',nmOf=ids=>ids.map(nm).join('/'),t=today();
+  const M=[['이름','연락처','상태','유입경로','잔여','만기'],...D.members.map(m=>[m.name,m.phone,m.status,m.source,remain(m),expiry(m)])],P=[['결제일','회원','구분','상품','횟수','금액','미수','결제수단','유입경로'],...D.passes.map(p=>[p.date,nmOf(p.mids),p.type,p.product,p.count,p.amount,p.unpaid,p.method,p.src])];
+  return {m:M.map(r=>r.map(q).join(',')).join('\r\n'),p:P.map(r=>r.map(q).join(',')).join('\r\n')}}
+function x6Dl(name,text){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+text],{type:'text/csv;charset=utf-8'}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
+function x6Day(){const t=today(),f=d=>{const L=D.lessons.filter(l=>l.date===d&&l.state!=='cancel').sort((a,b)=>a.start.localeCompare(b.start));return fmtD(d)+'\n'+(L.length?L.map(l=>`${l.start} ${names(l.mids)}`).join('\n'):'수업 없음')};return f(t)+'\n\n'+f(addD(t,1))}
+Object.assign(ACT,{
+ xnext:b=>{const l=find(D.leads,b.dataset.id),n=l&&x6Next(l);if(!n)return;l.status=n;if(n!=='등록 완료'&&!l.next)l.next=addD(today(),3);if(n==='체험 예약'||n==='체험 완료')l.when=l.when||today();save();render();toast(n==='등록 완료'?'등록 완료로 바꿨어요. 결제 등록도 잊지 마세요.':'“'+n+'”(으)로 바꿨어요.')},
+ xcsv:()=>{if(!confirm('회원 이름·연락처가 들어 있는 파일이 기기에 저장돼요. 보관·공유에 주의하세요. 내려받을까요?'))return;const c=x6Csv();x6Dl('센터_회원.csv',c.m);setTimeout(()=>x6Dl('센터_결제.csv',c.p),600)},
+ xday:()=>{const t=x6Day();openDlg(`<h2>📋 오늘·내일 일정</h2><textarea class="f" id="xmt" rows="12" readonly>${esc(t)}</textarea><div class="acts"><button class="btn" data-act="close" type="button">닫기</button><button class="btn" data-act="xcopy" type="button">복사</button><button class="btn pri" data-act="xshare" type="button">공유</button></div>`)}
+});
+
 /* ===== EXT5: 홈 카드 보이기/숨기기 ===== */
 const HC=[['🧭','이번 주 챙길 회원'],['🎉','횟수 달성 축하'],['💤','복귀 대상'],['🧹','데이터 점검'],['📆','예약 없는 회원'],['⏳','멈춰 있는 상담'],['🗓','이번 주 요일별 수업'],['👥','회원 구성·만기 캘린더'],['🔥','연락 우선순위']];
 function xHideApply(){if(ui.tab!=='home')return;const h=(D.cfg&&D.cfg.hide)||{};$$('#view .tg').forEach(el=>{const t=(el.querySelector('h3,summary')||{}).textContent||'';const k=HC.find(x=>t.trim().startsWith(x[0]));el.style.display=k&&h[k[0]]?'none':''})}
