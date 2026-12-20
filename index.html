@@ -197,7 +197,7 @@ const load=()=>{try{const s=localStorage.getItem(KEY);if(s){const o=JSON.parse(s
 let D=load();
 const snap=()=>{try{if(!(D.members.length+D.passes.length))return;const k='nbf_snap_'+today();if(localStorage.getItem(k))return;localStorage.setItem(k,JSON.stringify(D));const ks=Object.keys(localStorage).filter(x=>x.startsWith('nbf_snap_')).sort();while(ks.length>7)localStorage.removeItem(ks.shift())}catch(e){}};
 const save=()=>{try{snap();localStorage.setItem(KEY,JSON.stringify(D));$('#note').innerHTML='저장됨 · '+hhmm()+(syncOn()?' · <span id="syncst">'+esc(syncMsg)+'</span>':'');queuePush()}catch(e){memOK=false;$('#note').textContent='⚠ 저장 실패 — 백업 파일을 내려받으세요'}};
-const ui={tab:'home',week:monday(today()),mon:today().slice(0,7),memQ:'',memF:'active',ls:'open',ms:'name'};
+const ui={tab:'home',week:monday(today()),mon:today().slice(0,7),memQ:'',memF:'active',ls:'open',ms:'name',lp:'3m'};
 
 /* ---------- 계산 ---------- */
 const memById=id=>D.members.find(m=>m.id===id);
@@ -244,6 +244,26 @@ function leadDlg(id){const l=id?find(D.leads,id):null;
   <label>메모 (보류·거절 사유 포함)</label><textarea class="f" name="memo">${esc(l?.memo)}</textarea>
   <p class="err" id="err"></p><div class="acts">${l?`<button class="btn dng" data-act="delLead" data-id="${l.id}" type="button">삭제</button>`:''}<button class="btn" data-act="close" type="button">닫기</button><button class="btn pri" data-act="saveLead" type="button">저장</button></div></form>`);}
 
+
+/* 상담 전환 현황: 문의 → 체험 → 등록, 유입경로별 전환율 (상태는 '현재 단계'라 거절·보류는 단계 미상으로 따로 셈) */
+function leadFunnel(){
+  const t=today(),from=ui.lp==='1m'?t.slice(0,7)+'-01':ui.lp==='3m'?monShift(t.slice(0,7),-2)+'-01':'';
+  const L=D.leads.filter(l=>(l.type||'신규')==='신규'&&(!from||((l.when||l.created||'')>=from)));
+  const per=['1m','이번 달'],P=[['1m','이번 달'],['3m','최근 3개월'],['all','전체']];
+  const pickBtn=P.map(([k,tx])=>`<button type="button" class="chipb" data-act="leadP" data-p="${k}" aria-pressed="${ui.lp===k}">${tx}</button>`).join('');
+  if(!L.length)return `<div class="tg" style="margin:0 0 14px"><h3 style="margin-top:0">📊 상담 전환 현황</h3><div class="chips">${pickBtn}</div><div class="mute" style="margin-top:8px">이 기간에 신규 상담 기록이 없어요. 새로 등록하는 상담부터 날짜가 함께 기록돼서 집계돼요.${from?' (날짜가 없는 예전 기록은 “전체”에서 보여요)':''}</div></div>`;
+  const n=L.length,win=L.filter(l=>l.status==='등록 완료').length,tri=L.filter(l=>['체험 예약','체험 완료','상담 중','등록 완료'].includes(l.status)).length,
+    lost=L.filter(l=>['거절','보류'].includes(l.status)).length,live=n-win-lost,trDone=L.filter(l=>['체험 완료','상담 중','등록 완료'].includes(l.status)).length;
+  const pc=(a,b)=>b?Math.round(a/b*100)+'%':'-';
+  const stuck=L.filter(l=>l.status==='체험 완료'||l.status==='상담 중').length;
+  const S={};L.forEach(l=>{const k=(l.src||'').trim()||'미기재';const o=S[k]=S[k]||{n:0,w:0};o.n++;if(l.status==='등록 완료')o.w++});
+  const rows=Object.entries(S).sort((a,b)=>b[1].n-a[1].n).map(([k,o])=>`<div class="row"><span>${esc(k)}</span><div class="track"><div style="width:${o.n?Math.round(o.w/o.n*100):0}%"></div></div><span class="n" style="text-align:right">${o.w}/${o.n} · ${pc(o.w,o.n)}</span></div>`).join('');
+  const step=(tx,v,sub)=>`<div class="kpi"><div class="t">${tx}</div><div class="v">${v}</div><div class="s">${sub}</div></div>`;
+  return `<div class="tg" style="margin:0 0 14px"><h3 style="margin-top:0">📊 상담 전환 현황 <span class="mute" style="font-weight:400">(신규 상담 ${n}건)</span></h3><div class="chips">${pickBtn}</div>
+  <div class="kpis" style="margin-top:10px">${step('문의 → 체험 이상',pc(tri,n),`${tri}/${n}건이 체험 예약 이후 단계`)}${step('체험 완료 → 등록',pc(win,trDone),`${win}/${trDone}건 (체험 완료 이후 단계 기준)`)}${step('전체 등록 전환율',pc(win,n),`등록 ${win} · 진행 ${live} · 거절·보류 ${lost}`)}</div>
+  ${stuck?`<div class="banner" style="margin-top:10px"><span>🔔 체험을 마치고 아직 등록 전인 상담이 <b>${stuck}건</b> 있어요. 이 단계가 전환의 분수령이라, 연락 예정일을 잡아 두세요.</span></div>`:''}
+  ${rows?`<h3>유입경로별 등록 (등록/상담 · 전환율)</h3><div class="rows">${rows}</div>`:''}
+  <div class="mute" style="font-size:12px;margin-top:8px">상태는 “현재 단계”라서 거절·보류는 어느 단계까지 갔는지 알 수 없어요. 거절·보류 사유는 메모에 적어 두세요. 유입경로가 비어 있으면 “미기재”로 모여요.</div></div>`}
 function vLead(){
   const t=today(),wp={높음:.7,보통:.4,낮음:.15},op=l=>!['등록 완료','거절','보류'].includes(l.status);
   const open=D.leads.filter(op),won_=D.leads.filter(l=>l.status==='등록 완료').length;
@@ -254,7 +274,7 @@ function vLead(){
     return `<div class="lrow"><div class="b"><b>${esc(l.name)}</b> <span class="pill">${esc(l.status)}</span> <span class="pill">${esc(l.prob||'')}</span><small>${l.type||'신규'}${l.count?' · '+l.count+'회':''}${l.amount?' · 예상 '+won(l.amount):''}${l.src?' · '+esc(l.src):''}${l.memo?' · '+esc(l.memo):''}</small><small class="${od?'od':''}">${l.next?'다음 연락 '+fmtD(l.next)+(od?' (오늘 연락!)':''):'연락 예정일 없음'}</small></div>
     <div class="acts2">${ph(l)?`<a class="btn sm" href="tel:${ph(l)}">📞</a><a class="btn sm" href="sms:${ph(l)}?body=${encodeURIComponent(tplText('lead',l))}">💬</a>`:''}${op(l)?`<button class="btn sm" data-act="snz" data-k="leadn" data-id="${l.id}" type="button">연락함 +3일</button>`:''}${l.status!=='등록 완료'&&l.status!=='거절'?`<button class="btn sm pri" data-act="leadMem" data-id="${l.id}" type="button">등록·결제</button>`:''}<button class="btn sm" data-act="lead" data-id="${l.id}" type="button">수정</button></div></div>`};
   return `<div class="bar"><span class="lbl">진행 ${open.length}건 · 예상 ${won(open.reduce((a,l)=>a+(+l.amount||0),0))} · 가중 ${won(open.reduce((a,l)=>a+(+l.amount||0)*(wp[l.prob]||.3),0))}</span><button class="btn pri" data-act="lead" type="button" style="margin-left:auto">+ 상담 등록</button></div>
-  <div class="chips">${chip('open','진행 중 '+open.length)}${LST.map(st=>chip(st,st+' '+D.leads.filter(l=>l.status===st).length)).join('')}${chip('all','전체 '+D.leads.length)}${D.leads.length?`<span class="pill g">전환율 ${Math.round(won_/D.leads.length*100)}%</span>`:''}</div>
+  ${leadFunnel()}<div class="chips">${chip('open','진행 중 '+open.length)}${LST.map(st=>chip(st,st+' '+D.leads.filter(l=>l.status===st).length)).join('')}${chip('all','전체 '+D.leads.length)}${D.leads.length?`<span class="pill g">전환율 ${Math.round(won_/D.leads.length*100)}%</span>`:''}</div>
   ${list.length?list.map(row).join(''):'<div class="empty">해당하는 상담이 없어요. “+ 상담 등록”으로 문의를 바로 기록하세요.</div>'}`;
 }
 
@@ -687,6 +707,7 @@ const ACT={
 
  ...SYNC_ACT,
  leadF:b=>{ui.ls=b.dataset.s;render()},
+ leadP:b=>{ui.lp=b.dataset.p;render()},
  shareBackup:async()=>{D.cfg.lastBackup=today();save();const f=new File([dataJson()],'nbf_backup_'+today()+'.json',{type:'application/json'});
    if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:'뉴바핏 백업'});render();toast('백업을 공유했어요 → '+summ(D))}catch(e){}}else ACT.backup()},
  snapRestore:b=>{const k=b.dataset.k;if(!confirm((k.includes('~prev')?'연동 직전 상태':k.slice(9)+' 시작 시점')+'의 데이터로 되돌립니다. 현재 데이터는 사라져요. 먼저 백업을 받으셨나요?'))return;
@@ -694,7 +715,7 @@ const ACT={
  lead:b=>leadDlg(b.dataset.id),
  saveLead:()=>{const f=F();if(!f.name?.trim())return $('#err').textContent='이름을 입력하세요.';
    const v={name:f.name.trim(),phone:f.phone,status:f.status,type:f.type,prob:f.prob,src:f.src,count:+f.count||0,amount:+f.amount||0,next:f.next,when:f.when,memo:f.memo};
-   if(f.id)Object.assign(find(D.leads,f.id),v);else D.leads.push({id:uid(),...v});save();closeDlg();render();toast(f.status==='등록 완료'?'등록 완료로 저장했어요. 결제 등록도 잊지 마세요.':'저장했어요.')},
+   if(f.id)Object.assign(find(D.leads,f.id),v);else D.leads.push({id:uid(),created:today(),...v});save();closeDlg();render();toast(f.status==='등록 완료'?'등록 완료로 저장했어요. 결제 등록도 잊지 마세요.':'저장했어요.')},
  delLead:b=>{if(!confirm('이 상담 기록을 삭제할까요?'))return;D.leads=D.leads.filter(l=>l.id!==b.dataset.id);save();closeDlg();render()},
  pay:b=>payDlg(b.dataset.mid,b.dataset.id),
  payAny:()=>{openDlg(`<h2>결제 등록</h2><form id="f" onsubmit="return false"><label>회원</label><select class="f" name="m">${memOpts()}</select><p class="err" id="err"></p><div class="acts"><button class="btn" data-act="close" type="button">닫기</button><button class="btn pri" data-act="payPick" type="button">다음</button></div></form>`)},
