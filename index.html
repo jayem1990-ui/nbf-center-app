@@ -140,6 +140,7 @@ table tr:hover td{background:var(--soft)}
 .pbar{height:8px;border-radius:99px;background:var(--soft);overflow:hidden;margin:8px 0 6px}.pbar i{display:block;height:100%;border-radius:99px;background:var(--pri)}
 .kpi.w .pbar i{background:var(--hot)}.kpi.bad .v{color:var(--red)}.kpi.good .v{color:var(--ok)}
 .tg{border:1px solid var(--line);border-radius:16px;margin-top:12px;overflow:hidden}
+.xpad{padding-bottom:12px}.xpad>:not(h3):not(.it):not(.acts):not(.chips){margin-left:16px;margin-right:16px}.xpad>.acts,.xpad>.chips{margin-left:16px;margin-right:16px}
 .tg>h3{margin:0;padding:12px 16px;background:var(--soft);color:var(--ink);font-size:15px;display:flex;gap:8px;align-items:center}
 .tg .it{display:flex;gap:10px;align-items:center;padding:10px 16px;border-top:1px solid var(--line);flex-wrap:wrap}.tg .it .b{flex:1;min-width:140px}.tg .it small{display:block;color:var(--mute);font-size:13px}
 .banner{background:light-dark(#fff6e5,#33280f);border:1px solid light-dark(#f2d79b,#6b5421);border-radius:14px;padding:12px 16px;margin-bottom:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}.banner b{flex:1;min-width:200px}
@@ -348,7 +349,7 @@ function vHome(){
   </div>
   ${xHomeTop()}
   <div class="grid2" style="margin-top:14px"><aside><h2>오늘 수업</h2><div class="tg" style="margin-top:0">${tl.length?tl.map(lrow).join(''):'<div class="it mute">오늘 예약이 없어요.</div>'}</div></aside>
-  <div><h2>오늘 할 일</h2>${any?G.filter(g=>g.items.length).map(g=>`<div class="tg"><h3>${g.tone==='r'?'🔴':g.tone==='o'?'🟠':'🔵'} ${g.title} <span class="pill ${g.tone==='r'?'r':''}">${g.items.length}</span></h3>${g.items.slice(0,8).map(it=>`<div class="it"><div class="b"><b>${esc(it.label)}</b><small>${esc(it.sub)}</small></div><div class="acts2">${(it.btns||[]).map(bt).join('')}${it.contact?contactBtns(it.contact[0],it.contact[1]):''}${it.done?`<button class="btn sm" data-act="snz" data-k="${it.done.k}" data-id="${esc(it.done.id)}" data-d="${it.done.days}" type="button">✓ ${it.done.t}</button>`:''}</div></div>`).join('')}${g.items.length>8?`<div class="it mute">외 ${g.items.length-8}건</div>`:''}</div>`).join(''):'<div class="okbox">✅ 오늘 처리할 항목이 없어요. 관리 누락 0건이에요.</div>'}</div></div>${xHomeMid()}${x2Home()}${x3Home()}${x4Home()}`;
+  <div><h2>오늘 할 일</h2>${any?G.filter(g=>g.items.length).map(g=>`<div class="tg"><h3>${g.tone==='r'?'🔴':g.tone==='o'?'🟠':'🔵'} ${g.title} <span class="pill ${g.tone==='r'?'r':''}">${g.items.length}</span></h3>${g.items.slice(0,8).map(it=>`<div class="it"><div class="b"><b>${esc(it.label)}</b><small>${esc(it.sub)}</small></div><div class="acts2">${(it.btns||[]).map(bt).join('')}${it.contact?contactBtns(it.contact[0],it.contact[1]):''}${it.done?`<button class="btn sm" data-act="snz" data-k="${it.done.k}" data-id="${esc(it.done.id)}" data-d="${it.done.days}" type="button">✓ ${it.done.t}</button>`:''}</div></div>`).join('')}${g.items.length>8?`<div class="it mute">외 ${g.items.length-8}건</div>`:''}</div>`).join(''):'<div class="okbox">✅ 오늘 처리할 항목이 없어요. 관리 누락 0건이에요.</div>'}</div></div>${xMore()}`;
 }
 
 /* ---------- 일정 ---------- */
@@ -773,7 +774,7 @@ const lsDone=m=>D.lessons.filter(l=>l.state==='done'&&l.mids.includes(m.id)).map
 const nsCount=(m,days)=>D.lessons.filter(l=>l.state==='noshow'&&l.mids.includes(m.id)&&(!days||diff(l.date,today())<=days)).length;
 const monEnd=mo=>{const [y,m]=mo.split('-').map(Number);return mo+'-'+pad(new Date(y,m,0).getDate())};
 const nowMin=()=>{const d=new Date();return d.getHours()*60+d.getMinutes()};
-const xbox=(title,body,tone)=>`<div class="tg"><h3 style="margin-top:0">${title}</h3>${body}</div>`;
+const xbox=(title,body,tone)=>`<div class="tg xpad"><h3 style="margin-top:0">${title}</h3>${body}</div>`;
 const xit=(label,sub,btns)=>`<div class="it"><div class="b"><b>${esc(label)}</b><small>${sub}</small></div><div class="acts2">${btns||''}</div></div>`;
 const memBtn=m=>`<button class="btn sm" data-act="member" data-id="${m.id}" type="button">열기</button>`;
 const doneBtn=(k,id,d,t)=>`<button class="btn sm" data-act="xdone" data-k="${k}" data-id="${esc(id)}" data-d="${d}" type="button">✓ ${t||'확인함'}</button>`;
@@ -794,11 +795,9 @@ function xBrief(){const t=today(),mon=monday(t),sun=addD(mon,6),ls=D.lessons.fil
   const f0=xFree(t),f1=xFree(addD(t,1));
   return `📅 이번 주 수업 ${ls.length}건 (완료 ${done} · 예정 ${bk}) · 7일 안 만기 ${exp}명 · 연락 예정 상담 ${lead}건 · 빈 시간 오늘 ${f0.length}칸 / 내일 ${f1.length}칸`+((f0.length||f1.length)?`<br><span class="mute" style="font-size:13px">비어 있는 시간: ${f0.length?'오늘 '+f0.slice(0,5).join(', '):''}${f0.length&&f1.length?' · ':''}${f1.length?'내일 '+f1.slice(0,5).join(', '):''} — 체험·상담 예약을 제안해 보세요.</span>`:'')}
 function xHomeTop(){const o=[],un=xUnproc(),pc=xPace(),rn=xRenewNeed();
-  o.push(`<div class="banner" style="background:var(--soft)"><span>${xBrief()}</span></div>`);
-  o.push(`<div class="banner" style="${pc.ok?'':''}"><span>${pc.t}</span></div>`);
-  if(rn)o.push(`<div class="banner"><span>${rn.t}</span></div>`);
+  o.push(`<div class="banner" style="display:block"><div>${xBrief()}</div><div style="margin-top:8px">${pc.t}</div>${rn?`<div style="margin-top:8px">${rn.t}</div>`:''}</div>`);
   if(un.length)o.push(`<div class="alert" style="margin-top:8px">⚠ 상태가 처리되지 않은 지난 수업이 <b>${un.length}건</b> 있어요. 완료·노쇼를 정해야 잔여 횟수가 정확해져요.
-   ${un.slice(0,6).map(l=>`<div class="it" style="margin-top:6px"><div class="b"><b>${esc(names(l.mids))}</b><small>${fmtD(l.date)} ${l.start}</small></div><div class="acts2"><button class="btn sm pri" data-act="xls" data-id="${l.id}" data-s="done" type="button">완료</button><button class="btn sm" data-act="xls" data-id="${l.id}" data-s="noshow" type="button">노쇼</button><button class="btn sm dng" data-act="xls" data-id="${l.id}" data-s="cancel" type="button">취소</button></div></div>`).join('')}${un.length>6?`<div class="mute" style="margin-top:6px">외 ${un.length-6}건</div>`:''}</div>`);
+   ${un.slice(0,3).map(l=>`<div class="it" style="margin-top:6px"><div class="b"><b>${esc(names(l.mids))}</b><small>${fmtD(l.date)} ${l.start}</small></div><div class="acts2"><button class="btn sm pri" data-act="xls" data-id="${l.id}" data-s="done" type="button">완료</button><button class="btn sm" data-act="xls" data-id="${l.id}" data-s="noshow" type="button">노쇼</button><button class="btn sm dng" data-act="xls" data-id="${l.id}" data-s="cancel" type="button">취소</button></div></div>`).join('')}${un.length>3?`<div class="mute" style="margin-top:6px">외 ${un.length-3}건 — 처리하면 다음 건이 나타나요</div>`:''}</div>`);
   return `<div class="acts" style="margin:12px 0 0"><button class="btn pri sm" data-act="member" data-id="" type="button">+ 새 회원</button><button class="btn sm" data-act="payAny" type="button">+ 결제 등록</button><button class="btn sm" data-act="lead" data-id="" type="button">+ 상담 등록</button></div><div style="display:grid;gap:8px;margin:12px 0">${o.join('')}</div>`}
 
 /* --- 5. 이탈 위험 · 6. 마일스톤 · 7. 데이터 점검 · 10. 복귀 대상 --- */
@@ -842,9 +841,9 @@ function xRev(mo){const sum=a=>a.reduce((x,p)=>x+(+p.amount||0),0),ps=D.passes.f
     nu=ps.filter(p=>p.type==='신규'),re2=ps.filter(p=>p.type==='재등록'),pu=ps.filter(p=>(+p.count||0)>0),unit=pu.length?Math.round(sum(pu)/pu.reduce((a,p)=>a+(+p.count||0),0)):0;
   const due=D.members.filter(m=>m.status==='진행중'&&expiry(m)&&expiry(m).slice(0,7)===nm_),rs=renewalStats([mo,monShift(mo,-1),monShift(mo,-2)]),rate=rs.rate==null?(+D.cfg.reGoal||70)/100:rs.rate;
   return `<div class="grid2" style="margin:10px 0">
-  <div class="tg" style="margin:0"><h3 style="margin-top:0">⚖️ 손익분기</h3><div class="mute" style="font-size:14px">이번 달 비용 ${won(cost)} · 매출 ${won(rev)}</div><div style="margin-top:6px;font-weight:700;color:${gap>0?'var(--red)':'var(--pri)'}">${gap>0?`손익분기까지 ${won(gap)} 남았어요${dleft>0?` (하루 평균 ${won(gap/dleft)})`:''}`:`손익분기를 ${won(-gap)} 넘었어요`}</div></div>
-  <div class="tg" style="margin:0"><h3 style="margin-top:0">💳 객단가</h3><div class="mute" style="font-size:14px">신규 평균 ${nu.length?won(sum(nu)/nu.length):'-'} (${nu.length}건) · 재등록 평균 ${re2.length?won(sum(re2)/re2.length):'-'} (${re2.length}건)</div><div style="margin-top:6px">평균 1회 단가 <b>${unit?won(unit):'-'}</b></div></div></div>
-  <div class="tg"><h3 style="margin-top:0">🔮 다음 달(${nm_.slice(5)}월) 만기 예정</h3>${due.length?`<div class="mute" style="font-size:14px">${due.length}명 만기 · 재등록률 ${Math.round(rate*100)}% 가정 시 약 ${Math.round(due.length*rate)}명 재등록 · 예상 재등록 매출 <b>${won(due.length*rate*avgRe)}</b>${avgRe?'':' (재등록 결제 기록이 없어 계산할 수 없어요)'}</div><div class="chips" style="margin-top:8px">${due.slice(0,12).map(m=>`<button class="chipb" data-act="member" data-id="${m.id}" type="button">${esc(m.name)} · ${fmtD(expiry(m))}</button>`).join('')}</div>`:'<div class="mute">다음 달 만기 예정인 회원이 없어요.</div>'}<div class="mute" style="font-size:12px;margin-top:6px">예상값은 최근 재등록률과 최근 재등록 결제 평균으로 단순 계산한 참고용이에요.</div></div>
+  <div class="tg xpad" style="margin:0"><h3 style="margin-top:0">⚖️ 손익분기</h3><div class="mute" style="font-size:14px">이번 달 비용 ${won(cost)} · 매출 ${won(rev)}</div><div style="margin-top:6px;font-weight:700;color:${gap>0?'var(--red)':'var(--pri)'}">${gap>0?`손익분기까지 ${won(gap)} 남았어요${dleft>0?` (하루 평균 ${won(gap/dleft)})`:''}`:`손익분기를 ${won(-gap)} 넘었어요`}</div></div>
+  <div class="tg xpad" style="margin:0"><h3 style="margin-top:0">💳 객단가</h3><div class="mute" style="font-size:14px">신규 평균 ${nu.length?won(sum(nu)/nu.length):'-'} (${nu.length}건) · 재등록 평균 ${re2.length?won(sum(re2)/re2.length):'-'} (${re2.length}건)</div><div style="margin-top:6px">평균 1회 단가 <b>${unit?won(unit):'-'}</b></div></div></div>
+  <div class="tg xpad"><h3 style="margin-top:0">🔮 다음 달(${nm_.slice(5)}월) 만기 예정</h3>${due.length?`<div class="mute" style="font-size:14px">${due.length}명 만기 · 재등록률 ${Math.round(rate*100)}% 가정 시 약 ${Math.round(due.length*rate)}명 재등록 · 예상 재등록 매출 <b>${won(due.length*rate*avgRe)}</b>${avgRe?'':' (재등록 결제 기록이 없어 계산할 수 없어요)'}</div><div class="chips" style="margin-top:8px">${due.slice(0,8).map(m=>`<button class="chipb" data-act="member" data-id="${m.id}" type="button">${esc(m.name)} · ${fmtD(expiry(m))}</button>`).join('')}</div>`:'<div class="mute">다음 달 만기 예정인 회원이 없어요.</div>'}<div class="mute" style="font-size:12px;margin-top:6px">예상값은 최근 재등록률과 최근 재등록 결제 평균으로 단순 계산한 참고용이에요.</div></div>
   <div class="acts" style="margin-bottom:12px"><button class="btn" data-act="xmonthly" type="button">📋 월말 정리 보기·복사</button><button class="btn" data-act="xsrcview" type="button">🧲 유입 분석</button></div>`}
 function xMonthly(){const mo=ui.mon,sum=a=>a.reduce((x,p)=>x+(+p.amount||0),0),ps=D.passes.filter(p=>p.date.slice(0,7)===mo),rev=sum(ps),goal=+D.cfg.goal||0,nw=ps.filter(p=>p.type==='신규').length,rg=ps.filter(p=>p.type==='재등록').length;
   const ex=D.expenses.filter(e=>expV(e,mo)>0),hasRent=ex.some(e=>e.cat==='월세·관리비'),fee=ps.reduce((a,p)=>a+(+p.amount||0)*(p.method==='카드'?(+D.cfg.feeCard||0)/100:0),0),cost=ex.reduce((a,e)=>a+expV(e,mo),0)+(hasRent?0:(+D.cfg.fixed||0))+fee;
@@ -990,6 +989,8 @@ Object.assign(ACT,{
  xday:()=>{const t=x6Day();openDlg(`<h2>📋 오늘·내일 일정</h2><textarea class="f" id="xmt" rows="12" readonly>${esc(t)}</textarea><div class="acts"><button class="btn" data-act="close" type="button">닫기</button><button class="btn" data-act="xcopy" type="button">복사</button><button class="btn pri" data-act="xshare" type="button">공유</button></div>`)}
 });
 
+function xMore(){const n=xRisk().length+xMiles().length+xComeback().length+xAudit().reduce((a,x)=>a+x.L.length,0)+x2Nobook().length+x2Stale().length;
+  return `<details class="tg" id="xmore" style="margin-top:14px;padding:12px 16px"${ui.more?' open':''} ontoggle="ui.more=this.open"><summary style="font-weight:700;cursor:pointer;font-size:17px">🔎 더 살펴볼 것 <span class="pill ${n?'r':''}">${n}</span></summary><div style="margin-top:6px;color:var(--mute);font-size:13px">챙길 회원 · 복귀 · 데이터 점검 · 예약 없는 회원 · 멈춘 상담 · 요일별 수업 등</div>${xHomeMid()}${x2Home()}${x3Home()}${x4Home()}</details>`}
 /* ===== EXT5: 홈 카드 보이기/숨기기 ===== */
 const HC=[['🧭','이번 주 챙길 회원'],['🎉','횟수 달성 축하'],['💤','복귀 대상'],['🧹','데이터 점검'],['📆','예약 없는 회원'],['⏳','멈춰 있는 상담'],['🗓','이번 주 요일별 수업'],['👥','회원 구성·만기 캘린더'],['🔥','연락 우선순위']];
 function xHideApply(){if(ui.tab!=='home')return;const h=(D.cfg&&D.cfg.hide)||{};$$('#view .tg').forEach(el=>{const t=(el.querySelector('h3,summary')||{}).textContent||'';const k=HC.find(x=>t.trim().startsWith(x[0]));el.style.display=k&&h[k[0]]?'none':''})}
