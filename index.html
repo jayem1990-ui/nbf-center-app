@@ -881,6 +881,7 @@ const REASONS=['가격','시간·거리','다른 센터 선택','나중에 다�
 function xReasons(L){const lost=L.filter(l=>['거절','보류'].includes(l.status));if(!lost.length)return '';const c={};lost.forEach(l=>{const k=l.reason||'사유 미기재';c[k]=(c[k]||0)+1});
   return `<h3>거절·보류 사유 (${lost.length}건)</h3><div class="rows">${Object.entries(c).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div class="row"><span>${esc(k)}</span><div class="track"><div style="width:${Math.round(v/lost.length*100)}%"></div></div><span class="n" style="text-align:right">${v}건</span></div>`).join('')}</div>`}
 function xTpl(k,m){const H=m.name+'님, 안녕하세요 뉴트럴바디핏입니다 :)\n';
+  if(k==='paid'){const p=m._p||{},e=p.end||pEnd(p);return H+`결제 확인해 드려요 :) ${p.product||'PT'} ${p.count||''}회 등록되었어요. 이용기간은 ${fmtD(e)}까지예요.${+p.unpaid?` 미수 ${won(p.unpaid)}은 편하실 때 안내 부탁드려요.`:''} 남은 수업은 ${remain(m)}회예요. 편한 요일·시간을 알려 주시면 일정 잡아 드릴게요!`}
   if(k==='book')return H+`남은 수업이 ${m._r??remain(m)}회 있어요. 다음 수업 일정을 미리 잡아 두면 꾸준히 이어 가기 좋아요. 편한 요일·시간을 알려 주세요!`;
   if(k==='milestone')return H+`벌써 ${m._n||'여러'}회 수업을 채우셨어요! 꾸준히 해 오신 덕분이에요. 앞으로도 몸 상태에 맞춰 무리 없이 이어 갈게요. 수고 많으셨어요 :)`;
   if(k==='thanks')return H+`주변 분께 센터를 소개해 주셔서 정말 감사드려요. 소개해 주신 분도 편안하게 시작하실 수 있도록 잘 챙길게요. 앞으로도 도움이 필요하시면 언제든 말씀해 주세요!`;
@@ -1017,6 +1018,59 @@ document.addEventListener('input',e=>{if(e.target.id!=='msearch')return;const se
   sel.innerHTML='<option value="">회원 선택'+(q?` (${all.length}명)`:'')+'</option>'+all.map(m=>`<option value="${m.id}"${m.id===cur?' selected':''}>${esc(m.name)}</option>`).join('');if(q&&all.length===1)sel.value=all[0].id});
 
 const _bk7=bookDlg;bookDlg=function(){_bk7.apply(this,arguments);try{document.activeElement&&document.activeElement.blur()}catch(e){}};
+/* ===== EXT8: 결제 등록 흐름 ===== */
+function xPayState(){const f=$('#f');if(!f||!f.elements.count)return null;const E=f.elements,m=memById(E.mid.value),id=E.id.value,old=id?find(D.passes,id):null;
+  const count=+E.count.value||0,amount=E.amount.value===''?(+E.unit.value||0)*count:+E.amount.value,unp=+E.unpaid.value||0,date=E.date.value||today();
+  const base=m?remain(m)-(old&&!(m.baseRemain!=null&&old.hist)?(+old.count||0):0):0,start=E.start.value||date,end=E.end.value||addD(start,Math.max(1,count)*(+D.cfg.daysPer||4)-1);
+  return {f,E,m,id,old,count,amount,unp,date,base,start,end}}
+function xPayPv(){const s=xPayState(),el=$('#paypv');if(!s||!el)return;const {m,count,amount,unp,base,start,end,E}=s;
+  const exp=m?expiry(m):'',prevEnd=exp&&(!s.old||exp!==pEnd(s.old))?exp:'';
+  el.innerHTML=`<div class="tg xpad" style="margin:8px 0"><h3 style="margin-top:0">🧾 결제 미리보기</h3><div style="font-size:14px;line-height:1.7">결제 후 잔여 <b>${base+count}회</b> (지금 ${base}회 + ${count}회)<br>이용기간 ${fmtD(start)} ~ ${fmtD(end)}<br>${count>0&&amount>0?`회당 <b>${won(Math.round(amount/count))}</b> · `:''}결제 <b>${won(amount)}</b>${unp?` · 미수 ${won(unp)} → 실입금 ${won(amount-unp)}`:''}</div>${prevEnd&&prevEnd>=s.date&&!E.start.value&&!E.end.value?`<div class="acts" style="margin-top:6px"><button class="btn sm" type="button" data-act="xstartafter" data-d="${addD(prevEnd,1)}">현재 만기(${fmtD(prevEnd)}) 다음 날부터 시작으로 설정</button></div><div class="mute" style="font-size:12px">만기 전에 미리 재등록하면 남은 기간을 살려 이어 붙일 수 있어요.</div>`:''}</div>`}
+function xPayEnhance(){const s=xPayState();if(!s)return;const {f,E,m}=s,isNew=!s.id;let h='';
+  if(m)h+=`<div class="mute" style="font-size:13px;margin-bottom:6px">현재 잔여 ${remain(m)}회${expiry(m)?' · 만기 '+fmtD(expiry(m)):''}${unpaid(m)?' · <b class="warn">미수 '+won(unpaid(m))+'</b>':''}</div>`;
+  const combos={};D.passes.forEach(p=>{if(!(+p.count>0)||!(+p.amount>0))return;const k=[p.product||'PT',p.count,p.amount].join('|');combos[k]=(combos[k]||0)+1});const top=Object.entries(combos).sort((a,b)=>b[1]-a[1]).slice(0,4);
+  if(isNew&&top.length)h+=`<div class="chips"><span class="mute" style="font-size:12px;align-self:center">자주 쓰는</span>${top.map(([k])=>{const [pr,c,a]=k.split('|');return `<button type="button" class="chipb" data-act="xpreset" data-p="${esc(pr)}" data-c="${c}" data-a="${a}">${esc(pr)} ${c}회 ${won(a)}</button>`}).join('')}</div>`;
+  h+=`<div class="chips"><span class="mute" style="font-size:12px;align-self:center">수업수</span>${[10,20,30,50].map(n=>`<button type="button" class="chipb" data-act="xcnt" data-n="${n}">${n}회</button>`).join('')}</div>`;
+  f.querySelector('.three').insertAdjacentHTML('beforebegin',h);
+  const hint=f.querySelector('.hint');if(hint)hint.insertAdjacentHTML('beforebegin','<div id="paypv"></div>');
+  const src=E.src;if(src){src.setAttribute('list','srclist');src.insertAdjacentHTML('afterend','<datalist id="srclist">'+SRC_LIST.map(x=>`<option value="${x}">`).join('')+'</datalist>')}
+  const u=E.unpaid;if(u)u.insertAdjacentHTML('afterend',`<div class="chips" style="margin:4px 0 0;flex-wrap:nowrap"><button type="button" class="chipb" style="min-height:30px;padding:2px 10px;font-size:13px" data-act="xunp" data-v="0">없음</button><button type="button" class="chipb" style="min-height:30px;padding:2px 10px;font-size:13px" data-act="xunp" data-v="all">전액</button></div>`);
+  xPayPv()}
+const _pd8=payDlg;payDlg=function(){_pd8.apply(this,arguments);try{xPayEnhance();document.activeElement&&document.activeElement.blur()}catch(e){console.error(e)}};
+const fire=el=>el.dispatchEvent(new Event('input',{bubbles:true}));
+function xSetCount(n){const f=$('#f'),E=f.elements,oc=+E.count.value||0;let u=+E.unit.value||0;if(!u&&E.amount.value!==''&&oc>0)u=Math.round(+E.amount.value/oc);
+  E.count.value=n;if(u){E.unit.value=u;E.amount.value=u*n;E.amount.dataset.touched=''}fire(E.count);xPayPv()}
+document.addEventListener('input',e=>{if(e.target.closest&&e.target.closest('#f')&&$('#paypv'))setTimeout(xPayPv,0)});
+document.addEventListener('change',e=>{const t=e.target;if(!(t.closest&&t.closest('#f')&&$('#paypv')))return;if(t.name==='product'&&t.value==='체험'&&(+t.form.elements.count.value||0)>1)xSetCount(1);xPayPv()});
+const _sp8=ACT.savePay;
+ACT.savePay=()=>{const s=xPayState();if(!s)return _sp8();const {E,m,count,amount,unp,date}=s,err=t=>$('#err').textContent=t,prod=E.product.value;
+  if(!m)return err('회원을 선택하세요.');
+  if(count<=0&&!['회원권','기타'].includes(prod))return err('수업수를 입력하세요.');
+  if(unp<0)return err('미수금은 0 이상이에요.');if(unp>amount&&amount>0)return err('미수금이 결제금액보다 클 수 없어요.');
+  if(prod==='2인PT'&&!E.m2.value&&!confirm('2인PT인데 두 번째 회원을 고르지 않았어요. 그대로 저장할까요?'))return;
+  if(amount<=0&&!confirm('결제금액이 0원이에요. 체험·무료 제공이 맞나요?'))return;
+  if(date>addD(today(),1)&&!confirm(fmtD(date)+'은 앞으로의 날짜예요. 결제일이 맞나요?'))return;
+  if(!s.id&&D.passes.some(p=>p.mids.includes(m.id)&&p.date===date&&(+p.amount||0)===amount&&(+p.count||0)===count)&&!confirm('같은 날 같은 금액·횟수 결제가 이미 있어요. 중복이 아닌지 확인하세요. 그래도 저장할까요?'))return;
+  if(count>0&&amount>0&&!(+E.unit.value))E.unit.value=Math.round(amount/count);
+  const n0=D.passes.length,isRe=E.type.value==='재등록';_sp8();
+  if(D.passes.length>n0&&!s.id){D.snooze=D.snooze||{};delete D.snooze['renew|'+m.id];save();const p=D.passes[D.passes.length-1];if(ph(m))xPayDone(m,p)}};
+function xPayDone(m,p){openDlg(`<h2>✔ 결제를 저장했어요</h2><p class="sub">${esc(m.name)} · ${p.product||''} ${p.count}회 · ${won(p.amount)}${+p.unpaid?' · 미수 '+won(p.unpaid):''}</p><p>결제 확인 문자를 보내 두면 회원이 만기와 잔여를 한눈에 알 수 있어요.</p><div class="acts"><button class="btn" data-act="close" type="button">안 보내요</button><a class="btn pri" href="sms:${ph(m)}?body=${encodeURIComponent(tplText('paid',Object.assign({},m,{_p:p})))}" data-act="close">💬 결제 확인 문자</a></div>`)}
+/* 미수 입금 처리 창 */
+function xSetDlg(mid,pid,fromMem){const m=memById(mid);if(!m)return;let ps=passesOf(m).filter(p=>(+p.unpaid||0)>0);if(pid)ps=ps.filter(p=>p.id===pid);const u=ps.reduce((a,p)=>a+(+p.unpaid||0),0);if(!u)return;ui.settle={mid,pid:pid||'',fromMem};
+  openDlg(`<h2>💰 입금 처리 · ${esc(m.name)}</h2><p class="sub">미수 합계 <b>${won(u)}</b></p><label>입금받은 금액</label><input class="f" id="setamt" type="number" inputmode="numeric" value="${u}"><div class="chips" style="margin-top:6px"><button type="button" class="chipb" data-act="xsetfill" data-v="${u}">전액 ${won(u)}</button>${u>=20000?`<button type="button" class="chipb" data-act="xsetfill" data-v="${Math.round(u/2/1000)*1000}">절반</button>`:''}</div><p class="err" id="err"></p><div class="acts"><button class="btn" data-act="close" type="button">닫기</button><button class="btn pri" data-act="xsetok" type="button">입금 확인</button></div>`)}
+Object.assign(ACT,{
+ settle:b=>xSetDlg(b.dataset.mid,b.dataset.pid,dlg.open),
+ xsetfill:b=>{$('#setamt').value=b.dataset.v},
+ xsetok:()=>{const S=ui.settle,m=S&&memById(S.mid);if(!m)return;let ps=passesOf(m).filter(p=>(+p.unpaid||0)>0);if(S.pid)ps=ps.filter(p=>p.id===S.pid);const u=ps.reduce((a,p)=>a+(+p.unpaid||0),0);let a=num($('#setamt').value);
+  if(!(a>0))return $('#err').textContent='입금액을 입력하세요.';if(a>u)return $('#err').textContent='미수('+won(u)+')보다 큰 금액이에요.';
+  ps.sort((x,y)=>x.date.localeCompare(y.date)).forEach(p=>{const x=Math.min(a,+p.unpaid);p.unpaid=(+p.unpaid)-x;(p.paid=p.paid||[]).push({d:today(),a:x});a-=x});save();render();
+  if(S.fromMem)memberDlg(m.id);else closeDlg();toast('입금 처리했어요. 남은 미수 '+won(unpaid(m)))},
+ xpreset:b=>{const E=$('#f').elements,c=+b.dataset.c,a=+b.dataset.a;E.product.value=b.dataset.p;E.count.value=c;E.unit.value=Math.round(a/c);E.amount.value=a;E.amount.dataset.touched=1;xPayPv()},
+ xcnt:b=>xSetCount(+b.dataset.n),
+ xstartafter:b=>{$('#f').elements.start.value=b.dataset.d;xPayPv()},
+ xunp:b=>{const E=$('#f').elements;E.unpaid.value=b.dataset.v==='all'?(E.amount.value||(+E.count.value||0)*(+E.unit.value||0)):0;xPayPv()}
+});
+
 /* ===== EXT5: 홈 카드 보이기/숨기기 ===== */
 const HC=[['🧭','이번 주 챙길 회원'],['🎉','횟수 달성 축하'],['💤','복귀 대상'],['🧹','데이터 점검'],['📆','예약 없는 회원'],['⏳','멈춰 있는 상담'],['🗓','이번 주 요일별 수업'],['👥','회원 구성·만기 캘린더'],['🔥','연락 우선순위']];
 function xHideApply(){if(ui.tab!=='home')return;const h=(D.cfg&&D.cfg.hide)||{};$$('#view .tg').forEach(el=>{const t=(el.querySelector('h3,summary')||{}).textContent||'';const k=HC.find(x=>t.trim().startsWith(x[0]));el.style.display=k&&h[k[0]]?'none':''})}
