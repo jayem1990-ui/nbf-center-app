@@ -801,7 +801,7 @@ function xBrief(){const t=today(),mon=monday(t),sun=addD(mon,6),ls=D.lessons.fil
   const f0=xFree(t),f1=xFree(addD(t,1));
   return `📅 이번 주 수업 ${ls.length}건 (완료 ${done} · 예정 ${bk}) · 7일 안 만기 ${exp}명 · 연락 예정 상담 ${lead}건 · 빈 시간 오늘 ${f0.length}칸 / 내일 ${f1.length}칸`+((f0.length||f1.length)?`<br><span class="mute" style="font-size:13px">비어 있는 시간: ${f0.length?'오늘 '+f0.slice(0,5).join(', '):''}${f0.length&&f1.length?' · ':''}${f1.length?'내일 '+f1.slice(0,5).join(', '):''} — 체험·상담 예약을 제안해 보세요.</span>`:'')}
 function xHomeTop(){const o=[],un=xUnproc(),pc=xPace(),rn=xRenewNeed();
-  o.push(`<div class="banner" style="display:block"><div>${xBrief()}</div><div style="margin-top:8px">${pc.t}</div>${rn?`<div style="margin-top:8px">${rn.t}</div>`:''}</div>`);
+  o.push(`<div class="banner" style="display:block"><div>${xBrief()}</div><div style="margin-top:8px">${pc.t}</div><div style="margin-top:8px">${rn?rn.t+' ':''}<button class="btn sm" data-act="xrc" type="button">🔁 재등록 센터${(()=>{const n=xRnFollowDue();return n?' · 후속 '+n+'건':''})()}</button></div></div>`);
   if(un.length)o.push(`<div class="alert" style="margin-top:8px">⚠ 상태가 처리되지 않은 지난 수업이 <b>${un.length}건</b> 있어요. 완료·노쇼를 정해야 잔여 횟수가 정확해져요.
    ${un.slice(0,3).map(l=>`<div class="it" style="margin-top:6px"><div class="b"><b>${esc(names(l.mids))}</b><small>${fmtD(l.date)} ${l.start}</small></div><div class="acts2"><button class="btn sm pri" data-act="xls" data-id="${l.id}" data-s="done" type="button">완료</button><button class="btn sm" data-act="xls" data-id="${l.id}" data-s="noshow" type="button">노쇼</button><button class="btn sm dng" data-act="xls" data-id="${l.id}" data-s="cancel" type="button">취소</button></div></div>`).join('')}${un.length>3?`<div class="mute" style="margin-top:6px">외 ${un.length-3}건 — 처리하면 다음 건이 나타나요</div>`:''}</div>`);
   return `<div class="acts" style="margin:12px 0 0"><button class="btn pri sm" data-act="member" data-id="" type="button">+ 새 회원</button><button class="btn sm" data-act="payAny" type="button">+ 결제 등록</button><button class="btn sm" data-act="lead" data-id="" type="button">+ 상담 등록</button></div><div style="display:grid;gap:8px;margin:12px 0">${o.join('')}</div>`}
@@ -984,7 +984,7 @@ function x6Pass(m,f){const t=today();
   if(f==='nobook')return m.status==='진행중'&&remain(m)>0&&!D.lessons.some(l=>l.mids.includes(m.id)&&l.state==='booked'&&l.date>=t);
   if(f==='new'){const ps=passesOf(m).map(p=>p.date).sort();return m.status==='진행중'&&ps[0]&&diff(ps[0],t)<=30}
   return false}
-function x6Sum(ms){const a=ms.filter(m=>m.status==='진행중'),rm=a.map(remain);return `<div class="mute" style="grid-column:1/-1;font-size:13px">${ms.length}명 표시${a.length?` · 진행중 ${a.length}명 평균 잔여 ${(rm.reduce((x,y)=>x+y,0)/a.length).toFixed(1)}회 · 잔여 3회 이하 ${rm.filter(r=>r<=3).length}명`:''}</div>`}
+function x6Sum(ms){const rcN=xRnCand().length;const a=ms.filter(m=>m.status==='진행중'),rm=a.map(remain);return `<div style="grid-column:1/-1;margin-bottom:4px"><button class="btn sm" data-act="xrc" type="button">🔁 재등록 센터 (${rcN})</button></div><div class="mute" style="grid-column:1/-1;font-size:13px">${ms.length}명 표시${a.length?` · 진행중 ${a.length}명 평균 잔여 ${(rm.reduce((x,y)=>x+y,0)/a.length).toFixed(1)}회 · 잔여 3회 이하 ${rm.filter(r=>r<=3).length}명`:''}</div>`}
 function x6Csv(){const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"',nmOf=ids=>ids.map(nm).join('/'),t=today();
   const M=[['이름','연락처','상태','유입경로','잔여','만기'],...D.members.map(m=>[m.name,m.phone,m.status,m.source,remain(m),expiry(m)])],P=[['결제일','회원','구분','상품','횟수','금액','미수','결제수단','유입경로'],...D.passes.map(p=>[p.date,nmOf(p.mids),p.type,p.product,p.count,p.amount,p.unpaid,p.method,p.src])];
   return {m:M.map(r=>r.map(q).join(',')).join('\r\n'),p:P.map(r=>r.map(q).join(',')).join('\r\n')}}
@@ -1054,7 +1054,7 @@ ACT.savePay=()=>{const s=xPayState();if(!s)return _sp8();const {E,m,count,amount
   if(!s.id&&D.passes.some(p=>p.mids.includes(m.id)&&p.date===date&&(+p.amount||0)===amount&&(+p.count||0)===count)&&!confirm('같은 날 같은 금액·횟수 결제가 이미 있어요. 중복이 아닌지 확인하세요. 그래도 저장할까요?'))return;
   if(count>0&&amount>0&&!(+E.unit.value))E.unit.value=Math.round(amount/count);
   const n0=D.passes.length,isRe=E.type.value==='재등록';_sp8();
-  if(D.passes.length>n0&&!s.id){D.snooze=D.snooze||{};delete D.snooze['renew|'+m.id];save();const p=D.passes[D.passes.length-1];if(ph(m))xPayDone(m,p)}};
+  if(D.passes.length>n0&&!s.id){D.snooze=D.snooze||{};delete D.snooze['renew|'+m.id];m.rn={s:'완료',d:today()};save();const p=D.passes[D.passes.length-1];if(ph(m))xPayDone(m,p)}};
 function xPayDone(m,p){openDlg(`<h2>✔ 결제를 저장했어요</h2><p class="sub">${esc(m.name)} · ${p.product||''} ${p.count}회 · ${won(p.amount)}${+p.unpaid?' · 미수 '+won(p.unpaid):''}</p><p>결제 확인 문자를 보내 두면 회원이 만기와 잔여를 한눈에 알 수 있어요.</p><div class="acts"><button class="btn" data-act="close" type="button">안 보내요</button><a class="btn pri" href="sms:${ph(m)}?body=${encodeURIComponent(tplText('paid',Object.assign({},m,{_p:p})))}" data-act="close">💬 결제 확인 문자</a></div>`)}
 /* 미수 입금 처리 창 */
 function xSetDlg(mid,pid,fromMem){const m=memById(mid);if(!m)return;let ps=passesOf(m).filter(p=>(+p.unpaid||0)>0);if(pid)ps=ps.filter(p=>p.id===pid);const u=ps.reduce((a,p)=>a+(+p.unpaid||0),0);if(!u)return;ui.settle={mid,pid:pid||'',fromMem};
@@ -1109,6 +1109,49 @@ Object.assign(ACT,{
  xdate:b=>{$('#f').elements[b.dataset.f].value=addD(today(),+b.dataset.d)}
 });
 function xNoPay(){return D.leads.filter(l=>l.status==='등록 완료'&&(l.type||'신규')==='신규'&&!D.members.some(m=>(m.name===l.name||(digits(l.phone).length>=9&&digits(m.phone)===digits(l.phone)))&&passesOf(m).length))}
+
+/* ===== EXT10: 재등록 센터 ===== */
+const RN_ST=['미안내','안내함','고민 중','보류','거절'],RN_WHY=['가격 부담','시간이 안 맞음','다른 센터','목표 달성','건강·부상','이사·거리','기타'];
+const lastPassDate=m=>{const d=passesOf(m).map(p=>p.date).sort();return d.length?d[d.length-1]:''};
+function rnOf(m){const r=m.rn;if(!r||r.s==='완료')return {s:'미안내'};const lp=lastPassDate(m);return r.d&&r.d>=lp?r:{s:'미안내'}}
+function xRnCand(){const t=today();return D.members.filter(m=>m.status==='진행중').map(m=>{const r=remain(m),e=expiry(m);return {m,r,e,dd:e?diff(t,e):null,st:rnOf(m),lp:lastPassDate(m)}})
+  .filter(x=>{if(x.m.baseRemain==null&&!x.lp)return false;if(x.lp&&diff(x.lp,t)<=14)return false;return x.r<=5||(x.dd!=null&&x.dd<=21&&x.dd>=-30)}).sort((a,b)=>(a.dd==null?999:a.dd)-(b.dd==null?999:b.dd)||a.r-b.r)}
+function xRnLost(){const t=today();return D.members.filter(m=>m.status!=='종료').map(m=>({m,e:expiry(m),lp:lastPassDate(m),r:remain(m)})).filter(x=>x.e&&diff(t,x.e)<-30&&x.lp&&diff(x.lp,t)>30&&!D.lessons.some(l=>l.mids.includes(x.m.id)&&l.state==='booked'&&l.date>=t)).sort((a,b)=>b.e.localeCompare(a.e)).slice(0,8)}
+const xRnFollowDue=()=>{const t=today();return xRnCand().filter(x=>x.st.f&&x.st.f<=t&&['안내함','고민 중','보류'].includes(x.st.s)).length};
+function xRnTpl(m){const e=expiry(m),dd=e?diff(today(),e):0,s=rnOf(m).s;return s==='안내함'||s==='고민 중'?'renew2':dd<0?'renew3':'renew1'}
+function xRnTiming(){const out=[];D.members.forEach(m=>{const ps=passesOf(m).slice().sort((a,b)=>a.date.localeCompare(b.date));for(let i=1;i<ps.length;i++)if(ps[i].type==='재등록')out.push(diff(ps[i].date,pEnd(ps[i-1])))});if(!out.length)return null;out.sort((a,b)=>a-b);return {n:out.length,avg:out.reduce((a,b)=>a+b,0)/out.length,med:out[Math.floor(out.length/2)],late:out.filter(v=>v<0).length}}
+function xSetStage(id,s,quiet,why){const m=memById(id);if(!m)return;const f=({'안내함':3,'고민 중':5,'보류':14,'거절':0})[s]||0;m.rn={s,d:today(),f:f?addD(today(),f):'',why:why||''};D.snooze=D.snooze||{};if(f)D.snooze['renew|'+id]=addD(today(),f);save();if(!quiet){render();xRc()}}
+function xSummary(m){const t=today(),ds=lsDone(m),ps=passesOf(m).map(p=>p.date).sort(),d90=ds.filter(d=>diff(d,t)<=90).length,ns=nsCount(m,90),wk=ds.length&&ps[0]?Math.max(1,diff(ps[0],t)/7):0,e=expiry(m);
+  return [`[${m.name}님 수업 요약]`,ps[0]?`· 시작 ${fmtD(ps[0])} (${(diff(ps[0],t)/30).toFixed(1)}개월)`:'',`· 누적 수업 ${ds.length}회 (최근 3개월 ${d90}회)`,d90+ns?`· 최근 3개월 출석률 ${Math.round(d90/(d90+ns)*100)}%`:'',wk?`· 평균 주 ${(ds.length/wk).toFixed(1)}회`:'',`· 남은 수업 ${remain(m)}회${e?' / 이용기간 '+fmtD(e)+'까지':''}`,'다음 단계도 지금 몸 상태에 맞춰 이어 가시면 좋겠어요 :)'].filter(Boolean).join('\n')}
+function xRc(){const t=today(),C=xRnCand(),F=ui.rnF||'all',cnt=s=>C.filter(x=>x.st.s===s).length,mo=t.slice(0,7),rs=renewalStats([mo]),rg=+D.cfg.reGoal||70,need=xRenewNeed(),done=D.passes.filter(p=>p.type==='재등록'&&p.date.slice(0,7)===mo).length,rows=C.filter(x=>F==='all'||x.st.s===F).slice(0,30),lost=xRnLost(),tm=xRnTiming();
+  const months=[...Array(6)].map((_,i)=>monShift(mo,i-5)),trend=months.map(m=>({m,s:renewalStats([m])})),why={};D.members.forEach(m=>{if(m.rn&&m.rn.s==='거절'&&m.rn.d&&diff(m.rn.d,t)<=180){const k=m.rn.why||'사유 미기재';why[k]=(why[k]||0)+1}});const wl=Object.entries(why).sort((a,b)=>b[1]-a[1]);
+  const badge=x=>x.dd==null?'':x.dd<0?`<span class="pill r">만기 ${-x.dd}일 지남</span>`:`<span class="pill ${x.dd<=7?'r':''}">D-${x.dd}</span>`;
+  openDlg(`<h2>🔁 재등록 센터</h2>
+  <div class="tg xpad" style="margin:0 0 10px"><h3 style="margin-top:0">이번 달 현황</h3><div style="font-size:14px;line-height:1.7">재등록률 <b>${rs.rate==null?'집계 전':Math.round(rs.rate*100)+'%'}</b> (목표 ${rg}%) · 이번 달 재등록 결제 ${done}건${need?`<br>${need.t}`:''}</div></div>
+  <div class="chips">${[['all','전체 '+C.length],...RN_ST.map(s=>[s,s+' '+cnt(s)])].map(([k,tx])=>`<button type="button" class="chipb" data-act="xrnf" data-f="${k}" aria-pressed="${F===k}">${tx}</button>`).join('')}</div>
+  <div class="acts" style="margin:0 0 6px;justify-content:flex-start"><button class="btn sm pri" data-act="xq" data-k="rn" type="button">미안내 대상 문자 차례로 보내기</button></div>
+  ${rows.length?rows.map(x=>`<div class="tg" style="margin:8px 0;padding:10px 14px"><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><b>${esc(x.m.name)}</b>${badge(x)}<span class="pill">잔여 ${x.r}회</span><span class="pill ${x.st.s==='미안내'?'':'g'}">${x.st.s}</span>${x.st.f?`<span class="mute" style="font-size:12px;${x.st.f<=t?'color:var(--red);font-weight:700':''}">후속 ${fmtD(x.st.f)}</span>`:''}</div>
+    <div class="acts2" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">${ph(x.m)?`<a class="btn sm" href="tel:${ph(x.m)}">📞</a><a class="btn sm" href="sms:${ph(x.m)}?body=${encodeURIComponent(tplText(xRnTpl(x.m),x.m))}" data-act="xrnsms" data-id="${x.m.id}">💬 문자</a>`:''}<button class="btn sm pri" data-act="pay" data-mid="${x.m.id}" type="button">결제</button><button class="btn sm" data-act="xsum" data-id="${x.m.id}" type="button">요약</button><button class="btn sm" data-act="member" data-id="${x.m.id}" type="button">열기</button></div>
+    <div class="chips" style="margin:8px 0 0">${['안내함','고민 중','보류','거절'].map(s=>`<button type="button" class="chipb" style="min-height:30px;padding:2px 10px;font-size:13px" data-act="xrn" data-id="${x.m.id}" data-s="${s}" aria-pressed="${x.st.s===s}">${s}</button>`).join('')}</div></div>`).join(''):'<div class="empty">조건에 맞는 대상이 없어요. 👏</div>'}
+  <h3>최근 6개월 재등록률</h3><div class="rows">${trend.map(o=>bar(o.m.slice(5)+'월',o.s.rate==null?0:Math.round(o.s.rate*100),100,o.s.rate==null?'-':Math.round(o.s.rate*100)+'% ('+o.s.r+'/'+o.s.n+')')).join('')}</div>
+  ${tm?`<div class="mute" style="font-size:13px;margin-top:8px">재등록 타이밍: 평균 만기 <b>${Math.abs(tm.avg).toFixed(1)}일 ${tm.avg>=0?'전':'후'}</b>에 재등록 (${tm.n}건, 만기 후 재등록 ${tm.late}건). 이 시점보다 조금 일찍 안내하면 좋아요.</div>`:''}
+  ${wl.length?`<h3>재등록 안 한 이유 (최근 6개월)</h3><div class="rows">${wl.map(([k,v])=>bar(k,v,wl[0][1],v+'명')).join('')}</div>`:''}
+  ${lost.length?`<h3>이탈 후보 (만기 후 30일 이상 · 재등록 없음)</h3>${lost.map(x=>xit(x.m.name,`만기 ${fmtD(x.e)} · 마지막 결제 ${fmtD(x.lp)}`,memBtn(x.m)+smsBtn(x.m,'back'))).join('')}`:''}
+  <div class="acts"><button class="btn" data-act="close" type="button">닫기</button></div>`,true)}
+const _x3m10=x3Mem;x3Mem=function(m){const st=rnOf(m),r=remain(m);return _x3m10(m)+(m.status==='진행중'?`<div class="mute" style="font-size:13px;margin:2px 0">재등록 상태: <b>${st.s}</b>${st.f?' · 후속 '+fmtD(st.f):''}${st.s==='미안내'&&r<=5?' — 지금이 안내 적기예요':''} <button class="btn sm" data-act="xrc" type="button">🔁 재등록 센터</button></div>`:'')};
+const _xt10=xTpl;xTpl=function(k,m){if(/^renew[123]$/.test(k)){const H=m.name+'님, 안녕하세요 뉴트럴바디핏입니다 :)\n',e=expiry(m),n=lsDone(m).length,r=remain(m);
+  if(k==='renew1')return H+`그동안 ${n}회 수업을 꾸준히 해 오셨어요. 남은 수업은 ${r}회${e?`, 이용기간은 ${fmtD(e)}까지`:''}예요. 다음 단계 프로그램을 지금 몸 상태에 맞춰 준비해 둘게요. 재등록 일정과 방법은 편하실 때 말씀해 주세요 :)`;
+  if(k==='renew2')return H+`지난번 안내드린 재등록 건, 고민되는 부분이 있으실까요? 일정이나 횟수, 결제 방식은 상황에 맞춰 상의드릴 수 있어요. 편하게 말씀 주세요.`;
+  return H+`이용기간이 마무리되었어요. 그동안 수고 많으셨어요. 다시 시작하고 싶으실 때 현재 몸 상태부터 함께 점검하고 이어 갈게요. 편하실 때 연락 주세요 :)`}return _xt10(k,m)};
+const _xq10=ACT.xq;ACT.xq=b=>{if(b.dataset.k==='rn'){XQ.k='rn';XQ.i=0;XQ.L=xRnCand().filter(x=>x.st.s==='미안내').map(x=>({m:x.m,k:xRnTpl(x.m)}));if(!XQ.L.length)return toast('안내가 필요한 대상이 없어요.');xqShow()}else _xq10(b)};
+const _xn10=ACT.xqnext;ACT.xqnext=b=>{const x=XQ.L[XQ.i];if(b.dataset.d==='1'&&x&&/^renew[123]$/.test(x.k))xSetStage(x.m.id,rnOf(x.m).s==='고민 중'?'고민 중':'안내함',true);_xn10(b)};
+Object.assign(ACT,{
+ xrc:()=>xRc(),xrnf:b=>{ui.rnF=b.dataset.f;xRc()},
+ xrn:b=>{const m=memById(b.dataset.id);if(!m)return;if(b.dataset.s==='거절'){openDlg(`<h2>재등록을 안 하시는 이유</h2><p class="sub">${esc(m.name)}님 · 나중에 센터 개선에 참고해요.</p><div class="chips">${RN_WHY.map(w=>`<button type="button" class="chipb" data-act="xrej" data-id="${m.id}" data-w="${w}">${w}</button>`).join('')}</div><div class="acts"><button class="btn" data-act="xrc" type="button">뒤로</button></div>`);return}xSetStage(m.id,b.dataset.s)},
+ xrej:b=>{xSetStage(b.dataset.id,'거절',false,b.dataset.w)},
+ xrnsms:b=>{const m=memById(b.dataset.id);if(m&&rnOf(m).s==='미안내')xSetStage(m.id,'안내함',true);setTimeout(()=>{render()},50)},
+ xsum:b=>{const m=memById(b.dataset.id);if(!m)return;openDlg(`<h2>📄 ${esc(m.name)}님 수업 요약</h2><textarea class="f" id="xmt" rows="9" readonly>${esc(xSummary(m))}</textarea><p class="hint">재등록 상담 때 보여 드리거나 문자로 보낼 수 있어요. 수업 기록만 담았어요.</p><div class="acts"><button class="btn" data-act="xrc" type="button">뒤로</button><button class="btn" data-act="xcopy" type="button">복사</button><button class="btn pri" data-act="xshare" type="button">공유</button></div>`)}
+});
 
 /* ===== EXT5: 홈 카드 보이기/숨기기 ===== */
 const HC=[['🧭','이번 주 챙길 회원'],['🎉','횟수 달성 축하'],['💤','복귀 대상'],['🧹','데이터 점검'],['📆','예약 없는 회원'],['⏳','멈춰 있는 상담'],['🗓','이번 주 요일별 수업'],['👥','회원 구성·만기 캘린더'],['🔥','연락 우선순위']];
