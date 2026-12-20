@@ -58,6 +58,7 @@ h3{font-size:14px;margin:20px 0 8px;color:var(--mute);font-weight:700}
 .tc span{position:absolute;right:6px;font-size:12px;color:var(--mute);transform:translateY(-50%)}
 .dc{position:relative;border-left:1px solid var(--line);background:repeating-linear-gradient(to bottom,transparent 0 55px,var(--line) 55px 56px);cursor:copy}
 .dc.now{background-color:light-dark(#f2faf9,#142120)}
+.nowline{position:absolute;left:0;right:0;height:2px;background:var(--red);z-index:3;pointer-events:none}.nowline:before{content:"";position:absolute;left:-1px;top:-3px;width:8px;height:8px;border-radius:50%;background:var(--red)}
 .lb{position:absolute;left:3px;right:3px;border:0;border-radius:8px;background:var(--pri);color:#fff;text-align:left;padding:3px 7px;font-size:13px;line-height:1.3;overflow:hidden;cursor:pointer}
 .lb.duo{background:var(--blue)}.lb.done{opacity:.45}.lb.noshow{background:var(--red);opacity:.6}
 .lb b{display:block}
@@ -360,10 +361,10 @@ function vSched(){
   const tcs=[];for(let m=base;m<end;m+=60)tcs.push(`<span style="top:${(m-base)*PX+(m===base?8:0)}px">${pad(m/60)}:00</span>`);
   const cols=days.map(d=>{const ls=D.lessons.filter(l=>l.date===d&&l.state!=='cancel').map(l=>{const top=(toM(l.start)-base)*PX,h=(l.len||50)*PX-2;
     return `<button type="button" class="lb ${l.kind==='2:1'?'duo':''} ${l.state}" style="top:${top}px;height:${h}px" data-act="lesson" data-id="${l.id}"><b>${esc(names(l.mids))}</b>${l.start}${l.state==='done'?' ✔':l.state==='noshow'?' 노쇼':''}</button>`}).join('');
-    return `<div class="dc ${d===t?'now':''}" data-act="cell" data-date="${d}" data-base="${base}" style="height:${H}px">${ls}</div>`}).join('');
+    return `<div class="dc ${d===t?'now':''}" data-act="cell" data-date="${d}" data-base="${base}" style="height:${H}px">${ls}${d===t&&nowMin()>=base&&nowMin()<=end?`<div class="nowline" style="top:${(nowMin()-base)*PX}px"></div>`:''}</div>`}).join('');
   const heads=days.map(d=>`<div class="dh ${d===t?'now':''}">${DN[pd(d).getDay()]}<span>${pd(d).getDate()}</span></div>`).join('');
   const tl=D.lessons.filter(l=>l.date===t&&l.state!=='cancel').sort((a,b)=>a.start.localeCompare(b.start));
-  const today_=tl.length?tl.map(l=>`<button type="button" class="item" data-act="lesson" data-id="${l.id}"><b>${l.start}</b><span>${esc(names(l.mids))}<small>${l.kind==='2:1'?'2:1 · ':''}${l.state==='done'?'완료':l.state==='noshow'?'노쇼':'예정'}</small></span></button>`).join(''):'<div class="empty">오늘 예약이 없어요.</div>';
+  const today_=tl.length?tl.map(l=>`<div style="display:flex;gap:6px;align-items:stretch"><button type="button" class="item" style="flex:1" data-act="lesson" data-id="${l.id}"><b>${l.start}</b><span>${esc(names(l.mids))}<small>${l.kind==='2:1'?'2:1 · ':''}${l.state==='done'?'완료':l.state==='noshow'?'노쇼':'예정'}</small></span></button>${l.state==='booked'?`<button class="btn sm pri" data-act="xls" data-id="${l.id}" data-s="done" type="button">✔ 완료</button>`:''}</div>`).join(''):'<div class="empty">오늘 예약이 없어요.</div>';
   const al=D.members.filter(isActive).map(m=>({m,a:alertsOf(m)})).filter(x=>x.a.length);
   const als=al.length?al.slice(0,12).map(x=>`<button type="button" class="item" data-act="member" data-id="${x.m.id}"><span>${esc(x.m.name)}</span><span class="tag warn">${x.a.map(y=>y.t).join(' · ')}</span></button>`).join(''):'<div class="empty">챙길 회원이 없어요.</div>';
   const a=pd(days[0]),b=pd(days[6]);
@@ -379,7 +380,7 @@ function bookDlg(date,time,id){
   openDlg(`<h2>${l?'예약 수정':'수업 예약'}</h2><form id="f" onsubmit="return false"><input type="hidden" name="id" value="${l?.id||''}">
   <div class="two"><div><label>날짜</label><input class="f" type="date" name="date" value="${date||l?.date||today()}"></div><div><label>시작</label><input class="f" type="time" name="start" step="1800" value="${time||l?.start||'10:00'}"></div></div>
   <div class="two"><div><label>종류</label><select class="f" name="kind"><option${l?.kind!=='2:1'?' selected':''}>1:1</option><option${l?.kind==='2:1'?' selected':''}>2:1</option></select></div><div><label>시간(분)</label><input class="f" type="number" name="len" value="${l?.len||50}"></div></div>
-  <label>회원</label><select class="f" name="m1">${memOpts(l?.mids[0])}</select>
+  <label>회원</label>${xRecent(l)}${l?'':'<input class="f" id="msearch" placeholder="이름·번호로 찾기" autocomplete="off" style="margin-bottom:6px">'}<select class="f" name="m1">${memOpts(l?.mids[0])}</select>
   ${l?'':`<label>반복 예약</label><select class="f" name="rep"><option value="0">반복 안 함</option><option value="3">매주 같은 요일·시간 4주</option><option value="7">매주 같은 요일·시간 8주</option><option value="11">매주 같은 요일·시간 12주</option></select>`}
   <label>2:1일 때 두 번째 회원</label><select class="f" name="m2">${memOpts(l?.mids[1],1)}</select>
   <p class="err" id="err"></p><div class="acts"><button class="btn" data-act="close" type="button">닫기</button><button class="btn pri" data-act="saveBook" type="button">저장</button></div></form>`);
@@ -390,7 +391,7 @@ function lessonDlg(id){
   openDlg(`<h2>${esc(names(l.mids))}</h2><p class="sub">${fmtD(l.date)} ${l.start}–${toT(toM(l.start)+(l.len||50))} · ${l.kind} · ${l.state==='done'?'완료':l.state==='noshow'?'노쇼':'예정'}<br>${rem}</p>
   <div class="acts">${l.state!=='done'?`<button class="btn pri" style="margin-left:0" data-act="lstate" data-id="${id}" data-s="done" type="button">✔ 수업 완료(횟수 차감)</button>`:`<button class="btn" data-act="lstate" data-id="${id}" data-s="booked" type="button">완료 취소</button>`}
   ${l.state!=='noshow'?`<button class="btn" data-act="lstate" data-id="${id}" data-s="noshow" type="button">노쇼</button>`:''}</div>
-  <div class="acts"><button class="btn" data-act="editL" data-id="${id}" type="button">시간·회원 수정</button><button class="btn dng" data-act="lstate" data-id="${id}" data-s="cancel" type="button">예약 취소</button><button class="btn" data-act="close" type="button" style="margin-left:auto">닫기</button></div>`);
+  <div class="acts"><button class="btn" data-act="editL" data-id="${id}" type="button">시간·회원 수정</button><button class="btn dng" data-act="lstate" data-id="${id}" data-s="cancel" type="button">예약 취소</button><button class="btn" data-act="close" type="button" style="margin-left:auto">닫기</button></div>${xLessonExtra(l)}`);
 }
 
 /* ---------- 회원 ---------- */
@@ -684,6 +685,10 @@ const ACT={
    const mids=[f.m1];if(f.kind==='2:1'&&f.m2&&f.m2!==f.m1)mids.push(f.m2);const len=+f.len||50,s=toM(f.start);
    const clash=D.lessons.find(l=>l.id!==f.id&&l.date===f.date&&l.state!=='cancel'&&toM(l.start)<s+len&&s<toM(l.start)+(l.len||50));
    if(clash&&!confirm(`${clash.start}에 ${names(clash.mids)} 수업이 있어요. 겹쳐도 저장할까요?`))return;
+   if(!f.id){const nrep=(+f.rep||0)+1;for(const id of mids){const mm=memById(id);if(!mm)continue;
+     if(D.lessons.some(l=>l.date===f.date&&l.state!=='cancel'&&l.mids.includes(id))&&!confirm(`${nm(id)}님은 ${fmtD(f.date)}에 이미 수업이 있어요. 또 예약할까요?`))return;
+     const bk=D.lessons.filter(l=>l.state==='booked'&&l.date>=today()&&l.mids.includes(id)).length,r=remain(mm);
+     if(r-bk-nrep<0&&!confirm(`${nm(id)}님 잔여 ${r}회, 이미 예약 ${bk}건이라 이번 예약(${nrep}건)을 더하면 횟수가 모자라요. 그래도 예약할까요? (재등록 결제를 먼저 확인하세요)`))return}}
    if(f.id){Object.assign(D.lessons.find(l=>l.id===f.id),{date:f.date,start:f.start,kind:f.kind,len,mids});save();closeDlg();ui.week=monday(f.date);render();toast('수정했어요.');return}
    const rep=+f.rep||0;let made=0,clashN=0;
    for(let i=0;i<=rep;i++){const d=addD(f.date,7*i);if(i>0&&D.lessons.some(l=>l.date===d&&l.state!=='cancel'&&toM(l.start)<s+len&&s<toM(l.start)+(l.len||50)))clashN++;D.lessons.push({id:uid(),date:d,start:f.start,len,kind:f.kind,mids,state:'booked'});made++}
@@ -692,6 +697,7 @@ const ACT={
  editL:b=>bookDlg(null,null,b.dataset.id),
  lstate:b=>{const l=find(D.lessons,b.dataset.id),s=b.dataset.s;l.state=s;save();
    if(s==='done'){const low=l.mids.filter(id=>memById(id)&&remain(memById(id))<=0).map(nm);if(low.length)toast('⚠ '+low.join('·')+' 잔여 횟수가 0이에요. 결제 등록을 확인하세요.')}
+   if(s==='done'||s==='noshow'){closeDlg();render();if(s==='done'&&!l.mids.some(id=>memById(id)&&remain(memById(id))<=0))toast('✔ '+names(l.mids)+' 완료 · 잔여 '+l.mids.map(id=>remain(memById(id))).join('·')+'회');return}
    lessonDlg(l.id);render()},
  member:b=>memberDlg(b.dataset.id),
  saveMem:()=>{const f=F();if(!f.name?.trim())return $('#err').textContent='이름을 입력하세요.';
@@ -991,6 +997,26 @@ Object.assign(ACT,{
 
 function xMore(){const n=xRisk().length+xMiles().length+xComeback().length+xAudit().reduce((a,x)=>a+x.L.length,0)+x2Nobook().length+x2Stale().length;
   return `<details class="tg" id="xmore" style="margin-top:14px;padding:12px 16px"${ui.more?' open':''} ontoggle="ui.more=this.open"><summary style="font-weight:700;cursor:pointer;font-size:17px">🔎 더 살펴볼 것 <span class="pill ${n?'r':''}">${n}</span></summary><div style="margin-top:6px;color:var(--mute);font-size:13px">챙길 회원 · 복귀 · 데이터 점검 · 예약 없는 회원 · 멈춘 상담 · 요일별 수업 등</div>${xHomeMid()}${x2Home()}${x3Home()}${x4Home()}</details>`}
+/* ===== EXT7: 수업 예약·완료 흐름 ===== */
+function xRecent(l){if(l)return '';const seen=[],act=new Set(D.members.filter(isActive).map(m=>m.id));for(let i=D.lessons.length-1;i>=0&&seen.length<5;i--){const id=D.lessons[i].mids[0];if(act.has(id)&&!seen.includes(id))seen.push(id)}
+  return seen.length?`<div class="chips" style="margin:2px 0 8px"><span class="mute" style="font-size:12px;align-self:center">최근</span>${seen.map(id=>`<button type="button" class="chipb" data-act="xpickm" data-id="${id}">${esc(nm(id))}</button>`).join('')}</div>`:''}
+function xLessonExtra(l){const m=memById(l.mids[0]);if(!m)return '';const k=l.state==='noshow'?'noshow':l.state==='done'?'after':'remind';
+  return `<div class="acts" style="margin-top:8px;flex-wrap:wrap">${ph(m)?`<a class="btn sm" href="tel:${ph(m)}">📞</a><a class="btn sm" href="sms:${ph(m)}?body=${encodeURIComponent(tplText(k,m))}">💬 ${l.state==='noshow'?'노쇼 안내':l.state==='done'?'수업 후 문자':'리마인드'}</a>`:''}<button class="btn sm" data-act="member" data-id="${m.id}" type="button">회원 정보</button><button class="btn sm" data-act="xrebook" data-id="${l.id}" type="button">다음 주 같은 시간 예약</button></div>
+  <label style="margin-top:10px">수업 메모 (컨디션·특이사항, 건강정보는 꼭 필요한 것만)</label><textarea class="f" id="lnote" rows="2">${esc(l.note||'')}</textarea><div class="acts"><button class="btn sm" data-act="xlnote" data-id="${l.id}" type="button">메모 저장</button></div>`}
+function xSchedToday(){const t=today();return D.lessons.filter(l=>l.date===t&&l.state==='booked'&&l.start<=toT(nowMin()+60)).length}
+const _rend7=render;render=function(){const was=ui._ws;ui._ws=ui.tab==='sched';_rend7.apply(this,arguments);if(ui.tab==='sched'&&!was){try{const el=$('.nowline');if(el)setTimeout(()=>el.scrollIntoView({block:'center'}),30)}catch(e){}}};
+Object.assign(ACT,{
+ xpickm:b=>{const s=$('select[name=m1]');if(s){s.value=b.dataset.id;$('#msearch')&&($('#msearch').value='')}},
+ xlnote:b=>{const l=find(D.lessons,b.dataset.id);if(!l)return;l.note=$('#lnote').value.trim();save();toast('메모를 저장했어요.')},
+ xrebook:b=>{const l=find(D.lessons,b.dataset.id);if(!l)return;const d=addD(l.date,7),s=toM(l.start),len=l.len||50;
+  if(D.lessons.some(x=>x.date===d&&x.state!=='cancel'&&toM(x.start)<s+len&&s<toM(x.start)+(x.len||50)&&!confirm(`${fmtD(d)} ${l.start}에 다른 수업이 있어요. 겹쳐도 예약할까요?`)))return;
+  if(D.lessons.some(x=>x.date===d&&x.state!=='cancel'&&x.start===l.start&&x.mids.join()===l.mids.join())){return toast('이미 같은 시간에 예약돼 있어요.')}
+  D.lessons.push({id:uid(),date:d,start:l.start,len,kind:l.kind,mids:[...l.mids],state:'booked'});save();closeDlg();ui.week=monday(d);render();toast(`${fmtD(d)} ${l.start}에 예약했어요.`)}
+});
+document.addEventListener('input',e=>{if(e.target.id!=='msearch')return;const sel=$('select[name=m1]');if(!sel)return;const q=e.target.value.trim().toLowerCase(),cur=sel.value,all=D.members.filter(m=>isActive(m)||m.id===cur).sort((a,b)=>a.name.localeCompare(b.name,'ko')).filter(m=>!q||m.name.toLowerCase().includes(q)||String(m.phone||'').includes(q));
+  sel.innerHTML='<option value="">회원 선택'+(q?` (${all.length}명)`:'')+'</option>'+all.map(m=>`<option value="${m.id}"${m.id===cur?' selected':''}>${esc(m.name)}</option>`).join('');if(q&&all.length===1)sel.value=all[0].id});
+
+const _bk7=bookDlg;bookDlg=function(){_bk7.apply(this,arguments);try{document.activeElement&&document.activeElement.blur()}catch(e){}};
 /* ===== EXT5: 홈 카드 보이기/숨기기 ===== */
 const HC=[['🧭','이번 주 챙길 회원'],['🎉','횟수 달성 축하'],['💤','복귀 대상'],['🧹','데이터 점검'],['📆','예약 없는 회원'],['⏳','멈춰 있는 상담'],['🗓','이번 주 요일별 수업'],['👥','회원 구성·만기 캘린더'],['🔥','연락 우선순위']];
 function xHideApply(){if(ui.tab!=='home')return;const h=(D.cfg&&D.cfg.hide)||{};$$('#view .tg').forEach(el=>{const t=(el.querySelector('h3,summary')||{}).textContent||'';const k=HC.find(x=>t.trim().startsWith(x[0]));el.style.display=k&&h[k[0]]?'none':''})}
