@@ -348,7 +348,7 @@ function vHome(){
   </div>
   ${xHomeTop()}
   <div class="grid2" style="margin-top:14px"><aside><h2>오늘 수업</h2><div class="tg" style="margin-top:0">${tl.length?tl.map(lrow).join(''):'<div class="it mute">오늘 예약이 없어요.</div>'}</div></aside>
-  <div><h2>오늘 할 일</h2>${any?G.filter(g=>g.items.length).map(g=>`<div class="tg"><h3>${g.tone==='r'?'🔴':g.tone==='o'?'🟠':'🔵'} ${g.title} <span class="pill ${g.tone==='r'?'r':''}">${g.items.length}</span></h3>${g.items.slice(0,8).map(it=>`<div class="it"><div class="b"><b>${esc(it.label)}</b><small>${esc(it.sub)}</small></div><div class="acts2">${(it.btns||[]).map(bt).join('')}${it.contact?contactBtns(it.contact[0],it.contact[1]):''}${it.done?`<button class="btn sm" data-act="snz" data-k="${it.done.k}" data-id="${esc(it.done.id)}" data-d="${it.done.days}" type="button">✓ ${it.done.t}</button>`:''}</div></div>`).join('')}${g.items.length>8?`<div class="it mute">외 ${g.items.length-8}건</div>`:''}</div>`).join(''):'<div class="okbox">✅ 오늘 처리할 항목이 없어요. 관리 누락 0건이에요.</div>'}</div></div>${xHomeMid()}${x2Home()}${x3Home()}`;
+  <div><h2>오늘 할 일</h2>${any?G.filter(g=>g.items.length).map(g=>`<div class="tg"><h3>${g.tone==='r'?'🔴':g.tone==='o'?'🟠':'🔵'} ${g.title} <span class="pill ${g.tone==='r'?'r':''}">${g.items.length}</span></h3>${g.items.slice(0,8).map(it=>`<div class="it"><div class="b"><b>${esc(it.label)}</b><small>${esc(it.sub)}</small></div><div class="acts2">${(it.btns||[]).map(bt).join('')}${it.contact?contactBtns(it.contact[0],it.contact[1]):''}${it.done?`<button class="btn sm" data-act="snz" data-k="${it.done.k}" data-id="${esc(it.done.id)}" data-d="${it.done.days}" type="button">✓ ${it.done.t}</button>`:''}</div></div>`).join('')}${g.items.length>8?`<div class="it mute">외 ${g.items.length-8}건</div>`:''}</div>`).join(''):'<div class="okbox">✅ 오늘 처리할 항목이 없어요. 관리 누락 0건이에요.</div>'}</div></div>${xHomeMid()}${x2Home()}${x3Home()}${x4Home()}`;
 }
 
 /* ---------- 일정 ---------- */
@@ -417,7 +417,7 @@ function memberDlg(id){
   const ps=m?passesOf(m).sort((a,b)=>b.date.localeCompare(a.date)):[];
   const rem=m?remain(m):0,e=m?expiry(m):'';
   openDlg(`<h2>${m?esc(m.name):'회원 등록'}</h2>${m?`<p class="sub">잔여 <b>${rem}회</b>${e?` · 만기 ${fmtD(e)}`:''}${unpaid(m)?` · <span class="warn">미수 ${won(unpaid(m))}</span>`:''}</p><div class="acts2" style="display:flex;gap:6px;margin-bottom:6px">${contactBtns(m,'renew')||'<span class="mute" style="font-size:13px">연락처를 저장하면 전화·문자 버튼이 생겨요.</span>'}${unpaid(m)?`<button class="btn sm" data-act="settle" data-mid="${m.id}" type="button">미수 입금 처리</button>`:''}<button class="btn sm pri" data-act="pay" data-mid="${m.id}" type="button">+ 재등록 결제</button></div>`:''}
-  ${m?xMemStats(m)+x3Mem(m):''}
+  ${m?xMemStats(m)+x3Mem(m)+x4Mem(m):''}
   <form id="f" onsubmit="return false"><input type="hidden" name="id" value="${m?.id||''}">
   <div class="two"><div><label>이름</label><input class="f" name="name" value="${esc(m?.name)}"></div><div><label>연락처</label><input class="f" name="phone" inputmode="tel" value="${esc(m?.phone)}"></div></div>
   <div class="three"><div><label>상태</label><select class="f" name="status">${opts(['진행중','휴면','종료'],m?.status||'진행중')}</select></div><div><label>유입경로</label><input class="f" name="source" list="srclist" value="${esc(m?.source)}"><datalist id="srclist">${SRC_LIST.map(x=>`<option value="${x}">`).join('')}</datalist></div><div><label>라카</label><input class="f" name="locker" value="${esc(m?.locker)}"></div></div>
@@ -467,7 +467,7 @@ function vRev(){
   const unL=D.members.map(m=>({m,u:unpaid(m)})).filter(x=>x.u>0).sort((a,b)=>b.u-a.u);
   return `<div class="bar"><span class="lbl">${mo.replace('-','년 ')}월</span><button class="btn" data-act="mo" data-n="-1" type="button">‹ 이전 달</button><button class="btn" data-act="mo" data-n="0" type="button">이번 달</button><button class="btn" data-act="mo" data-n="1" type="button">다음 달 ›</button></div>
   <div class="big"><div class="fig hi"><span>매출 (결제일 기준)</span><b>${won(rev)}</b></div><div class="fig"><span>목표 대비</span><b>${goal?Math.round(rev/goal*100)+'%':'-'}</b><span>목표 ${won(goal)}</span></div><div class="fig"><span>신규 / 재등록</span><b>${nw} / ${rg}</b><span>재등록 비중 ${nw+rg?Math.round(rg/(nw+rg)*100):0}%</span></div><div class="fig"><span>재등록률 (이 달 만기)</span><b>${rs1.rate==null?'-':Math.round(rs1.rate*100)+'%'}</b><span>${rs1.n?`만기 ${rs1.n}건 중 ${rs1.r}건`:'집계 대상 없음'}${rs1.pend?' · 대기 '+rs1.pend:''}</span></div><div class="fig"><span>${yr}년 누계 매출</span><b>${won(vals.reduce((a,b)=>a+b,0))}</b><span>월 평균 ${won(vals.reduce((a,b)=>a+b,0)/Math.max(1,vals.filter(v=>v>0).length))}</span></div><div class="fig"><span>비용${hasRent?'':' (고정비 추정 포함)'}</span><b>${won(cost)}</b><span>카드 수수료 ${won(fee)} 포함</span></div><div class="fig"><span>순수익(추정)</span><b class="${rev-cost<0?'warn':''}">${won(rev-cost)}</b></div><div class="fig"><span>미수금 합계</span><b class="${un?'warn':''}">${won(un)}</b></div></div>
-  ${xRev(mo)}${x2Rev(mo)}<div style="display:grid;gap:10px;margin:12px 0">${x3Cmp(mo)}${x3Top()}</div>
+  ${xRev(mo)}${x2Rev(mo)}<div style="display:grid;gap:10px;margin:12px 0">${x3Cmp(mo)}${x3Top()}${x4Mkt(mo)}</div>
   <h3>${yr}년 월별 매출 (점선=목표)</h3><div class="chart"><div class="gl" style="bottom:${goal/mx*100}%"></div>${months.map((m,i)=>`<div class="c ${m===mo?'cur':''}" title="${m} ${won(vals[i])}"><i style="height:${vals[i]/mx*100}%"></i><small>${i+1}</small></div>`).join('')}</div>
   <div class="grid2" style="margin-top:6px"><div><h3>유입경로별</h3><div class="rows">${bars(by(p=>p.src||memById(p.mids[0])?.source))}</div><h3>상품별</h3><div class="rows">${bars(by(p=>p.product))}</div></div>
   <div><h3>재등록·만기 점검 (30일 이내 또는 잔여 3회 이하)</h3>${due.length?`<div class="list">${due.map(x=>`<button type="button" class="item" data-act="member" data-id="${x.m.id}"><span>${esc(x.m.name)}<small>잔여 ${x.r}회${x.e?' · 만기 '+fmtD(x.e):''}</small></span><span class="tag warn">${x.e&&diff(today(),x.e)<0?'만료':x.e?'D-'+diff(today(),x.e):''}</span></button>`).join('')}</div>`:'<div class="empty">지금 챙길 회원이 없어요.</div>'}
@@ -955,6 +955,22 @@ function x3Map(){openDlg(`<h2>📖 기능 지도</h2><div style="font-size:14px;
 function x3Home(){return `<div class="acts" style="margin:14px 0"><button class="btn sm" data-act="xmap" type="button">📖 기능 지도</button></div>${x3Week()}`}
 Object.assign(ACT,{xmap:x3Map,xnext3:()=>{const n=D.leads.filter(l=>!['등록 완료','거절','보류'].includes(l.status)&&!l.next);if(!n.length)return;if(!confirm(`다음 연락일이 비어 있는 상담 ${n.length}건을 3일 뒤로 지정할까요?`))return;n.forEach(l=>l.next=addD(today(),3));save();render();toast(n.length+'건에 지정했어요.')}});
 /* ===== EXT3 END ===== */
+/* ===== EXT4 START (배치3: 41~50) ===== */
+function x4Home(){const t=today(),o=[],td=D.lessons.filter(l=>l.date===t),dn=td.filter(l=>l.state==='done').length,ns=td.filter(l=>l.state==='noshow').length,ub=D.members.filter(m=>unpaid(m)>0&&!snz('unpaid',m.id)).length;
+  if(dn)o.push(`<button class="btn sm" data-act="xq" data-k="after" type="button">오늘 수업 후 피드백 문자 (${dn}건)</button>`);
+  if(ns)o.push(`<button class="btn sm" data-act="xq" data-k="noshow" type="button">오늘 노쇼 안내 문자 (${ns}건)</button>`);
+  if(ub)o.push(`<button class="btn sm" data-act="xq" data-k="unpaid" type="button">미수금 안내 문자 (${ub}명)</button>`);
+  const act=D.members.filter(m=>m.status==='진행중').length,sl=D.members.filter(m=>m.status==='휴면').length,en=D.members.filter(m=>m.status==='종료').length,nm_=D.passes.filter(p=>p.type==='신규'&&p.date.slice(0,7)===t.slice(0,7)).length;
+  const hot=D.leads.filter(l=>!['등록 완료','거절','보류'].includes(l.status)).map(l=>({l,s:({높음:3,보통:2,낮음:1})[l.prob||'보통']*2+(({'체험 완료':3,'상담 중':3,'체험 예약':2,'문의':1})[l.status]||0)})).sort((a,b)=>b.s-a.s).slice(0,3);
+  const ex=(()=>{const w=[0,1,2,3].map(i=>{const a=addD(t,i*7),b=addD(a,6);return D.members.filter(m=>m.status==='진행중'&&expiry(m)>=a&&expiry(m)<=b).length});return w})();
+  return `<div style="display:grid;gap:10px;margin:12px 0">${det('👥 회원 구성 · 만기 캘린더',`진행중 ${act}명 · 휴면 ${sl}명 · 종료 ${en}명 · 이번 달 신규 ${nm_}명<br>향후 4주 만기 예정: ${ex.map((v,i)=>`${i+1}주차 ${v}명`).join(' · ')}`)}${hot.length?det('🔥 오늘 연락 우선순위 TOP 3 (상담)',hot.map(x=>xit(x.l.name,`${x.l.status} · 가능성 ${x.l.prob||'보통'}`,`<button class="btn sm" data-act="lead" data-id="${x.l.id}" type="button">열기</button>`+(ph(x.l)?`<a class="btn sm" href="tel:${ph(x.l)}">📞</a>`:''))).join('')):''}${o.length?`<div class="acts">${o.join('')}</div>`:''}</div>`}
+function x4Mem(m){const ds=lsDone(m),wk=new Set(ds.map(d=>monday(d)));let n=0,w=monday(today());if(!wk.has(w))w=addD(w,-7);while(wk.has(w)){n++;w=addD(w,-7)}
+  return n>=2?`<div style="font-size:13px;margin:4px 0">🔥 ${n}주 연속 출석 중이에요${n>=4?' — 칭찬 한마디 건네 보세요.':''}</div>`:''}
+function x4Mkt(mo){const ex=D.expenses.filter(e=>/광고|마케팅|홍보/.test(e.cat||'')&&expV(e,mo)>0),c=ex.reduce((a,e)=>a+expV(e,mo),0),nw=D.passes.filter(p=>p.type==='신규'&&p.date.slice(0,7)===mo).length;
+  return det('📣 마케팅비 효율',c?`이번 달 광고·마케팅 비용 ${won(c)} · 신규 ${nw}명${nw?` → 신규 1명당 <b>${won(c/nw)}</b>`:' (신규 없음)'}`:'비용 탭에서 항목을 “광고·마케팅”으로 입력하면 신규 1명당 비용을 계산해 드려요.')}
+Object.assign(ACT,{xq:(old=>b=>{if(['after','noshow','unpaid'].includes(b.dataset.k)){const k=b.dataset.k,t=today();XQ.k=k;XQ.i=0;XQ.L=k==='unpaid'?D.members.filter(m=>unpaid(m)>0).map(m=>({m,k})):[...new Set(D.lessons.filter(l=>l.date===t&&l.state===(k==='after'?'done':'noshow')).flatMap(l=>l.mids))].map(id=>memById(id)).filter(Boolean).map(m=>({m,k}));if(!XQ.L.length)return toast('보낼 대상이 없어요.');xqShow()}else old(b)})(ACT.xq)});
+/* ===== EXT4 END ===== */
+
 
 
 
