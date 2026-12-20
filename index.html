@@ -955,8 +955,8 @@ function x3Cmp(mo){const pm=monShift(mo,-1),f=m=>{const ps=D.passes.filter(p=>p.
   return det('↔️ 지난달과 비교',`<div class="scroll"><table><tr><th></th><th class="n">${mo.slice(5)}월</th><th class="n">${pm.slice(5)}월</th><th class="n">차이</th></tr>${row('매출',a.rev,b.rev,1)}${row('신규',a.nw,b.nw)}${row('재등록',a.rg,b.rg)}${row('수업 완료',a.done,b.done)}${row('노쇼',a.ns,b.ns)}</table></div>`)}
 function x3Top(){const r=D.members.map(m=>({m,v:passesOf(m).reduce((a,p)=>a+(+p.amount||0),0)})).filter(x=>x.v>0).sort((a,b)=>b.v-a.v).slice(0,5);
   return det('🏆 누적 결제 상위 회원 TOP 5',r.length?r.map((x,i)=>bar((i+1)+'. '+x.m.name,x.v,r[0].v,won(x.v))).join('')+'<div class="mute" style="font-size:12px">오래 함께한 회원일수록 감사 인사와 작은 케어가 재등록으로 이어져요.</div>':'결제 기록이 쌓이면 보여요.')}
-function x3Lead(){const t=today(),open=D.leads.filter(l=>!['등록 완료','거절','보류'].includes(l.status)),nn=open.filter(l=>!l.next),tr=D.leads.filter(l=>(l.type||'신규')==='신규'&&l.when&&l.created&&['체험 예약','체험 완료','상담 중','등록 완료'].includes(l.status)),w=tr.length?tr.reduce((a,l)=>a+Math.max(0,diff(l.created,l.when)),0)/tr.length:null;
-  return `<div style="display:grid;gap:10px;margin:0 0 14px">${det('⏱ 상담 속도',`문의 후 체험·상담까지 평균 <b>${w==null?'-':w.toFixed(1)}일</b> (${tr.length}건 기준). 문의가 들어온 당일·이튿날 안에 체험 일정을 잡을수록 전환이 좋아요.<br>진행 중인 상담 ${open.length}건 중 <b>${nn.length}건</b>은 다음 연락일이 비어 있어요.${nn.length?`<div class="acts" style="margin-top:8px"><button class="btn sm" data-act="xnext3" type="button">비어 있는 건 3일 뒤로 일괄 지정</button></div>`:''}`)}</div>`}
+function x3Lead(){const np=xNoPay();const t=today(),open=D.leads.filter(l=>!['등록 완료','거절','보류'].includes(l.status)),nn=open.filter(l=>!l.next),tr=D.leads.filter(l=>(l.type||'신규')==='신규'&&l.when&&l.created&&['체험 예약','체험 완료','상담 중','등록 완료'].includes(l.status)),w=tr.length?tr.reduce((a,l)=>a+Math.max(0,diff(l.created,l.when)),0)/tr.length:null;
+  return `<div style="display:grid;gap:10px;margin:0 0 14px">${np.length?`<div class="alert" style="margin:0">“등록 완료”인데 결제 기록이 없는 상담이 <b>${np.length}건</b> 있어요. 결제를 등록해야 매출·잔여가 맞아요.<div class="chips" style="margin-top:8px">${np.slice(0,6).map(l=>`<button class="chipb" data-act="leadMem" data-id="${l.id}" type="button">${esc(l.name)} · 결제 등록</button>`).join('')}</div></div>`:''}${det('⏱ 상담 속도',`문의 후 체험·상담까지 평균 <b>${w==null?'-':w.toFixed(1)}일</b> (${tr.length}건 기준). 문의가 들어온 당일·이튿날 안에 체험 일정을 잡을수록 전환이 좋아요.<br>진행 중인 상담 ${open.length}건 중 <b>${nn.length}건</b>은 다음 연락일이 비어 있어요.${nn.length?`<div class="acts" style="margin-top:8px"><button class="btn sm" data-act="xnext3" type="button">비어 있는 건 3일 뒤로 일괄 지정</button></div>`:''}`)}</div>`}
 function x3Map(){openDlg(`<h2>📖 기능 지도</h2><div style="font-size:14px;line-height:1.7"><b>홈</b> 브리핑 · 신규/재등록 목표 · 미처리 수업 · 이번 주 챙길 회원 · 축하 · 복귀 · 데이터 점검 · 멈춘 상담<br><b>일정</b> 수업 예약·완료·노쇼<br><b>회원</b> 보기 선택(복귀 대상 포함) · 정렬 · 회원 상세(출석 그래프·소개)<br><b>매출</b> 손익분기 · 객단가 · 다음 달 만기 · 미수 경과 · 요일 분포 · 지난달 비교 · TOP 5 · 월말 정리 · 🧲 유입 분석<br><b>상담</b> 전환 현황 · 거절 사유 · 상담 속도<br><b>설정</b> 목표·비용·백업·되돌리기</div><div class="acts" style="margin-top:10px"><button class="btn sm" data-act="xday" type="button">📋 오늘·내일 일정 복사</button><button class="btn sm" data-act="xcsv" type="button">📤 회원·결제 CSV 내보내기</button></div><div class="acts"><button class="btn" data-act="close" type="button">닫기</button></div>`)}
 function x3Home(){return `<div class="acts" style="margin:14px 0"><button class="btn sm" data-act="xmap" type="button">📖 기능 지도</button> <button class="btn sm" data-act="xhcdlg" type="button">⚙ 홈 카드 설정</button></div>${x3Week()}`}
 Object.assign(ACT,{xmap:x3Map,xnext3:()=>{const n=D.leads.filter(l=>!['등록 완료','거절','보류'].includes(l.status)&&!l.next);if(!n.length)return;if(!confirm(`다음 연락일이 비어 있는 상담 ${n.length}건을 3일 뒤로 지정할까요?`))return;try{localStorage.setItem('nbf_snap_~clean',dataJson())}catch(e){}n.forEach(l=>l.next=addD(today(),3));save();render();toast(n.length+'건에 지정했어요.')}});
@@ -1029,6 +1029,7 @@ function xPayPv(){const s=xPayState(),el=$('#paypv');if(!s||!el)return;const {m,
 function xPayEnhance(){const s=xPayState();if(!s)return;const {f,E,m}=s,isNew=!s.id;let h='';
   if(m)h+=`<div class="mute" style="font-size:13px;margin-bottom:6px">현재 잔여 ${remain(m)}회${expiry(m)?' · 만기 '+fmtD(expiry(m)):''}${unpaid(m)?' · <b class="warn">미수 '+won(unpaid(m))+'</b>':''}</div>`;
   const combos={};D.passes.forEach(p=>{if(!(+p.count>0)||!(+p.amount>0))return;const k=[p.product||'PT',p.count,p.amount].join('|');combos[k]=(combos[k]||0)+1});const top=Object.entries(combos).sort((a,b)=>b[1]-a[1]).slice(0,4);
+  if(isNew&&!top.some(([k])=>k.startsWith('체험|')))top.push(['체험|1|40000',0]);
   if(isNew&&top.length)h+=`<div class="chips"><span class="mute" style="font-size:12px;align-self:center">자주 쓰는</span>${top.map(([k])=>{const [pr,c,a]=k.split('|');return `<button type="button" class="chipb" data-act="xpreset" data-p="${esc(pr)}" data-c="${c}" data-a="${a}">${esc(pr)} ${c}회 ${won(a)}</button>`}).join('')}</div>`;
   h+=`<div class="chips"><span class="mute" style="font-size:12px;align-self:center">수업수</span>${[10,20,30,50].map(n=>`<button type="button" class="chipb" data-act="xcnt" data-n="${n}">${n}회</button>`).join('')}</div>`;
   f.querySelector('.three').insertAdjacentHTML('beforebegin',h);
@@ -1070,6 +1071,44 @@ Object.assign(ACT,{
  xstartafter:b=>{$('#f').elements.start.value=b.dataset.d;xPayPv()},
  xunp:b=>{const E=$('#f').elements;E.unpaid.value=b.dataset.v==='all'?(E.amount.value||(+E.count.value||0)*(+E.unit.value||0)):0;xPayPv()}
 });
+
+/* ===== EXT9: 회원 등록 · 상담→등록 흐름 ===== */
+const GOALS=['다이어트','체형교정','통증·재활','근력·근성장','체력·건강'],CAUTS=['허리','목','어깨','무릎','손목','발목','수술 이력','의사 소견 필요'];
+const digits=v=>String(v||'').replace(/\D/g,'');
+function xPhone(v){const d=digits(v);if(d.length===11)return d.replace(/(\d{3})(\d{4})(\d{4})/,'$1-$2-$3');if(d.length===10)return d.startsWith('02')?d.replace(/(\d{2})(\d{4})(\d{4})/,'$1-$2-$3'):d.replace(/(\d{3})(\d{3})(\d{4})/,'$1-$2-$3');return String(v||'').trim()}
+const phOk=v=>{const d=digits(v);return !d||(d.length>=9&&d.length<=11)};
+const memByPhone=(v,ex)=>{const d=digits(v);return d.length>=9?D.members.find(m=>digits(m.phone)===d&&m.id!==ex):null};
+/* 폼 칩 */
+const chipHtml=(f,mode,arr)=>`<div class="chips" style="margin:4px 0 8px" data-chipf="${f}">${mode==='set'?'<span class="mute" style="font-size:12px;align-self:center">유입경로 ▸</span>':''}${arr.map(v=>`<button type="button" class="chipb" style="min-height:30px;padding:2px 10px;font-size:13px" data-act="xchip" data-f="${f}" data-m="${mode}" data-v="${esc(v)}">${esc(v)}</button>`).join('')}</div>`;
+function xFormChips(){const f=$('#f');if(!f)return;const E=f.elements,add=(n,mode,arr)=>{const el=E[n];if(el&&!f.querySelector(`[data-chipf="${n}"]`))(['source','src'].includes(n)?(el.closest('.three')||el):el).insertAdjacentHTML('afterend',chipHtml(n,mode,arr))};
+  add('source','set',SRC_LIST);add('src','set',SRC_LIST);add('goal','add',GOALS);add('caution','add',CAUTS);
+  const rel=(n,arr)=>{const el=E[n];if(el&&!f.querySelector(`[data-chipf="${n}"]`))(el.closest('.two')||el).insertAdjacentHTML('afterend',`<div class="chips" data-chipf="${n}" style="margin:4px 0 8px">${arr.map(([t,d])=>`<button type="button" class="chipb" style="min-height:30px;padding:2px 10px;font-size:13px" data-act="xdate" data-f="${n}" data-d="${d}">${t}</button>`).join('')}</div>`)};
+  rel('next',[['내일',1],['3일 뒤',3],['1주 뒤',7]]);rel('when',[['오늘',0],['내일',1],['모레',2]]);
+  if(E.reason&&E.id&&E.id.value){const l=find(D.leads,E.id.value);if(l&&!['등록 완료','거절'].includes(l.status)){const a=f.querySelector('.acts');a&&a.insertAdjacentHTML('afterbegin',`<button class="btn sm" data-act="leadMem" data-id="${l.id}" type="button">💳 등록·결제로 넘기기</button>`)}}
+  try{document.activeElement&&document.activeElement.blur()}catch(e){}}
+const _md9=memberDlg;memberDlg=function(){_md9.apply(this,arguments);try{xFormChips()}catch(e){console.error(e)}};
+const _ld9=leadDlg;leadDlg=function(){_ld9.apply(this,arguments);try{xFormChips()}catch(e){console.error(e)}};
+/* 저장 전 검증 */
+const _sm9=ACT.saveMem,_sl9=ACT.saveLead;
+ACT.saveMem=()=>{const f=$('#f');if(!f)return _sm9();const E=f.elements;if(!phOk(E.phone.value))return $('#err').textContent='연락처 자리수를 확인하세요. (숫자 9~11자리)';
+  E.phone.value=xPhone(E.phone.value);const dup=!E.id.value&&memByPhone(E.phone.value);if(dup&&!confirm(`같은 연락처의 회원 ${dup.name}님이 이미 있어요. 그래도 새로 등록할까요?`))return;
+  const n0=D.members.length;_sm9();if(!E.id.value&&D.members.length>n0)xAfterMem(D.members[D.members.length-1])};
+ACT.saveLead=()=>{const f=$('#f');if(!f)return _sl9();const E=f.elements;if(!phOk(E.phone.value))return $('#err').textContent='연락처 자리수를 확인하세요. (숫자 9~11자리)';
+  E.phone.value=xPhone(E.phone.value);const mm=memByPhone(E.phone.value);if(mm&&E.type.value==='신규'&&!E.id.value&&!confirm(`이 연락처는 이미 회원 ${mm.name}님이에요. 신규 상담으로 저장할까요? (재등록 상담이면 구분을 “재등록”으로 바꾸세요)`))return;
+  const ol=D.leads.find(l=>l.id!==E.id.value&&digits(l.phone)&&digits(l.phone)===digits(E.phone.value)&&!['등록 완료','거절'].includes(l.status));if(ol&&!confirm(`같은 연락처의 상담(${ol.name} · ${ol.status})이 이미 진행 중이에요. 그래도 저장할까요?`))return;_sl9()};
+function xAfterMem(m){openDlg(`<h2>✔ 회원을 등록했어요</h2><p class="sub">${esc(m.name)}님. 수업을 쓰려면 결제(횟수권)를 등록해야 잔여·만기가 계산돼요.</p><div class="acts"><button class="btn" data-act="close" type="button">나중에</button><button class="btn pri" data-act="pay" data-mid="${m.id}" type="button">💳 결제 등록하기</button></div>`)}
+/* 상담 → 등록 */
+ACT.leadMem=b=>{const l=find(D.leads,b.dataset.id);if(!l)return;const dg=digits(l.phone);
+  let m=D.members.find(x=>x.name===l.name)||(dg.length>=9?D.members.find(x=>digits(x.phone)===dg):null),isNew=false;
+  if(m&&!confirm(`이미 회원 ${m.name}님(${m.phone||'연락처 없음'})이 있어요.\n[확인] 이 회원의 결제로 등록\n[취소] 다른 사람이라 새 회원으로 만들기`))m=null;
+  if(!m){isNew=true;let nmv=l.name;if(D.members.some(x=>x.name===nmv))nmv=l.name+'('+(digits(l.phone).slice(-4)||'2')+')';
+    m={id:uid(),name:nmv,phone:xPhone(l.phone||''),status:'진행중',source:srcNorm(l.src||''),locker:'',goal:'',caution:'',memo:l.memo||'',adj:0};D.members.push(m)}
+  const re=passesOf(m).length>0;ui.payLead={id:l.id,mid:m.id,isNew};ui.payDef={type:re?'재등록':(l.type||'신규'),count:l.count||'',amount:l.amount||'',src:srcNorm(l.src||'')};save();render();payDlg(m.id)};
+Object.assign(ACT,{
+ xchip:b=>{const el=$('#f').elements[b.dataset.f];if(!el)return;const v=b.dataset.v;if(b.dataset.m==='set')el.value=v;else{const cur=el.value.trim();if(!cur.split(/[,\n]\s*/).includes(v))el.value=cur?cur+', '+v:v}},
+ xdate:b=>{$('#f').elements[b.dataset.f].value=addD(today(),+b.dataset.d)}
+});
+function xNoPay(){return D.leads.filter(l=>l.status==='등록 완료'&&(l.type||'신규')==='신규'&&!D.members.some(m=>(m.name===l.name||(digits(l.phone).length>=9&&digits(m.phone)===digits(l.phone)))&&passesOf(m).length))}
 
 /* ===== EXT5: 홈 카드 보이기/숨기기 ===== */
 const HC=[['🧭','이번 주 챙길 회원'],['🎉','횟수 달성 축하'],['💤','복귀 대상'],['🧹','데이터 점검'],['📆','예약 없는 회원'],['⏳','멈춰 있는 상담'],['🗓','이번 주 요일별 수업'],['👥','회원 구성·만기 캘린더'],['🔥','연락 우선순위']];
