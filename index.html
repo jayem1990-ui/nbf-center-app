@@ -1805,6 +1805,20 @@ const _r=render;render=function(){_r.apply(this,arguments);try{if(ui.tab!=='sche
   const h=`<div class="tg" id="xtrl" style="padding:10px 14px;margin:0 0 10px"><b>🆕 이번 주 체험·상담 ${L.length}건</b><div class="chips" style="margin:6px 0 0">${L.map(l=>`<button type="button" class="pill" style="border:0;cursor:pointer" data-act="lead" data-id="${l.id}">${l.when===t?'오늘':fmtD(l.when)} ${l.wt||''} ${esc(l.name)}</button>`).join('')}</div></div>`;
   const sc=$('.scroll');if(sc)sc.insertAdjacentHTML('beforebegin',h)}}catch(e){console.error(e)}};
 })();
+/* ===== EXT22: 설정·회원창 접기 정리 ===== */
+(function(){
+const OPEN0=['백업·복원','운영 설정','데이터 현황','앱 버전'];
+const isOpen=t=>{const o=D.cfg.setOpen;return o&&t in o?o[t]:OPEN0.includes(t)};
+const _r=render;render=function(){_r.apply(this,arguments);try{if(ui.tab!=='set')return;const v=$('#view');if(!v||v.querySelector('details.xsec'))return;
+ const kids=[...v.children];let cur=null;
+ kids.forEach(c=>{if(c.tagName==='H2'){const t=c.textContent.trim();cur=document.createElement('details');cur.className='xsec tg';cur.dataset.t=t;cur.style.cssText='margin:0 0 10px;padding:4px 14px';if(isOpen(t))cur.open=true;
+   const sm=document.createElement('summary');sm.textContent=t;sm.style.cssText='font-size:17px;font-weight:700;padding:12px 0;cursor:pointer';cur.appendChild(sm);v.insertBefore(cur,c);c.remove()}
+  else if(cur)cur.appendChild(c)});
+ if(!$('#xsecbar'))v.insertAdjacentHTML('afterbegin','<div id="xsecbar" class="acts" style="margin:0 0 8px"><button type="button" class="btn sm" data-act="xsecall" data-o="1">모두 펼치기</button><button type="button" class="btn sm" data-act="xsecall" data-o="0">모두 접기</button></div>');
+ v.querySelectorAll('details.xsec').forEach(d=>d.addEventListener('toggle',()=>{D.cfg.setOpen=D.cfg.setOpen||{};D.cfg.setOpen[d.dataset.t]=d.open;try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){}}))
+}catch(e){console.error(e)}};
+Object.assign(ACT,{xsecall:b=>{const o=b.dataset.o==='1';$$('details.xsec').forEach(d=>d.open=o)}});
+})();
 /* ===== EXT5: 홈 카드 보이기/숨기기 ===== */
 const HC=[['🧭','이번 주 챙길 회원'],['🎉','횟수 달성 축하'],['💤','복귀 대상'],['🧹','데이터 점검'],['📆','예약 없는 회원'],['⏳','멈춰 있는 상담'],['🗓','이번 주 요일별 수업'],['👥','회원 구성·만기 캘린더'],['🔥','연락 우선순위']];
 function xHideApply(){if(ui.tab!=='home')return;const h=(D.cfg&&D.cfg.hide)||{};$$('#view .tg').forEach(el=>{const t=(el.querySelector('h3,summary')||{}).textContent||'';const k=HC.find(x=>t.trim().startsWith(x[0]));el.style.display=k&&h[k[0]]?'none':''})}
