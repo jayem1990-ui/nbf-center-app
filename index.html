@@ -1840,6 +1840,22 @@ let tx=0,ty=0,ok=false;
 document.addEventListener('touchstart',e=>{ok=ui.tab==='rev'&&e.touches.length===1&&!e.target.closest('.scroll,table,svg,input,select,textarea,dialog');tx=e.touches[0].clientX;ty=e.touches[0].clientY},{passive:true});
 document.addEventListener('touchend',e=>{if(!ok)return;ok=false;const t=e.changedTouches[0],dx=t.clientX-tx,dy=t.clientY-ty;if(Math.abs(dx)>90&&Math.abs(dy)<45&&!dlg.open){ui.mon=monShift(curMon(),dx<0?1:-1);render()}},{passive:true});
 })();
+/* ===== EXT24: 홈 오늘 모드 ===== */
+(function(){
+const _r=render;render=function(){_r.apply(this,arguments);try{if(ui.tab!=='home')return;const v=$('#view');if(!v||$('#xtmb'))return;
+ const tm=!!D.cfg.todayMode,t=today();
+ const ac=[...v.children].find(c=>c.classList.contains('hello'));
+ const bar=`<div id="xtmb" class="acts" style="margin:8px 0"><button type="button" class="btn sm${tm?' pri':''}" data-act="xtm">${tm?'📊 전체 보기':'🎯 오늘 모드 (오늘 할 일만)'}</button></div>`;
+ if(ac)ac.insertAdjacentHTML('afterend',bar);else v.insertAdjacentHTML('afterbegin',bar);
+ if(!tm)return;
+ const L=D.leads.filter(l=>l.when===t&&!['등록 완료','거절','보류'].includes(l.status)).sort((a,b)=>(a.wt||'').localeCompare(b.wt||''));
+ [...v.children].forEach(c=>{const tx=c.textContent;
+  const keep=c.classList.contains('banner')||c.classList.contains('hello')||c.id==='xtmb'||c.classList.contains('grid2')||/오늘 먼저 할 일/.test(tx.slice(0,20));
+  if(!keep)c.style.display='none'});
+ if(L.length)$('#xtmb').insertAdjacentHTML('afterend',`<div class="tg" style="padding:10px 14px;margin:0 0 10px"><b>🆕 오늘 체험·상담 ${L.length}건</b><div class="chips" style="margin:6px 0 0">${L.map(l=>`<button type="button" class="pill" style="border:0;cursor:pointer" data-act="lead" data-id="${l.id}">${l.wt||'시간 미정'} ${esc(l.name)}</button>`).join('')}</div></div>`)
+}catch(e){console.error(e)}};
+Object.assign(ACT,{xtm:()=>{D.cfg.todayMode=!D.cfg.todayMode;save();render();window.scrollTo(0,0)}});
+})();
 /* ===== EXT5: 홈 카드 보이기/숨기기 ===== */
 const HC=[['🧭','이번 주 챙길 회원'],['🎉','횟수 달성 축하'],['💤','복귀 대상'],['🧹','데이터 점검'],['📆','예약 없는 회원'],['⏳','멈춰 있는 상담'],['🗓','이번 주 요일별 수업'],['👥','회원 구성·만기 캘린더'],['🔥','연락 우선순위']];
 function xHideApply(){if(ui.tab!=='home')return;const h=(D.cfg&&D.cfg.hide)||{};$$('#view .tg').forEach(el=>{const t=(el.querySelector('h3,summary')||{}).textContent||'';const k=HC.find(x=>t.trim().startsWith(x[0]));el.style.display=k&&h[k[0]]?'none':''})}
