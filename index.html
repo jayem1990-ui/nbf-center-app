@@ -1673,7 +1673,7 @@ Object.assign(ACT,{
 
 /* --- B. 구글 캘린더 → 수업 일정 (읽기 전용) --- */
 const XG={tok:'',exp:0,busy:false,evs:[]};
-const xgSkip=/상담|체험|휴무|휴일|점심|식사|회의|미팅|개인|병원|청소|세미나|연차|휴가|쉼|OFF/i;
+const xgSkip=/상담|체험|휴무|휴일|점심|식사|회의|미팅|개인|병원|청소|세미나|연차|휴가|쉼|OFF|업로드|촬영|블로그|인스타|유튜브|쇼츠|수리|정비|세금|납부|결제일|입금|구매|배송|공사|점검|^\[/i;
 const xgP2=n=>String(n).padStart(2,'0');
 function xgLoadGis(){return new Promise((res,rej)=>{if(window.google&&google.accounts&&google.accounts.oauth2)return res();const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.onload=()=>res();s.onerror=()=>rej(new Error('구글 로그인 스크립트를 불러오지 못했어요. 인터넷 연결을 확인해 주세요.'));document.head.appendChild(s)})}
 function xgToken(){if(XG.tok&&Date.now()<XG.exp-60000)return Promise.resolve(XG.tok);
