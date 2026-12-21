@@ -1559,6 +1559,99 @@ Object.assign(ACT,{
  xtreset:()=>{if(!(D.cfg.tplx&&D.cfg.tplx[XT.k]))return toast('이미 기본 문구예요.');if(!confirm('기본 문구로 되돌릴까요? 고친 내용은 사라져요.'))return;delete D.cfg.tplx[XT.k];save();XT.edit=false;xTplDlg()},
  xtcopy:()=>{const m=xSample();if(!m)return toast('대상을 먼저 골라 주세요.');const t=xtText(XT.k,m);xtUse();(navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('복사했어요.'),()=>{const r=document.createRange();r.selectNodeContents($('#xtbox'));getSelection().removeAllRanges();getSelection().addRange(r);toast('문구를 길게 눌러 복사하세요.')})}
 });
+/* ===== EXT17: 매출 탭 정리 (요약·결제·비용·분석) ===== */
+ui.rv=ui.rv||'sum';ui.rp=ui.rp||{t:'all',m:'',q:'',s:'new'};ui.re=ui.re||{c:'',q:'',s:'date',pf:false};
+const xA=p=>+p.amount||0,xDim=mo=>+monEnd(mo).slice(8);
+const xrvD=mo=>{const ps=D.passes.filter(p=>p.date.slice(0,7)===mo),rev=ps.reduce((s,p)=>s+xA(p),0),rf=ps.filter(p=>p.type==='환불'),rfs=rf.reduce((s,p)=>s+xA(p),0),un=ps.reduce((s,p)=>s+(+p.unpaid||0),0),
+  fee=ps.reduce((s,p)=>s+xA(p)*(p.method==='카드'?(+D.cfg.feeCard||0)/100:0),0),ex=D.expenses.filter(e=>expV(e,mo)>0),hasRent=ex.some(e=>e.cat==='월세·관리비'),exs=ex.reduce((s,e)=>s+expV(e,mo),0),fixed=hasRent?0:(+D.cfg.fixed||0),cost=exs+fixed+fee;
+  return {ps,rev,rf,rfs,gross:rev-rfs,un,fee,ex,exs,fixed,cost,profit:rev-cost,cash:rev-un}};
+const xPct=(a,b)=>b?Math.round(a/b*100)+'%':'-';
+const xRows=(a,tot)=>a.length?a.map(([k,v])=>`<div class="row"><span>${esc(k)}</span><div class="track"><div style="width:${tot>0?Math.max(0,Math.min(100,Math.round(v/tot*100))):0}%"></div></div><span class="n" style="text-align:right">${won(v)}${tot>0?' · '+Math.round(v/tot*100)+'%':''}</span></div>`).join(''):'<div class="empty">데이터가 없어요.</div>';
+const xGrp=(a,f,v)=>{const o={};a.forEach(x=>{const k=f(x)||'미기재';o[k]=(o[k]||0)+v(x)});return Object.entries(o).sort((a,b)=>b[1]-a[1])};
+const xKpi=(t,v,s,c)=>`<div class="fig ${c||''}"><span>${t}</span><b>${v}</b><span>${s||''}</span></div>`;
+function xrvNav(mo){const D1=xrvD(mo),n1=D1.ps.length,n2=D1.ex.length;
+  return `<div class="chips" style="margin:0 0 10px">${[['sum','요약'],['pay','결제 '+n1],['exp','비용 '+n2],['ana','분석']].map(([k,t])=>`<button type="button" class="chipb" data-act="xrv" data-v="${k}" aria-pressed="${ui.rv===k}">${t}</button>`).join('')}${D1.un?`<button type="button" class="chipb" data-act="xrv" data-v="pay" data-f="un" style="border-color:#c0392b;color:#c0392b">미수 ${won(D1.un)}</button>`:''}<input type="month" id="xmoj" value="${mo}" aria-label="월 선택" style="margin-left:auto;font-size:14px;padding:4px 8px;border-radius:8px;border:1px solid var(--line)"></div>`}
+function xrvSum(mo,head,big){const t=today(),cur=mo===t.slice(0,7),S=xrvD(mo),goal=+D.cfg.goal||0,dim=xDim(mo),day=cur?+t.slice(8):dim,pm=xrvD(monShift(mo,-1)),py=xrvD(monShift(mo,-12));
+  const real=S.ps.filter(p=>p.type!=='환불'),avg=real.length?Math.round(real.reduce((s,p)=>s+xA(p),0)/real.length):0,cnt=real.reduce((s,p)=>s+(+p.count>0?+p.count:0),0),per=cnt?Math.round(real.reduce((s,p)=>s+(+p.count>0?xA(p):0),0)/cnt):0;
+  const fc=cur&&day>0?Math.round(S.rev/day*dim):null,left=dim-day,need=goal-S.rev;
+  const dd=(a,b)=>b?((a>=b?'+':'')+Math.round((a-b)/Math.abs(b)*100)+'%'):'-';
+  const one=`<div class="banner" style="display:block"><b>${mo.slice(5)}월 매출 ${won(S.rev)}</b> · 비용 ${won(S.cost)} · <b>순이익 ${won(S.profit)}</b>${S.rev>0?' (이익률 '+xPct(S.profit,S.rev)+')':''}${goal?` · 목표 ${xPct(S.rev,goal)}`:''}${cur&&fc!=null&&S.rev>0?`<div style="margin-top:6px">이 속도면 월말 약 <b>${won(fc)}</b>${goal?' (목표의 '+xPct(fc,goal)+')':''}${goal&&need>0&&left>0?` · 목표까지 하루 <b>${won(Math.ceil(need/left/1000)*1000)}</b>씩 더 필요해요`:goal&&need<=0?' · 목표 달성 🎉':''}</div>`:''}</div>`;
+  const kp=`<div class="big">${xKpi('순이익',won(S.profit),'비용 '+won(S.cost)+(S.fee?' (카드수수료 약 '+won(Math.round(S.fee))+' 포함)':''),'hi')}${xKpi('실입금(미수 제외)',won(S.cash),S.un?'미수 '+won(S.un)+' ('+xPct(S.un,S.rev)+')':'미수 없음')}${xKpi('지난달 대비',dd(S.rev,pm.rev),'지난달 '+won(pm.rev))}${xKpi('전년 같은 달',py.rev?dd(S.rev,py.rev):'-',py.rev?won(py.rev):'기록 없음')}${xKpi('결제 1건 평균',won(avg),real.length+'건')}${xKpi('수업 1회 평균 단가',won(per),cnt+'회 기준')}${S.rf.length?xKpi('환불',won(-S.rfs),S.rf.length+'건 · 환불 전 매출의 '+xPct(-S.rfs,S.gross),'warn'):''}</div>`;
+  const dy=[...Array(dim)].map((_,i)=>S.ps.filter(p=>+p.date.slice(8)===i+1).reduce((s,p)=>s+xA(p),0)),mx=Math.max(1,...dy);
+  const daily=`<h3>일자별 매출</h3><div class="chart" style="height:90px">${dy.map((v,i)=>`<div class="c ${cur&&i+1===day?'cur':''}" title="${i+1}일 ${won(v)}"><i style="height:${Math.max(0,v)/mx*100}%"></i><small>${(i+1)%5===0||i===0?i+1:''}</small></div>`).join('')}</div>${goal?`<div class="mute" style="font-size:12px">누적 ${won(S.rev)} / 목표 ${won(goal)} · 일할 기준선 ${won(Math.round(goal*day/dim))} (${S.rev>=goal*day/dim?'앞서 있어요':'조금 뒤처져 있어요'})</div>`:''}`;
+  const top=Object.entries(S.ps.reduce((o,p)=>{o[p.date]=(o[p.date]||0)+xA(p);return o},{})).sort((a,b)=>b[1]-a[1]).slice(0,3);
+  const rec=S.ps.slice().sort((a,b)=>b.date.localeCompare(a.date)).slice(0,5);
+  const sc=goal&&need>0&&avg>0?`<div class="hint">목표까지 <b>${won(need)}</b> 남았어요. 평균 결제 ${won(avg)} 기준으로 약 <b>${Math.ceil(need/avg)}건</b>이 더 필요해요.</div>`:'';
+  return `${one}${big}${kp}${sc}${head}${daily}<div class="grid2"><div><h3>결제수단 비중</h3><div class="rows">${xRows(xGrp(S.ps,p=>p.method,xA),S.rev)}</div></div><div><h3>구분별 (신규·재등록·환불)</h3><div class="rows">${xRows(xGrp(S.ps,p=>p.type,xA),S.rev)}</div>${top.length?`<h3>결제 많은 날 TOP${top.length}</h3><div class="rows">${top.map(([d,v])=>`<div class="row"><span>${fmtD(d)}</span><div></div><span class="n" style="text-align:right">${won(v)}</span></div>`).join('')}</div>`:''}</div></div>
+  <h3>최근 결제 <button class="btn sm" data-act="payAny" type="button" style="margin-left:8px">+ 결제 등록</button></h3>${rec.length?`<div class="list">${rec.map(p=>`<button type="button" class="item" data-act="pay" data-id="${p.id}"><span>${esc(pname(p))}<small>${fmtD(p.date)} · ${esc(p.product||'')} ${p.count??0}회 · ${esc(p.method||'')}</small></span><span class="tag ${p.type==='환불'?'warn':''}">${won(p.amount)}</span></button>`).join('')}</div>`:'<div class="empty">이 달 결제가 없어요.</div>'}`}
+function xPayChecks(S){const o=[];S.ps.forEach(p=>{if(p.type==='환불')return;if(xA(p)===0)o.push([p,'0원 결제']);else if(+p.unit>0&&+p.count>0&&Math.abs(xA(p)-p.unit*p.count)>1000&&!+p.unpaid)o.push([p,'금액이 수업수×단가와 달라요']);if(p.date>today())o.push([p,'미래 날짜']);
+  const d=S.ps.filter(q=>q!==p&&q.type!=='환불'&&q.date===p.date&&xA(q)===xA(p)&&q.mids[0]===p.mids[0]);if(d.length&&p.id<d[0].id)o.push([p,'같은 날 같은 금액이 2건(중복 의심)'])});return o}
+function xrvPay(mo){const t=today(),S=xrvD(mo),f=ui.rp;let L=S.ps.slice();
+  const q=(f.q||'').trim().toLowerCase();
+  if(f.t==='new')L=L.filter(p=>p.type==='신규');else if(f.t==='re')L=L.filter(p=>p.type==='재등록');else if(f.t==='rf')L=L.filter(p=>p.type==='환불');else if(f.t==='un')L=L.filter(p=>+p.unpaid>0);
+  if(f.m)L=L.filter(p=>(p.method||'')===f.m);if(q)L=L.filter(p=>(pname(p)+(p.product||'')+(p.memo||'')).toLowerCase().includes(q));
+  L.sort((a,b)=>f.s==='amt'?xA(b)-xA(a):f.s==='un'?(+b.unpaid||0)-(+a.unpaid||0):f.s==='name'?pname(a).localeCompare(pname(b),'ko'):b.date.localeCompare(a.date));
+  const tot=L.reduce((s,p)=>s+xA(p),0),tun=L.reduce((s,p)=>s+(+p.unpaid||0),0),tfee=L.reduce((s,p)=>s+xA(p)*(p.method==='카드'?(+D.cfg.feeCard||0)/100:0),0);
+  const meths=[...new Set(S.ps.map(p=>p.method).filter(Boolean))],chk=xPayChecks(S);
+  const chip=(k,tx)=>`<button type="button" class="chipb" data-act="xrp" data-k="${k}" aria-pressed="${f.t===k}">${tx}</button>`;
+  let last='';const rows=L.map(p=>{const grp=f.s==='new'&&p.date!==last?(last=p.date,`<tr><td colspan="6" style="background:var(--bg2,#f3f6f5);font-weight:700;font-size:13px">${fmtD(p.date)} · 하루 합계 ${won(L.filter(x=>x.date===p.date).reduce((s,x)=>s+xA(x),0))}</td></tr>`):'';
+    const age=+p.unpaid>0?diff(p.date,t):0;
+    return grp+`<tr${p.type==='환불'?' style="color:#c0392b"':''}><td>${p.date.slice(5)}</td><td>${p.mids[0]?`<button type="button" class="btn sm" style="padding:2px 8px" data-act="member" data-id="${p.mids[0]}">${esc(pname(p))}</button>`:esc(pname(p))}</td><td>${esc(p.type)}<br><small>${esc(p.product||'')} ${p.count??0}회</small></td><td class="n">${won(p.amount)}<br><small>${esc(p.method||'')}${p.rcpt?' · 영수증✔':''}</small></td><td class="n ${p.unpaid?'warn':''}">${p.unpaid?won(p.unpaid)+'<br><small>'+age+'일째</small>':''}</td><td><button class="btn sm" data-act="pay" data-id="${p.id}" type="button">수정</button></td></tr>`}).join('');
+  const un=D.members.map(m=>({m,u:unpaid(m),d:Math.min(9999,...passesOf(m).filter(p=>+p.unpaid>0).map(p=>diff(p.date,t)))})).filter(x=>x.u>0).sort((a,b)=>b.d-a.d),tu=un.reduce((s,x)=>s+x.u,0);
+  const recent=[...new Map(D.passes.filter(p=>p.type!=='환불'&&p.mids[0]).sort((a,b)=>b.date.localeCompare(a.date)).map(p=>[p.mids[0],p])).values()].slice(0,5);
+  return `<div class="acts" style="margin:0 0 8px"><button class="btn pri sm" data-act="payAny" type="button" style="margin-left:0">+ 결제 등록</button><button class="btn sm" data-act="xcsvpay" type="button">📤 CSV</button><button class="btn sm" data-act="xsumtxt" type="button">📋 월 요약 복사</button></div>
+  ${recent.length?`<div class="chips"><span class="mute" style="font-size:12px;align-self:center">최근 결제 회원</span>${recent.map(p=>`<button class="chipb" data-act="pay" data-mid="${p.mids[0]}" type="button">${esc(nm(p.mids[0]))} 재등록</button>`).join('')}</div>`:''}
+  <div class="chips">${chip('all','전체 '+S.ps.length)}${chip('new','신규')}${chip('re','재등록')}${S.rf.length?chip('rf','환불 '+S.rf.length):''}${chip('un','미수 '+S.ps.filter(p=>+p.unpaid>0).length)}</div>
+  <div class="bar" style="margin:6px 0"><input class="search" id="xpq" type="search" placeholder="회원·상품·메모 검색" value="${esc(f.q)}" autocomplete="off"><select class="f" id="xpm" style="width:auto"><option value="">결제수단 전체</option>${meths.map(m=>`<option${f.m===m?' selected':''}>${esc(m)}</option>`).join('')}</select><select class="f" id="xps" style="width:auto">${[['new','최신순(일자별)'],['amt','금액 큰 순'],['un','미수 큰 순'],['name','이름순']].map(([k,t])=>`<option value="${k}"${f.s===k?' selected':''}>${t}</option>`).join('')}</select></div>
+  ${chk.length?`<details class="tg" style="padding:10px 14px;margin:8px 0"><summary style="font-weight:700;cursor:pointer;color:#c0392b">⚠ 확인해 볼 결제 ${chk.length}건</summary><div style="margin-top:8px">${chk.slice(0,8).map(([p,w])=>`<div class="it"><div class="b"><b>${esc(pname(p))}</b><small>${fmtD(p.date)} · ${won(p.amount)} · ${w}</small></div><div class="acts2"><button class="btn sm" data-act="pay" data-id="${p.id}" type="button">확인·수정</button></div></div>`).join('')}</div></details>`:''}
+  <div class="hint" style="margin:6px 0"><b>${L.length}건 합계 ${won(tot)}</b>${tun?` · 미수 ${won(tun)}`:''}${tfee?` · 카드수수료 약 ${won(Math.round(tfee))}`:''}</div>
+  ${L.length?`<div class="scroll"><table style="white-space:nowrap;min-width:480px"><tr><th>일자</th><th>회원</th><th>구분·상품</th><th class="n">금액</th><th class="n">미수</th><th></th></tr>${rows}</table></div>`:'<div class="empty">조건에 맞는 결제가 없어요.</div>'}
+  <h3>미수금 ${won(tu)} <span class="mute" style="font-weight:400;font-size:13px">${un.length}명${S.rev>0&&tu?' · 이달 매출의 '+xPct(tu,S.rev):''}</span>${un.length?` <button class="btn sm" data-act="xq" data-k="unpaid" type="button">💬 미수 문자 차례로</button>`:''}</h3>
+  ${un.length?`<div class="tg" style="margin-top:0">${un.map(x=>`<div class="it"><div class="b"><b>${esc(x.m.name)}</b><small>미수 ${won(x.u)} · ${x.d<9999?x.d+'일 지남':''}</small></div><div class="acts2">${contactBtns(x.m,'unpaid')}<button class="btn sm" data-act="settle" data-mid="${x.m.id}" type="button">입금 처리</button></div></div>`).join('')}</div>`:'<div class="empty">미수금이 없어요.</div>'}`}
+const XFIX=['월세·관리비','통신·렌탈','보험·공과금'];
+function xrvExp(mo){const S=xrvD(mo),f=ui.re,pm=xrvD(monShift(mo,-1));let L=S.ex.slice();const q=(f.q||'').trim().toLowerCase();
+  const cats=xGrp(S.ex,e=>e.cat,e=>expV(e,mo)),tot=S.exs,fix=S.ex.filter(e=>XFIX.includes(e.cat)).reduce((s,e)=>s+expV(e,mo),0);
+  if(f.c)L=L.filter(e=>e.cat===f.c);if(q)L=L.filter(e=>((e.desc||'')+(e.cat||'')).toLowerCase().includes(q));if(f.pf)L=L.filter(e=>!e.proof&&!e.annual);
+  L.sort((a,b)=>f.s==='amt'?expV(b,mo)-expV(a,mo):b.date.localeCompare(a.date));
+  const np=S.ex.filter(e=>!e.proof&&!e.annual).length,pcat=Object.fromEntries(xGrp(pm.ex,e=>e.cat,e=>expV(e,monShift(mo,-1)))),inc=cats.map(([k,v])=>[k,v-(pcat[k]||0)]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]).slice(0,3);
+  const ann=D.expenses.filter(e=>e.annual).map(e=>{const s=e.date.slice(0,7);return {e,s,end:monShift(s,11)}}).filter(x=>x.s<=mo&&mo<=x.end);
+  const chip=(c,tx)=>`<button type="button" class="chipb" data-act="xre" data-c="${esc(c)}" aria-pressed="${f.c===c}">${tx}</button>`;
+  return `<div class="acts" style="margin:0 0 8px"><button class="btn pri sm" data-act="expAdd" type="button" style="margin-left:0">+ 비용 등록</button>${xExpRecur(mo).length?`<button class="btn sm" data-act="xexload" type="button">↻ 지난달 고정비 (${xExpRecur(mo).length})</button>`:''}<button class="btn sm" data-act="xcsvexp" type="button">📤 CSV</button></div>
+  <div class="big">${xKpi('이달 비용',won(S.cost),'기록 '+won(S.exs)+(S.fixed?' + 고정비 추정 '+won(S.fixed):'')+(S.fee?' + 수수료 '+won(Math.round(S.fee)):''),'hi')}${xKpi('비용률(매출 대비)',xPct(S.cost,S.rev),S.rev?'매출 '+won(S.rev):'매출 없음')}${xKpi('지난달 대비',pm.exs?((S.exs>=pm.exs?'+':'')+Math.round((S.exs-pm.exs)/pm.exs*100)+'%'):'-','지난달 '+won(pm.exs))}${xKpi('고정 / 변동',won(fix)+' / '+won(tot-fix),'월세·통신·보험 = 고정')}</div>
+  ${inc.length?`<div class="hint">지난달보다 늘어난 분류: ${inc.map(([k,v])=>esc(k)+' +'+won(v)).join(' · ')}</div>`:''}
+  ${S.ex.some(e=>!e.annual&&expFlag(e))?'<div class="alert">⚠ 연간 금액이 월 칸에 들어갔을 수 있는 비용이 있어요(“금액 확인”). 순이익이 실제보다 낮게 보일 수 있어요.</div>':''}
+  ${cats.length?`<h3>분류별</h3><div class="rows">${xRows(cats,tot)}</div>`:''}
+  <div class="chips">${chip('','전체 '+S.ex.length)}${cats.map(([k])=>chip(k,esc(k))).join('')}${np?`<button type="button" class="chipb" data-act="xre" data-pf="1" aria-pressed="${f.pf}">증빙 미확인 ${np}</button>`:''}</div>
+  <div class="bar" style="margin:6px 0"><input class="search" id="xeq" type="search" placeholder="내용 검색" value="${esc(f.q)}" autocomplete="off"><select class="f" id="xes" style="width:auto"><option value="date"${f.s==='date'?' selected':''}>최신순</option><option value="amt"${f.s==='amt'?' selected':''}>금액 큰 순</option></select></div>
+  ${xExpSum(mo)}${L.length?`<table>${L.map(e=>`<tr><td>${e.date.slice(5)}</td><td>${esc(e.cat)}</td><td>${esc(e.desc)}${e.annual?' <span class="pill g">연간 ÷12</span>':expFlag(e)?' <span class="pill r">금액 확인</span>':''}${e.proof?' <span class="pill g">증빙✔</span>':''}</td><td class="n">${won(expV(e,mo))}</td><td class="n"><button class="btn sm" data-act="expAdd" data-id="${e.id}" type="button">수정</button></td></tr>`).join('')}</table>`:`<div class="empty">${S.ex.length?'조건에 맞는 비용이 없어요.':'기록이 없으면 월 고정비 '+won(D.cfg.fixed)+'로 추정해요.'}</div>`}
+  ${ann.length?`<h3>연간 비용 (12개월에 나눠 반영 중)</h3><div class="list">${ann.map(x=>`<button type="button" class="item" data-act="expAdd" data-id="${x.e.id}"><span>${esc(x.e.desc||x.e.cat)}<small>${x.s} ~ ${x.end} · 총 ${won(x.e.amount)}</small></span><span class="tag">월 ${won(Math.round(x.e.amount/12))}</span></button>`).join('')}</div>`:''}`}
+function xrvAna(mo,cards,chart,grid){const yr=mo.slice(0,4),Y=[...Array(12)].map((_,i)=>{const m=yr+'-'+pad(i+1),S=xrvD(m);return {m,S,n:S.ps.filter(p=>p.type==='신규').length,r:S.ps.filter(p=>p.type==='재등록').length}}),S=xrvD(mo),real=S.ps.filter(p=>p.type!=='환불');
+  const tb=(h,a)=>`<div class="scroll"><table><tr>${h.map((x,i)=>`<th${i?' class="n"':''}>${x}</th>`).join('')}</tr>${a.map(r=>`<tr>${r.map((x,i)=>`<td${i?' class="n"':''}>${x}</td>`).join('')}</tr>`).join('')}</table></div>`;
+  const prod=xGrp(real,p=>p.product,p=>1).map(([k])=>{const a=real.filter(p=>(p.product||'미기재')===k),s=a.reduce((x,p)=>x+xA(p),0);return [esc(k),a.length+'건',won(s),won(Math.round(s/a.length)),xPct(s,S.rev)]});
+  const src=xGrp(real,p=>p.src||(memById(p.mids[0])||{}).source,p=>1).map(([k])=>{const a=real.filter(p=>(p.src||(memById(p.mids[0])||{}).source||'미기재')===k),s=a.reduce((x,p)=>x+xA(p),0);return [esc(k),a.length+'건',won(s),won(Math.round(s/a.length)),xPct(s,S.rev)]});
+  return `<div class="hint">매출 분석은 이 달 기준이에요. 아래 카드는 하나씩 눌러 펼쳐 보세요.</div>${cards}${chart}
+  <h3>${yr}년 월별 표</h3>${tb(['월','매출','비용','순이익','신규','재등록'],Y.map(y=>[y.m.slice(5)+'월'+(y.m===mo?' ◀':''),y.S.rev?won(y.S.rev):'-',y.S.cost&&(y.S.rev||y.S.ex.length)?won(y.S.cost):'-',y.S.rev||y.S.ex.length?won(y.S.profit):'-',y.n,y.r]))}
+  <h3>상품별 (건수·매출·객단가·비중)</h3>${prod.length?tb(['상품','건수','매출','객단가','비중'],prod):'<div class="empty">데이터가 없어요.</div>'}
+  <h3>유입경로별 (건수·매출·객단가·비중)</h3>${src.length?tb(['유입','건수','매출','객단가','비중'],src):'<div class="empty">데이터가 없어요.</div>'}${grid}`}
+const _vr17=vRev;vRev=function(){const h=_vr17.apply(this,arguments),mo=ui.mon,yr=mo.slice(0,4),
+  iCh=h.indexOf('<h3>'+yr+'년 월별 매출'),iG=h.indexOf('<div class="grid2" style="margin-top:6px">'),iPay=h.indexOf('<h3>'+mo.slice(5)+'월 결제 내역');
+  const cards=xRev(mo)+x2Rev(mo)+`<div style="display:grid;gap:10px;margin:12px 0">${x3Cmp(mo)}${x3Top()}${x4Mkt(mo)}</div>`,iC=h.indexOf(cards);
+  if(iCh<0||iG<0||iPay<0||iC<0)return h;
+  const head=h.slice(0,iC),chart=h.slice(iCh,iG),grid=h.slice(iG,iPay),bar=head.slice(0,head.indexOf('<div class="big">')),big=head.slice(head.indexOf('<div class="big">'));
+  const v=ui.rv,nav=bar+xrvNav(mo);
+  if(v==='pay')return nav+xrvPay(mo);if(v==='exp')return nav+xrvExp(mo);
+  const x2=x2Rev(mo)+`<div style="display:grid;gap:10px;margin:12px 0">${x3Cmp(mo)}${x3Top()}${x4Mkt(mo)}</div>`;
+  if(v==='ana')return nav+xrvAna(mo,x2,chart,grid);
+  return nav+xrvSum(mo,xRev(mo),big)+chart};
+Object.assign(ACT,{
+ xrv:b=>{ui.rv=b.dataset.v;if(b.dataset.f==='un'){ui.rp.t='un'}render();window.scrollTo(0,0)},
+ xrp:b=>{ui.rp.t=b.dataset.k;render()},
+ xre:b=>{if(b.dataset.pf)ui.re.pf=!ui.re.pf;else{ui.re.c=b.dataset.c||'';}render()}
+});
+const xKeep=(id,fn)=>{const t=document.getElementById(id);fn();render();const n=document.getElementById(id);if(n){n.focus();try{n.setSelectionRange(99,99)}catch(x){}}};
+document.addEventListener('input',e=>{const t=e.target;if(!t)return;if(t.id==='xpq'){ui.rp.q=t.value;const p=t.selectionStart;render();const n=$('#xpq');if(n){n.focus();try{n.setSelectionRange(p,p)}catch(x){}}}
+  if(t.id==='xeq'){ui.re.q=t.value;const p=t.selectionStart;render();const n=$('#xeq');if(n){n.focus();try{n.setSelectionRange(p,p)}catch(x){}}}});
+document.addEventListener('change',e=>{const t=e.target;if(!t)return;if(t.id==='xpm'){ui.rp.m=t.value;render()}if(t.id==='xps'){ui.rp.s=t.value;render()}if(t.id==='xes'){ui.re.s=t.value;render()}if(t.id==='xmoj'&&/^\d{4}-\d{2}$/.test(t.value)){ui.mon=t.value;render()}});
 /* ===== EXT5: 홈 카드 보이기/숨기기 ===== */
 const HC=[['🧭','이번 주 챙길 회원'],['🎉','횟수 달성 축하'],['💤','복귀 대상'],['🧹','데이터 점검'],['📆','예약 없는 회원'],['⏳','멈춰 있는 상담'],['🗓','이번 주 요일별 수업'],['👥','회원 구성·만기 캘린더'],['🔥','연락 우선순위']];
 function xHideApply(){if(ui.tab!=='home')return;const h=(D.cfg&&D.cfg.hide)||{};$$('#view .tg').forEach(el=>{const t=(el.querySelector('h3,summary')||{}).textContent||'';const k=HC.find(x=>t.trim().startsWith(x[0]));el.style.display=k&&h[k[0]]?'none':''})}
