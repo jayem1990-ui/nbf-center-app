@@ -959,7 +959,7 @@ function x3Top(){const r=D.members.map(m=>({m,v:passesOf(m).reduce((a,p)=>a+(+p.
 function x3Lead(){const np=xNoPay();const t=today(),open=D.leads.filter(l=>!['등록 완료','거절','보류'].includes(l.status)),nn=open.filter(l=>!l.next),tr=D.leads.filter(l=>(l.type||'신규')==='신규'&&l.when&&l.created&&['체험 예약','체험 완료','상담 중','등록 완료'].includes(l.status)),w=tr.length?tr.reduce((a,l)=>a+Math.max(0,diff(l.created,l.when)),0)/tr.length:null;
   return `<div style="display:grid;gap:10px;margin:0 0 14px">${np.length?`<div class="alert" style="margin:0">“등록 완료”인데 결제 기록이 없는 상담이 <b>${np.length}건</b> 있어요. 결제를 등록해야 매출·잔여가 맞아요.<div class="chips" style="margin-top:8px">${np.slice(0,6).map(l=>`<button class="chipb" data-act="leadMem" data-id="${l.id}" type="button">${esc(l.name)} · 결제 등록</button>`).join('')}</div></div>`:''}${det('⏱ 상담 속도',`문의 후 체험·상담까지 평균 <b>${w==null?'-':w.toFixed(1)}일</b> (${tr.length}건 기준). 문의가 들어온 당일·이튿날 안에 체험 일정을 잡을수록 전환이 좋아요.<br>진행 중인 상담 ${open.length}건 중 <b>${nn.length}건</b>은 다음 연락일이 비어 있어요.${nn.length?`<div class="acts" style="margin-top:8px"><button class="btn sm" data-act="xnext3" type="button">비어 있는 건 3일 뒤로 일괄 지정</button></div>`:''}`)}</div>`}
 function x3Map(){openDlg(`<h2>📖 기능 지도</h2><div style="font-size:14px;line-height:1.7"><b>홈</b> 브리핑 · 신규/재등록 목표 · 미처리 수업 · 이번 주 챙길 회원 · 축하 · 복귀 · 데이터 점검 · 멈춘 상담<br><b>일정</b> 수업 예약·완료·노쇼<br><b>회원</b> 보기 선택(복귀 대상 포함) · 정렬 · 회원 상세(출석 그래프·소개)<br><b>매출</b> 손익분기 · 객단가 · 다음 달 만기 · 미수 경과 · 요일 분포 · 지난달 비교 · TOP 5 · 월말 정리 · 🧲 유입 분석<br><b>상담</b> 전환 현황 · 거절 사유 · 상담 속도<br><b>설정</b> 목표·비용·백업·되돌리기</div><div class="acts" style="margin-top:10px"><button class="btn sm" data-act="xday" type="button">📋 오늘·내일 일정 복사</button><button class="btn sm" data-act="xcsv" type="button">📤 회원·결제 CSV 내보내기</button></div><div class="acts"><button class="btn" data-act="close" type="button">닫기</button></div>`)}
-function x3Home(){return `<div class="acts" style="margin:14px 0"><button class="btn sm" data-act="xmap" type="button">📖 기능 지도</button> <button class="btn sm" data-act="xhcdlg" type="button">⚙ 홈 카드 설정</button></div>${x3Week()}`}
+function x3Home(){return `<div class="acts" style="margin:14px 0"><button class="btn sm" data-act="xmap" type="button">📖 기능 지도</button> <button class="btn sm" data-act="xtpl" type="button">💬 문자 템플릿</button> <button class="btn sm" data-act="xhcdlg" type="button">⚙ 홈 카드 설정</button></div>${x3Week()}`}
 Object.assign(ACT,{xmap:x3Map,xnext3:()=>{const n=D.leads.filter(l=>!['등록 완료','거절','보류'].includes(l.status)&&!l.next);if(!n.length)return;if(!confirm(`다음 연락일이 비어 있는 상담 ${n.length}건을 3일 뒤로 지정할까요?`))return;try{localStorage.setItem('nbf_snap_~clean',dataJson())}catch(e){}n.forEach(l=>l.next=addD(today(),3));save();render();toast(n.length+'건에 지정했어요.')}});
 /* ===== EXT3 END ===== */
 /* ===== EXT4 START (배치3: 41~50) ===== */
@@ -1461,7 +1461,7 @@ function xSetExtra(){const c=D.cfg,kb=xKB(),pct=Math.round(kb/5000*100),snaps=Ob
   return `<h2 style="margin-top:22px">데이터 현황</h2><div class="box"><div style="display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px">${cnt.map(([k,v])=>`<span>${k} <b>${v.toLocaleString()}</b></span>`).join('')}</div>
   <div style="margin-top:8px;font-size:14px">이 기기 저장 사용량 약 <b>${kb.toLocaleString()}KB</b> <span class="mute">(브라우저 한도는 보통 5,000KB 안팎)</span></div><div class="pbar"><i style="width:${Math.min(100,pct)}%"></i></div>
   ${pct>=70?'<div class="alert" style="margin-top:8px">저장 공간이 많이 찼어요. 백업을 받은 뒤 아래 “자동 보관본 지우기”로 공간을 확보하세요.</div>':''}
-  <div class="acts" style="margin-top:8px"><button class="btn sm" data-act="xsnapclear" type="button" style="margin-left:0">자동 보관본 지우기 (${snaps.length}개)</button><button class="btn sm" data-act="xhcdlg" type="button">⚙ 홈 카드 설정</button><button class="btn sm" data-act="xmap" type="button">📖 기능 지도</button></div></div>
+  <div class="acts" style="margin-top:8px"><button class="btn sm" data-act="xsnapclear" type="button" style="margin-left:0">자동 보관본 지우기 (${snaps.length}개)</button><button class="btn sm" data-act="xtpl" type="button">💬 문자 템플릿</button><button class="btn sm" data-act="xhcdlg" type="button">⚙ 홈 카드 설정</button><button class="btn sm" data-act="xmap" type="button">📖 기능 지도</button></div></div>
   ${cl.length?`<h3>마감한 달</h3><div class="chips">${cl.map(m=>`<span class="pill g">${m}</span> <button class="btn sm" data-act="xunclose" data-mo="${m}" type="button">마감 해제</button>`).join(' ')}</div>`:''}
   <h2 style="margin-top:22px">앱 버전</h2><div class="box"><div id="xver" style="font-size:14px">확인 중…</div><div class="acts" style="margin-top:8px"><button class="btn sm" data-act="xrefresh" type="button" style="margin-left:0">🔄 최신 버전으로 새로고침</button></div><p class="hint">새로고침해도 입력한 데이터는 그대로예요. 업데이트가 안 보일 때 눌러 보세요.</p></div>`}
 const _vs15=vSet;vSet=function(){let h=_vs15.apply(this,arguments);
@@ -1489,6 +1489,75 @@ Object.assign(ACT,{
  xsnapclear:()=>{const k=Object.keys(localStorage).filter(x=>x.startsWith('nbf_snap_'));if(!k.length)return toast('지울 보관본이 없어요.');if(!confirm(`자동 보관본 ${k.length}개를 지울까요? (현재 데이터는 그대로예요. 하루 전 상태로 되돌리는 기능은 새로 쌓일 때까지 쓸 수 없어요)`))return;k.forEach(x=>localStorage.removeItem(x));render();toast('보관본을 지웠어요.')},
  xunclose:b=>{const mo=b.dataset.mo;if(!confirm(mo+' 마감을 해제할까요? 해제하면 그 달 결제·비용을 다시 고칠 수 있어요.'))return;delete D.cfg.closed[mo];save();render()},
  xrefresh:async()=>{if(!confirm('최신 버전으로 새로고침할까요? 입력한 데이터는 그대로 남아요.'))return;try{const rs=navigator.serviceWorker?await navigator.serviceWorker.getRegistrations():[];for(const r of rs)await r.unregister();if(window.caches){for(const k of await caches.keys())await caches.delete(k)}}catch(e){}location.reload()}
+});
+/* ===== EXT16: 일정 탭 + 문자 템플릿 모음 ===== */
+const xOver=(date,start,len,ex)=>D.lessons.filter(x=>x.id!==ex&&x.state!=='cancel'&&x.date===date&&toM(x.start)<toM(start)+(+len||50)&&toM(start)<toM(x.start)+(x.len||50));
+function xFreeSlots(){const out=[],now=nowMin(),o=Math.ceil(toM(D.cfg.open||'07:00')/60)*60,c=toM(D.cfg.close||'22:00');
+  for(let d=0;d<3&&out.length<6;d++){const day=addD(today(),d);for(let m=o;m+60<=c&&out.length<6;m+=60){if(d===0&&m<=now)continue;if(!xOver(day,toT(m),50).length)out.push([day,toT(m)])}}return out}
+const _vs16=vSched;vSched=function(){let h=_vs16.apply(this,arguments);
+  const days=[...Array(7)].map((_,i)=>addD(ui.week,i)),L=D.lessons.filter(l=>l.date>=days[0]&&l.date<=days[6]&&l.state!=='cancel'),dn=L.filter(l=>l.state==='done').length,bk=L.filter(l=>l.state==='booked').length,ns=L.filter(l=>l.state==='noshow').length;
+  const tm=addD(today(),1),rm=D.lessons.filter(l=>l.date===tm&&l.state==='booked').length,fs=xFreeSlots();
+  const pend=D.lessons.filter(l=>l.date===today()&&l.state==='booked'&&toM(l.start)+(l.len||50)<=nowMin()).length;
+  const row=`<div class="tg xpad" style="margin:8px 0;padding-top:10px"><div style="font-size:14px">이 주 수업 <b>${L.length}건</b> · 완료 ${dn} · 예정 ${bk}${ns?' · 노쇼 '+ns:''}</div>
+  <div class="chips" style="margin-top:8px"><input class="f" type="date" id="xjump" aria-label="날짜로 이동" style="width:auto;margin:0"><button class="btn sm" data-act="xjump" type="button">이동</button>${rm?`<button class="btn sm" data-act="xq" data-k="remind" type="button">💬 내일 리마인드 (${rm})</button>`:''}${pend?`<button class="btn sm pri" data-act="xdoneall" type="button">✔ 끝난 수업 ${pend}건 완료 처리</button>`:''}<button class="btn sm" data-act="xday" type="button">📋 오늘·내일 일정 복사</button></div>
+  ${fs.length?`<div style="margin-top:8px;font-size:13px" class="mute">비어 있는 시간 (누르면 예약)</div><div class="chips">${fs.map(([d,t])=>`<button class="chipb" data-act="xfree" data-d="${d}" data-t="${t}" type="button">${d===today()?'오늘':d===tm?'내일':fmtD(d)} ${t}</button>`).join('')}</div>`:''}</div>`;
+  return h.replace('<div class="scroll"><div class="cal">',row+'<div class="scroll"><div class="cal">').replace('흐린 칸=완료','주황 테두리=잔여 2회 이하 · 흐린 칸=완료')};
+const _r16=render;render=function(){_r16.apply(this,arguments);try{if(ui.tab==='sched'){
+  const days=[...Array(7)].map((_,i)=>addD(ui.week,i));$$('.dh').forEach((el,i)=>{const n=D.lessons.filter(l=>l.date===days[i]&&l.state!=='cancel').length;if(n&&!el.querySelector('.xc'))el.insertAdjacentHTML('beforeend',`<i class="xc" style="display:block;font-size:11px;font-style:normal;color:var(--mute)">${n}건</i>`)});
+  $$('.lb').forEach(b=>{const l=find(D.lessons,b.dataset.id);if(l&&l.state==='booked'&&l.mids.some(id=>{const m=memById(id);return m&&remain(m)<=2}))b.style.outline='2px solid #e0a000'})}}catch(e){}};
+const _sb16=ACT.saveBook;ACT.saveBook=()=>{const f=$('#f');if(f&&f.elements.start&&f.elements.date&&f.elements.m1&&f.elements.m1.value){const o=xOver(f.elements.date.value,f.elements.start.value,f.elements.len?f.elements.len.value:50,f.elements.id.value);
+  if(o.length&&!confirm(`같은 시간대에 이미 ${names(o[0].mids)}님 수업(${o[0].start})이 있어요. 그래도 저장할까요?`))return}return _sb16()};
+const _ls16=lessonDlg;lessonDlg=function(id){_ls16.apply(this,arguments);try{const l=find(D.lessons,id),a=$('#dlg .acts');if(l&&l.state==='booked'&&a)a.insertAdjacentHTML('beforebegin',`<div class="chips" style="margin:6px 0"><span class="mute" style="font-size:12px;align-self:center">일정 이동</span><button class="btn sm" data-act="xlmove" data-id="${id}" data-v="1" type="button">내일로</button><button class="btn sm" data-act="xlmove" data-id="${id}" data-v="7" type="button">다음 주 같은 시간</button><button class="btn sm" data-act="xlmove" data-id="${id}" data-v="-1" type="button">어제로</button></div>`)}catch(e){}};
+Object.assign(ACT,{
+ xjump:()=>{const v=$('#xjump')&&$('#xjump').value;if(!v)return toast('이동할 날짜를 골라 주세요.');ui.week=monday(v);render()},
+ xfree:b=>bookDlg(b.dataset.d,b.dataset.t),
+ xlmove:b=>{const l=find(D.lessons,b.dataset.id),v=+b.dataset.v;if(!l)return;const d=addD(l.date,v),o=xOver(d,l.start,l.len,l.id);
+   if(o.length&&!confirm(`${fmtD(d)} ${l.start}에 이미 ${names(o[0].mids)}님 수업이 있어요. 그래도 옮길까요?`))return;l.date=d;save();closeDlg();render();toast(names(l.mids)+'님 수업을 '+fmtD(d)+'로 옮겼어요. 회원에게 알려 주세요.')},
+ xdoneall:()=>{const L=D.lessons.filter(l=>l.date===today()&&l.state==='booked'&&toM(l.start)+(l.len||50)<=nowMin());if(!L.length)return;
+   if(!confirm(`오늘 끝난 수업 ${L.length}건을 모두 “완료”로 처리할까요? (횟수가 차감돼요)\n`+L.map(l=>'· '+l.start+' '+names(l.mids)).join('\n')))return;L.forEach(l=>{l.state='done'});save();render();toast(L.length+'건 완료 처리했어요.')}
+});
+
+/* ---- 문자 템플릿 모음 ---- */
+const TC=[['수업','remind','수업 전날 리마인드'],['수업','after','수업 후 피드백'],['수업','noshow','노쇼 안내'],['수업','book','다음 수업 예약 유도'],['결제','unpaid','미수금 안내'],['결제','paid','결제 확인'],['재등록','renew','재등록 안내'],['재등록','expire','만기 임박'],['재등록','renew1','재등록 1차'],['재등록','renew2','재등록 2차'],['재등록','renew3','재등록 3차'],['관리','idle','오랜만의 안부'],['관리','back','복귀 안내'],['관리','milestone','횟수 달성 축하'],['관리','thanks','소개 감사'],['상담','lead','문의 응대'],['상담','trialbk','체험 예약 확인'],['상담','trialrm','체험 전날'],['상담','close','체험 후 등록 안내'],['상담','lostlead','보류 후 안부']];
+const TCAT=['전체','자주 쓰는','수업','결제','재등록','관리','상담'];
+const XT={cat:'전체',k:'renew',who:'',edit:false};
+const XVARS=['{이름}','{잔여}','{만기}','{다음수업}','{체험일}'];
+const XBAD=/치료|완치|통증\s*(소멸|사라|없어)|100\s*%|무조건|반드시\s*(낫|좋아)|보장/;
+const xIsLead=m=>D.leads.some(x=>x.id===m.id);
+const _tt16=tplText;tplText=function(k,m){const o=D.cfg.tplx&&D.cfg.tplx[k];if(o&&m){const lead=xIsLead(m),nl=lead?null:D.lessons.filter(l=>l.mids.includes(m.id)&&l.state==='booked'&&l.date>=today()).sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start))[0],e=lead?'':expiry(m);
+    return o.replace(/\{이름\}/g,m.name).replace(/\{잔여\}/g,lead?'-':remain(m)+'회').replace(/\{만기\}/g,e?fmtD(e):'(만기일)').replace(/\{다음수업\}/g,nl?fmtD(nl.date)+' '+nl.start:'(다음 수업)').replace(/\{체험일\}/g,m.when?fmtD(m.when):'(체험일)')}
+  return _tt16.apply(this,arguments)};
+const xBase=(k,m)=>{const d=D.cfg.tplx;if(d&&d[k]){const s=d[k];delete d[k];try{return _tt16(k,m)}finally{d[k]=s}}return _tt16(k,m)};
+const xSample=()=>{const ms=D.members.filter(isActive),ls=D.leads.filter(l=>!['등록 완료'].includes(l.status));if(!XT.who){const m=ms.find(x=>payOnly(x).length)||ms[0]||ls[0];XT.who=m?m.id:''}return D.members.find(x=>x.id===XT.who)||D.leads.find(x=>x.id===XT.who)||null};
+function xtText(k,m){try{return tplText(k,m)||''}catch(e){return '(이 문구는 해당 회원 정보가 있어야 만들 수 있어요)'}}
+function xTplDlg(keep){const m=xSample(),use=D.cfg.tplUse||{},use5=Object.entries(use).sort((a,b)=>b[1]-a[1]).map(x=>x[0]).slice(0,6);
+  let L=TC.filter(x=>XT.cat==='전체'||(XT.cat==='자주 쓰는'?use5.includes(x[1]):x[0]===XT.cat));if(!L.find(x=>x[1]===XT.k)&&L.length)XT.k=L[0][1];
+  const cur=TC.find(x=>x[1]===XT.k)||TC[0],ed=D.cfg.tplx&&D.cfg.tplx[XT.k],txt=m?xtText(XT.k,m):'',who=[...D.members.filter(isActive).map(x=>[x.id,x.name+' (회원)']),...D.leads.filter(l=>l.status!=='등록 완료').map(x=>[x.id,x.name+' (상담)'])];
+  const body=`<h2>💬 문자 템플릿</h2><p class="sub">회원·상담을 고르면 이름과 잔여가 들어간 문구를 보여줘요. 문구는 내 말투로 고칠 수 있어요.</p>
+  <label>미리보기 대상</label><select class="f" id="xtwho">${who.map(([id,n])=>`<option value="${id}"${id===XT.who?' selected':''}>${esc(n)}</option>`).join('')||'<option value="">등록된 회원·상담이 없어요</option>'}</select>
+  <div class="chips" style="margin-top:8px">${TCAT.map(c=>`<button type="button" class="chipb" data-act="xtcat" data-c="${c}" aria-pressed="${XT.cat===c}">${c}</button>`).join('')}</div>
+  <div class="chips">${L.length?L.map(x=>`<button type="button" class="chipb" data-act="xtk" data-k="${x[1]}" aria-pressed="${XT.k===x[1]}">${x[2]}${D.cfg.tplx&&D.cfg.tplx[x[1]]?' ✎':''}</button>`).join(''):'<span class="mute">아직 쓴 기록이 없어요. 복사·전송하면 쌓여요.</span>'}</div>
+  <h3>${cur[2]}${ed?' <span class="pill g">내가 고친 문구</span>':''}</h3><div class="box" id="xtbox">${esc(txt).replace(/\n/g,'<br>')||'<span class="mute">대상을 먼저 골라 주세요.</span>'}</div>
+  <div id="xtinfo" class="hint" style="margin:6px 0"></div>
+  <div class="acts" style="margin-top:6px"><button class="btn" data-act="xtcopy" type="button" style="margin-left:0">문구 복사</button>${m&&ph(m)?`<a class="btn" href="sms:${ph(m)}?body=${encodeURIComponent(txt)}" onclick="xtUse()">💬 문자 앱으로</a>`:''}<button class="btn" data-act="xtedit" type="button">✎ ${XT.edit?'편집 닫기':'문구 고치기'}</button></div>
+  ${XT.edit?`<label>내 문구 (아래 변수는 보낼 때 자동으로 바뀌어요)</label><textarea class="f" id="xtxt" style="min-height:140px">${esc(ed||(m?xBase(XT.k,m).split(m.name).join('{이름}'):''))}</textarea><div class="chips" style="margin-top:6px">${XVARS.map(v=>`<button type="button" class="btn sm" data-act="xtvar" data-v="${v}">${v}</button>`).join('')}</div>
+  <div id="xtwarn" class="hint"></div><div class="acts"><button class="btn" data-act="xtreset" type="button">기본 문구로 되돌리기</button><button class="btn pri" data-act="xtsave" type="button">내 문구로 저장</button></div>`:''}
+  <div class="acts"><button class="btn" data-act="close" type="button">닫기</button></div>`;
+  openDlg(body,true);xtInfo()}
+function xtInfo(){const el=$('#xtinfo'),ta=$('#xtxt'),m=xSample();let s=ta?ta.value:(m?xtText(XT.k,m):'');if(!el)return;const n=[...s].length;
+  el.innerHTML=`글자 수 ${n}자 · 한글 기준 약 45자(통신사에 따라 다름)를 넘으면 장문(LMS)으로 나갈 수 있어요.`;const w=$('#xtwarn');if(w)w.innerHTML=XBAD.test(s)?'<span class="warn">⚠ “치료·완치·통증 소멸·100%·보장” 같은 표현은 과장 광고로 보일 수 있어요. 바꿔 주세요.</span>':''}
+function xtUse(){D.cfg.tplUse=D.cfg.tplUse||{};D.cfg.tplUse[XT.k]=(D.cfg.tplUse[XT.k]||0)+1;save()}
+document.addEventListener('change',e=>{if(e.target&&e.target.id==='xtwho'){XT.who=e.target.value;xTplDlg()}});
+document.addEventListener('input',e=>{if(e.target&&e.target.id==='xtxt')xtInfo()});
+Object.assign(ACT,{
+ xtpl:()=>{XT.edit=false;xTplDlg()},
+ xtcat:b=>{XT.cat=b.dataset.c;xTplDlg()},
+ xtk:b=>{XT.k=b.dataset.k;XT.edit=false;xTplDlg()},
+ xtedit:()=>{XT.edit=!XT.edit;xTplDlg()},
+ xtvar:b=>{const t=$('#xtxt');if(!t)return;const p=t.selectionStart??t.value.length;t.value=t.value.slice(0,p)+b.dataset.v+t.value.slice(t.selectionEnd??p);t.focus();t.setSelectionRange(p+b.dataset.v.length,p+b.dataset.v.length);xtInfo()},
+ xtsave:()=>{const t=$('#xtxt');if(!t||!t.value.trim())return toast('문구를 적어 주세요.');if(XBAD.test(t.value)&&!confirm('과장으로 보일 수 있는 표현이 들어 있어요. 그래도 저장할까요?'))return;D.cfg.tplx=D.cfg.tplx||{};D.cfg.tplx[XT.k]=t.value.trim();save();XT.edit=false;xTplDlg();toast('내 문구로 저장했어요. 문자 보내기에도 이 문구가 쓰여요.')},
+ xtreset:()=>{if(!(D.cfg.tplx&&D.cfg.tplx[XT.k]))return toast('이미 기본 문구예요.');if(!confirm('기본 문구로 되돌릴까요? 고친 내용은 사라져요.'))return;delete D.cfg.tplx[XT.k];save();XT.edit=false;xTplDlg()},
+ xtcopy:()=>{const m=xSample();if(!m)return toast('대상을 먼저 골라 주세요.');const t=xtText(XT.k,m);xtUse();(navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('복사했어요.'),()=>{const r=document.createRange();r.selectNodeContents($('#xtbox'));getSelection().removeAllRanges();getSelection().addRange(r);toast('문구를 길게 눌러 복사하세요.')})}
 });
 /* ===== EXT5: 홈 카드 보이기/숨기기 ===== */
 const HC=[['🧭','이번 주 챙길 회원'],['🎉','횟수 달성 축하'],['💤','복귀 대상'],['🧹','데이터 점검'],['📆','예약 없는 회원'],['⏳','멈춰 있는 상담'],['🗓','이번 주 요일별 수업'],['👥','회원 구성·만기 캘린더'],['🔥','연락 우선순위']];
