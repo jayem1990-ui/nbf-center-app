@@ -56,7 +56,12 @@ h3{font-size:14px;margin:20px 0 8px;color:var(--mute);font-weight:700}
 .dh.now span{color:var(--hot)}
 .tc{position:relative}
 .tc span{position:absolute;right:6px;font-size:12px;color:var(--mute);transform:translateY(-50%)}
-.dc{position:relative;border-left:1px solid var(--line);background:repeating-linear-gradient(to bottom,transparent 0 55px,var(--line) 55px 56px);cursor:copy}
+.dc{position:relative;border-left:1px solid var(--line);background:repeating-linear-gradient(to bottom,transparent 0 calc(var(--hp,56px) - 1px),var(--line) calc(var(--hp,56px) - 1px) var(--hp,56px));cursor:copy}
+.cal.sm{min-width:0}.cal.sm .gh,.cal.sm .gb{grid-template-columns:26px repeat(7,minmax(0,1fr))}
+.cal.sm .dh{font-size:11px;padding:5px 0}.cal.sm .dh span{font-size:15px}.cal.sm .dh .xc{display:none}
+.cal.sm .tc span{font-size:9px;right:3px}
+.cal.sm .lb{left:1px;right:1px;padding:1px 2px;font-size:10px;line-height:1.15;border-radius:4px}.cal.sm .lb .ts{display:none}
+.cal.sm .lb b{font-weight:600;word-break:keep-all;overflow-wrap:anywhere}
 .dc.now{background-color:light-dark(#f2faf9,#142120)}
 .nowline{position:absolute;left:0;right:0;height:2px;background:var(--red);z-index:3;pointer-events:none}.nowline:before{content:"";position:absolute;left:-1px;top:-3px;width:8px;height:8px;border-radius:50%;background:var(--red)}
 .lb{position:absolute;left:3px;right:3px;border:0;border-radius:8px;background:var(--pri);color:#fff;text-align:left;padding:3px 7px;font-size:13px;line-height:1.3;overflow:hidden;cursor:pointer}
@@ -355,14 +360,15 @@ function vHome(){
 }
 
 /* ---------- 일정 ---------- */
-const PX=56/60;
+let PX=56/60;
 function vSched(){
+  PX=(D.cfg.calBig?56:38)/60;
   const days=[...Array(7)].map((_,i)=>addD(ui.week,i)),t=today();
   const base=Math.floor(toM(D.cfg.open)/60)*60,end=Math.ceil(toM(D.cfg.close)/60)*60,H=(end-base)*PX;
   const tcs=[];for(let m=base;m<end;m+=60)tcs.push(`<span style="top:${(m-base)*PX+(m===base?8:0)}px">${pad(m/60)}:00</span>`);
   const cols=days.map(d=>{const ls=D.lessons.filter(l=>l.date===d&&l.state!=='cancel').map(l=>{const top=(toM(l.start)-base)*PX,h=(l.len||50)*PX-2;
-    return `<button type="button" class="lb ${l.kind==='2:1'?'duo':''} ${l.state}" style="top:${top}px;height:${h}px" data-act="lesson" data-id="${l.id}"><b>${esc(names(l.mids))}</b>${l.start}${l.state==='done'?' ✔':l.state==='noshow'?' 노쇼':''}</button>`}).join('');
-    return `<div class="dc ${d===t?'now':''}" data-act="cell" data-date="${d}" data-base="${base}" style="height:${H}px">${ls}${d===t&&nowMin()>=base&&nowMin()<=end?`<div class="nowline" style="top:${(nowMin()-base)*PX}px"></div>`:''}</div>`}).join('');
+    return `<button type="button" class="lb ${l.kind==='2:1'?'duo':''} ${l.state}" style="top:${top}px;height:${h}px" data-act="lesson" data-id="${l.id}"><b>${esc(names(l.mids))}</b><i class="ts">${l.start}</i>${l.state==='done'?' ✔':l.state==='noshow'?' 노쇼':''}</button>`}).join('');
+    return `<div class="dc ${d===t?'now':''}" data-act="cell" data-date="${d}" data-base="${base}" style="height:${H}px;--hp:${PX*60}px">${ls}${d===t&&nowMin()>=base&&nowMin()<=end?`<div class="nowline" style="top:${(nowMin()-base)*PX}px"></div>`:''}</div>`}).join('');
   const heads=days.map(d=>`<div class="dh ${d===t?'now':''}">${DN[pd(d).getDay()]}<span>${pd(d).getDate()}</span></div>`).join('');
   const tl=D.lessons.filter(l=>l.date===t&&l.state!=='cancel').sort((a,b)=>a.start.localeCompare(b.start));
   const today_=tl.length?tl.map(l=>`<div style="display:flex;gap:6px;align-items:stretch"><button type="button" class="item" style="flex:1" data-act="lesson" data-id="${l.id}"><b>${l.start}</b><span>${esc(names(l.mids))}<small>${l.kind==='2:1'?'2:1 · ':''}${l.state==='done'?'완료':l.state==='noshow'?'노쇼':'예정'}</small></span></button>${l.state==='booked'?`<button class="btn sm pri" data-act="xls" data-id="${l.id}" data-s="done" type="button">✔ 완료</button>`:''}</div>`).join(''):'<div class="empty">오늘 예약이 없어요.</div>';
@@ -1735,6 +1741,16 @@ Object.assign(ACT,{
 });
 if(D.cfg.gcalId&&D.cfg.gcalAuto)setTimeout(()=>xgSync(false),1500);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&D.cfg.gcalId&&D.cfg.gcalAuto){const l=D.cfg.gcalLast?Date.parse(D.cfg.gcalLast):0;if(Date.now()-l>20*60000)xgSync(false)}});
+/* ===== EXT19: 일정 달력 한눈에 보기 ===== */
+(function(){const _v=vSched;
+vSched=function(){let h=_v();
+ const sm=!D.cfg.calBig;
+ h=h.replace('<div class="cal">',`<div class="cal ${sm?'sm':''}">`);
+ if(sm)h=h.replace(/<b>([^<]*)<\/b><i class="ts">/g,(m,n)=>'<b>'+n.split(/\s*[·,]\s*/).join('<br>')+'</b><i class="ts">');
+ const b=`<div class="acts" style="margin:0 0 8px"><button type="button" class="btn sm" data-act="xcalsz">${sm?'🔍 크게 보기':'🗓 한눈에 보기'}</button></div>`;
+ return h.replace('<div class="scroll">',b+'<div class="scroll">')};
+Object.assign(ACT,{xcalsz:()=>{D.cfg.calBig=!D.cfg.calBig;save();render()}});
+})();
 /* ===== EXT5: 홈 카드 보이기/숨기기 ===== */
 const HC=[['🧭','이번 주 챙길 회원'],['🎉','횟수 달성 축하'],['💤','복귀 대상'],['🧹','데이터 점검'],['📆','예약 없는 회원'],['⏳','멈춰 있는 상담'],['🗓','이번 주 요일별 수업'],['👥','회원 구성·만기 캘린더'],['🔥','연락 우선순위']];
 function xHideApply(){if(ui.tab!=='home')return;const h=(D.cfg&&D.cfg.hide)||{};$$('#view .tg').forEach(el=>{const t=(el.querySelector('h3,summary')||{}).textContent||'';const k=HC.find(x=>t.trim().startsWith(x[0]));el.style.display=k&&h[k[0]]?'none':''})}
