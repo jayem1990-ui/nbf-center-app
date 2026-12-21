@@ -1751,6 +1751,38 @@ vSched=function(){let h=_v();
  return h.replace('<div class="scroll">',b+'<div class="scroll">')};
 Object.assign(ACT,{xcalsz:()=>{D.cfg.calBig=!D.cfg.calBig;save();render()}});
 })();
+/* ===== EXT20: 회원 목록 개선 ===== */
+const xmFlt=(m,f)=>f==='all'||(f==='active'?isActive(m):f==='warn'?(m.status==='진행중'&&alertsOf(m).length>0):f==='back'?xComeback().includes(m):['unpaid','nobook','new'].includes(f)?x6Pass(m,f):m.status==='종료');
+const xmCho=t=>[...t].map(c=>{const k=c.charCodeAt(0)-44032;return k>=0&&k<11172?'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ'[Math.floor(k/588)]:c}).join('');
+const xmNext=m=>{const t=today(),n=nowMin();return D.lessons.filter(l=>l.state==='booked'&&l.mids.includes(m.id)&&(l.date>t||(l.date===t&&toM(l.start)>=n-60))).sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start))[0]};
+const xmTot=m=>{const ps=passesOf(m).filter(p=>p.type!=='환불').sort((a,b)=>b.date.localeCompare(a.date));return Math.max(remain(m),ps[0]?+ps[0].count||0:0,1)};
+const xmQ=(m,q)=>{const h=(m.name+' '+(m.phone||'')+' '+(m.locker||'')+' '+(m.source||'')+' '+(m.goal||'')+' '+(m.memo||'')).toLowerCase();return h.includes(q)||(/^[ㄱ-ㅎ]+$/.test(q)&&xmCho(m.name).includes(q))};
+cardsHTML=function(){
+  const q=ui.memQ.trim().toLowerCase(),t=today();
+  let ms=D.members.filter(m=>xmFlt(m,ui.memF));
+  if(q)ms=ms.filter(m=>xmQ(m,q));
+  const ex=m=>expiry(m)||'9999',nx=m=>{const l=xmNext(m);return l?l.date+l.start:'9999'};
+  ms.sort((a,b)=>ui.ms==='remain'?remain(a)-remain(b):ui.ms==='last'?(lastVisit(a)||'0').localeCompare(lastVisit(b)||'0'):ui.ms==='exp'?ex(a).localeCompare(ex(b)):ui.ms==='next'?nx(a).localeCompare(nx(b)):ui.ms==='new'?(Math.max(0,...passesOf(a).map(p=>+p.date.replace(/-/g,'')))<Math.max(0,...passesOf(b).map(p=>+p.date.replace(/-/g,'')))?1:-1):a.name.localeCompare(b.name,'ko'));
+  if(!ms.length)return '<div class="empty">조건에 맞는 회원이 없어요. 위쪽 보기를 “전체”로 바꿔 보세요.</div>';
+  const list=D.cfg.memList;
+  return x6Sum(ms)+(list?'<div class="tg" style="padding:4px 10px">':'')+ms.map(m=>{const r=remain(m),e=expiry(m),al=alertsOf(m),nl=xmNext(m);
+    const nt=nl?`${nl.date===t?'오늘':fmtD(nl.date)} ${nl.start}`:'';
+    if(list)return `<button type="button" class="item" data-act="member" data-id="${m.id}" style="width:100%"><b>${esc(m.name)}</b><span>잔여 <b class="${r<=3&&m.status==='진행중'?'warn':''}">${r}</b>${e?` · ${fmtD(e)}`:''}<small>${nt?'다음 '+nt:(m.status==='진행중'?'예약 없음':esc(m.status))}</small></span></button>`;
+    const pc=Math.max(0,Math.min(100,Math.round(r/xmTot(m)*100)));
+    return `<button type="button" class="card" data-act="member" data-id="${m.id}"><div class="nm">${esc(m.name)}${m.status!=='진행중'?`<span class="pill">${esc(m.status)}</span>`:''}</div>
+    <div class="st">잔여 <b class="${r<=3&&m.status==='진행중'?'warn':''}">${r}회</b>${e?` · 만기 ${fmtD(e)}`:''}</div>
+    <div style="height:4px;border-radius:3px;background:var(--line);margin:5px 0"><div style="height:4px;border-radius:3px;width:${pc}%;background:${r<=3?'var(--hot)':'var(--pri)'}"></div></div>
+    <div class="ph">${m.status==='진행중'?(nt?`📅 다음 ${nt}`:'<span class="mute">예약 없음</span>'):''}${al.length?` <span class="warn">${al.map(x=>x.t).join(' · ')}</span>`:''}</div></button>`}).join('')+(list?'</div>':'');
+};
+(function(){const _v=vMem;
+vMem=function(){let h=_v();
+ h=h.replace(/<option value="exp"[^>]*>만기 임박 순<\/option>/,m=>m+`<option value="next"${ui.ms==='next'?' selected':''}>다음 수업 빠른 순</option><option value="new"${ui.ms==='new'?' selected':''}>최근 결제 순</option>`);
+ const cnt=f=>D.members.filter(m=>xmFlt(m,f)).length;
+ const chips=[['warn','챙길 회원'],['unpaid','미수'],['nobook','예약 없음'],['back','복귀 대상']].map(([f,t])=>`<button type="button" class="pill" style="border:0;${ui.memF===f?'background:var(--pri);color:#fff;':'cursor:pointer;'}" data-act="xmf" data-f="${f}">${t} ${cnt(f)}</button>`).join('');
+ const row=`<div class="chips" style="display:flex;gap:6px;flex-wrap:wrap;margin:0 0 8px">${chips}<button type="button" class="pill" style="border:0;cursor:pointer" data-act="xmview">${D.cfg.memList?'🗂 카드로 보기':'📋 목록으로 보기'}</button></div>`;
+ return h.replace('<div class="cards" id="cards">',row+'<div class="cards" id="cards">')};
+Object.assign(ACT,{xmf:b=>{ui.memF=ui.memF===b.dataset.f?'active':b.dataset.f;render()},xmview:()=>{D.cfg.memList=!D.cfg.memList;save();render()}});
+})();
 /* ===== EXT5: 홈 카드 보이기/숨기기 ===== */
 const HC=[['🧭','이번 주 챙길 회원'],['🎉','횟수 달성 축하'],['💤','복귀 대상'],['🧹','데이터 점검'],['📆','예약 없는 회원'],['⏳','멈춰 있는 상담'],['🗓','이번 주 요일별 수업'],['👥','회원 구성·만기 캘린더'],['🔥','연락 우선순위']];
 function xHideApply(){if(ui.tab!=='home')return;const h=(D.cfg&&D.cfg.hide)||{};$$('#view .tg').forEach(el=>{const t=(el.querySelector('h3,summary')||{}).textContent||'';const k=HC.find(x=>t.trim().startsWith(x[0]));el.style.display=k&&h[k[0]]?'none':''})}
