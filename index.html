@@ -1652,6 +1652,89 @@ const xKeep=(id,fn)=>{const t=document.getElementById(id);fn();render();const n=
 document.addEventListener('input',e=>{const t=e.target;if(!t)return;if(t.id==='xpq'){ui.rp.q=t.value;const p=t.selectionStart;render();const n=$('#xpq');if(n){n.focus();try{n.setSelectionRange(p,p)}catch(x){}}}
   if(t.id==='xeq'){ui.re.q=t.value;const p=t.selectionStart;render();const n=$('#xeq');if(n){n.focus();try{n.setSelectionRange(p,p)}catch(x){}}}});
 document.addEventListener('change',e=>{const t=e.target;if(!t)return;if(t.id==='xpm'){ui.rp.m=t.value;render()}if(t.id==='xps'){ui.rp.s=t.value;render()}if(t.id==='xes'){ui.re.s=t.value;render()}if(t.id==='xmoj'&&/^\d{4}-\d{2}$/.test(t.value)){ui.mon=t.value;render()}});
+/* ===== EXT18: 연간 합계 비용 12분할 + 구글 캘린더 → 수업 일정 연동 ===== */
+/* --- A. 12개월 총합으로 적은 비용(보험·정수기·포스) 12분할 --- */
+const xAnnKw=()=>{const s=(D.cfg.annKw||'보험,정수기,포스').split(',').map(x=>x.trim()).filter(Boolean);return s.length?new RegExp(s.map(x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|'),'i'):null};
+const xAnnCand=()=>{const r=xAnnKw();return r?D.expenses.filter(e=>!e.annual&&(+e.amount>0)&&r.test((e.desc||'')+' '+(e.cat||''))):[]};
+const xAnnCard=()=>{const L=xAnnCand();if(!L.length)return '';
+  return `<div class="alert" style="margin:0 0 10px"><b>💡 12개월 총합으로 적으신 것 같은 비용 ${L.length}건</b> (${esc((D.cfg.annKw||'보험,정수기,포스').replace(/,/g,' · '))})<br><span style="font-size:13px">지금은 적은 달에 한꺼번에 반영돼서 그 달 순이익이 낮게 보여요. “연간”으로 바꾸면 날짜의 달부터 12개월에 나눠 반영해요.</span>
+  ${L.slice(0,6).map(e=>`<div class="it" style="margin-top:6px"><div class="b"><b>${esc(e.desc||e.cat)}</b><small>${e.date} · ${won(e.amount)} → 월 ${won(Math.round(e.amount/12))} × 12개월 (${e.date.slice(0,7)} ~ ${monShift(e.date.slice(0,7),11)})</small></div><div class="acts2"><button class="btn sm pri" data-act="xanno" data-id="${e.id}" type="button">연간으로</button></div></div>`).join('')}
+  <div class="acts" style="margin-top:8px"><button class="btn sm pri" data-act="xannall" type="button" style="margin-left:0">전부 연간(÷12)으로 바꾸기</button><button class="btn sm" data-act="xannkw" type="button">대상 단어 바꾸기</button></div>
+  <span class="mute" style="font-size:12px">월이 아니라 “한 달 요금”을 적으신 항목이면 바꾸지 마세요. 바꾼 뒤에도 비용 수정 창에서 “연간”을 풀 수 있어요.</span></div>`};
+const _xe18=xrvExp;xrvExp=function(){return xAnnCard()+_xe18.apply(this,arguments)};
+const _ed18=expDlg;expDlg=function(id){_ed18.apply(this,arguments);try{const f=$('#f');if(!f||id||!f.elements.desc||!f.elements.annual)return;
+  f.elements.desc.addEventListener('input',()=>{const r=xAnnKw();if(r&&r.test(f.elements.desc.value)&&!f.elements.annual.checked&&!f.dataset.annAsked){f.dataset.annAsked=1;f.elements.annual.checked=true;const h=f.querySelector('p.hint');if(h)h.insertAdjacentHTML('beforebegin','<p class="hint" style="color:#b9770e">“'+esc(f.elements.desc.value)+'”은 연간 비용으로 자주 쓰여서 “연간 금액”을 미리 체크했어요. 한 달 요금이면 체크를 풀어 주세요.</p>')}})}catch(e){}};
+Object.assign(ACT,{
+ xanno:b=>{const e=find(D.expenses,b.dataset.id);if(!e)return;e.annual=true;save();render();toast(esc(e.desc||e.cat)+' → 12개월 분할(월 '+won(Math.round(e.amount/12))+')')},
+ xannall:()=>{const L=xAnnCand();if(!L.length)return;if(!confirm(`${L.length}건을 연간(÷12)으로 바꿀까요?\n`+L.slice(0,8).map(e=>`· ${e.desc||e.cat} ${won(e.amount)} → 월 ${won(Math.round(e.amount/12))}`).join('\n')+'\n(바로 전 상태로 되돌리기 가능)'))return;
+   try{localStorage.setItem('nbf_snap_~clean',JSON.stringify(D))}catch(x){}L.forEach(e=>{e.annual=true});save();render();toast(L.length+'건을 12개월로 나눠 반영해요.')},
+ xannkw:()=>{const v=prompt('연간(12개월 총합)으로 적는 비용의 단어를 쉼표로 구분해 적어 주세요.',D.cfg.annKw||'보험,정수기,포스');if(v==null)return;D.cfg.annKw=v.trim();save();render()}
+});
+
+/* --- B. 구글 캘린더 → 수업 일정 (읽기 전용) --- */
+const XG={tok:'',exp:0,busy:false,evs:[]};
+const xgSkip=/상담|체험|휴무|휴일|점심|식사|회의|미팅|개인|병원|청소|세미나|연차|휴가|쉼|OFF/i;
+const xgP2=n=>String(n).padStart(2,'0');
+function xgLoadGis(){return new Promise((res,rej)=>{if(window.google&&google.accounts&&google.accounts.oauth2)return res();const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.onload=()=>res();s.onerror=()=>rej(new Error('구글 로그인 스크립트를 불러오지 못했어요. 인터넷 연결을 확인해 주세요.'));document.head.appendChild(s)})}
+function xgToken(){if(XG.tok&&Date.now()<XG.exp-60000)return Promise.resolve(XG.tok);
+  return xgLoadGis().then(()=>new Promise((res,rej)=>{const c=google.accounts.oauth2.initTokenClient({client_id:D.cfg.gcalId,scope:'https://www.googleapis.com/auth/calendar.readonly',callback:r=>{if(r.error)return rej(new Error(r.error==='access_denied'?'권한을 허용하지 않으셨어요.':(r.error_description||r.error)));XG.tok=r.access_token;XG.exp=Date.now()+(+r.expires_in||3600)*1000;res(XG.tok)},error_callback:e=>rej(new Error(e&&e.type==='popup_closed'?'로그인 창이 닫혔어요.':e&&e.type==='popup_failed_to_open'?'로그인 창이 막혔어요. 버튼을 직접 눌러 주세요.':'로그인에 실패했어요.'))});c.requestAccessToken()}))}
+async function xgEvents(tok){const cal=encodeURIComponent(D.cfg.gcalCal||'primary'),t0=new Date();t0.setHours(0,0,0,0);const t1=new Date(t0.getTime()+61*864e5);let out=[],pt='';
+  for(let i=0;i<10;i++){const u=`https://www.googleapis.com/calendar/v3/calendars/${cal}/events?singleEvents=true&orderBy=startTime&maxResults=250&timeMin=${encodeURIComponent(t0.toISOString())}&timeMax=${encodeURIComponent(t1.toISOString())}&fields=${encodeURIComponent('nextPageToken,items(id,status,summary,start,end,updated)')}${pt?'&pageToken='+encodeURIComponent(pt):''}`;
+    const r=await fetch(u,{headers:{Authorization:'Bearer '+tok}});if(r.status===401){XG.tok='';throw new Error('로그인이 만료됐어요. 다시 눌러 주세요.')}if(r.status===404)throw new Error('캘린더를 찾지 못했어요. 캘린더 ID를 확인해 주세요.');if(!r.ok)throw new Error('캘린더를 읽지 못했어요 ('+r.status+')');
+    const j=await r.json();out=out.concat(j.items||[]);if(!j.nextPageToken)return out;pt=j.nextPageToken}
+  throw new Error('일정이 너무 많아요.')}
+function xgTime(ev){if(!ev.start||!ev.start.dateTime||!ev.end||!ev.end.dateTime)return null;const a=new Date(ev.start.dateTime),b=new Date(ev.end.dateTime);if(isNaN(a)||isNaN(b))return null;return {date:a.getFullYear()+'-'+xgP2(a.getMonth()+1)+'-'+xgP2(a.getDate()),start:xgP2(a.getHours())+':'+xgP2(a.getMinutes()),len:Math.max(10,Math.round((b-a)/60000))}}
+function xgWho(title){const map=D.cfg.gcalMap||{},key=title.trim();if(map[key]==='skip')return {skip:true};if(map[key])return {ids:map[key].split(',').filter(id=>memById(id))};
+  if(xgSkip.test(title))return {skip:true};
+  const toks=title.replace(/\([^)]*\)|\[[^\]]*\]/g,' ').split(/[,\/·+&、，\s]+/).map(s=>s.trim()).filter(s=>s.length>=2&&!/^(고정|PT|수업|보강|변경|예약)$/i.test(s)),act=D.members.filter(isActive),ids=[];let amb=false;
+  for(const tk of toks){let c=act.filter(m=>m.name===tk);if(!c.length)c=D.members.filter(m=>m.name===tk);if(!c.length)c=act.filter(m=>m.name.length>2&&m.name.slice(1)===tk);if(!c.length&&tk.length>=2)c=act.filter(m=>m.name.includes(tk)&&tk.length>=2);
+    if(c.length>1){amb=true;continue}if(c.length===1&&!ids.includes(c[0].id))ids.push(c[0].id)}
+  if(amb&&!ids.length)return {ids:[],amb:true};return {ids}}
+function xgApply(evs){const r={add:0,upd:0,cancel:0,adopt:0,skip:0,same:0,zero:[],unm:[]},seen=new Set(),t=today(),cut=addD(t,60),un={};
+  evs.forEach(ev=>{if(ev.status==='cancelled')return;const tm=xgTime(ev);if(!tm)return;const title=(ev.summary||'').trim();if(!title)return;
+    const w=xgWho(title);if(w.skip){r.skip++;return}
+    if(!w.ids||!w.ids.length){if(!un[title])un[title]={title,n:0,first:tm.date+' '+tm.start};un[title].n++;return}
+    const mids=w.ids.slice(0,2),kind=mids.length>1?'2:1':'1:1';seen.add(ev.id);
+    let l=D.lessons.find(x=>x.gid===ev.id);
+    if(!l){const a=D.lessons.find(x=>!x.gid&&x.state!=='cancel'&&x.date===tm.date&&x.start===tm.start&&x.mids.length===mids.length&&mids.every(m=>x.mids.includes(m)));if(a){a.gid=ev.id;a.gsrc='gcal';r.adopt++;return}}
+    if(l){if(l.state==='booked'&&(l.date!==tm.date||l.start!==tm.start||l.len!==tm.len||l.mids.join()!==mids.join())){Object.assign(l,{date:tm.date,start:tm.start,len:tm.len,mids,kind});r.upd++}else r.same++;return}
+    D.lessons.push({id:uid(),date:tm.date,start:tm.start,len:tm.len,kind,mids,state:'booked',note:'',gid:ev.id,gsrc:'gcal'});r.add++;
+    mids.forEach(id=>{const m=memById(id);if(m&&remain(m)<=0&&!r.zero.includes(m.name))r.zero.push(m.name)})});
+  D.lessons.forEach(l=>{if(l.gsrc==='gcal'&&l.gid&&!seen.has(l.gid)&&l.state==='booked'&&l.date>=t&&l.date<=cut){l.state='cancel';r.cancel++}});
+  r.unm=Object.values(un);save();return r}
+async function xgSync(inter){if(XG.busy)return;if(!D.cfg.gcalId){if(inter)toast('설정에서 구글 캘린더를 먼저 연결해 주세요.');return}XG.busy=true;if(inter)toast('캘린더 확인 중…');
+  try{const tok=await xgToken(),evs=await xgEvents(tok);XG.evs=evs;const r=xgApply(evs);D.cfg.gcalLast=new Date().toISOString();save();render();
+    if(inter||r.add||r.upd||r.cancel||r.unm.length)xgShow(r);}catch(e){if(inter)toast(e.message||'동기화에 실패했어요.')}finally{XG.busy=false}}
+function xgShow(r){const act=D.members.filter(isActive).sort((a,b)=>a.name.localeCompare(b.name,'ko')),op=(sel)=>`<option value="">회원 선택</option>${act.map(m=>`<option value="${m.id}">${esc(m.name)}</option>`).join('')}`;
+  openDlg(`<h2>📅 캘린더 동기화 결과</h2><div style="font-size:15px;line-height:1.8">새로 가져온 수업 <b>${r.add}</b>건 · 시간·회원이 바뀐 수업 <b>${r.upd}</b>건 · 캘린더에서 사라져 취소한 수업 <b>${r.cancel}</b>건<br><span class="mute" style="font-size:13px">이미 앱에 있던 수업과 연결 ${r.adopt}건 · 변화 없음 ${r.same}건 · 수업이 아닌 일정(상담·휴무 등) 건너뜀 ${r.skip}건</span></div>
+  ${r.zero.length?`<div class="alert" style="margin-top:8px">잔여 횟수가 없는 회원의 수업이 들어왔어요: ${r.zero.map(esc).join(', ')}</div>`:''}
+  ${r.unm.length?`<h3>회원을 못 찾은 일정 ${r.unm.length}종</h3><p class="hint" style="margin-top:0">제목에 회원 이름(성+이름 또는 이름만)이 있으면 자동으로 찾아요. 아래에서 한 번 연결하면 다음부터 자동이에요. 수업이 아니면 “건너뛰기”.</p>${r.unm.map((u,i)=>`<div class="tg xpad" style="margin:0 0 8px"><b>${esc(u.title)}</b> <span class="mute" style="font-size:12px">${u.n}건 · 첫 일정 ${u.first}</span><div class="two" style="margin:6px 0 0"><select class="f" data-xgt="${i}" data-s="1">${op()}<option value="skip">건너뛰기(수업 아님)</option></select><select class="f" data-xgt="${i}" data-s="2">${op()}</select></div></div>`).join('')}<div class="acts"><button class="btn pri" data-act="xgmap" type="button">연결 저장하고 다시 반영</button></div>`:''}
+  <div class="acts"><button class="btn" data-act="close" type="button">닫기</button></div>`);XG.un=r.unm}
+const xgSetHtml=()=>{const c=D.cfg,lastT=c.gcalLast?new Date(c.gcalLast):null,mp=Object.keys(c.gcalMap||{}).length;
+  return `<h2 style="margin-top:22px">📅 구글 캘린더 연동</h2><p class="sub">캘린더에 잡은 수업을 앱 일정으로 가져와요. <b>읽기만</b> 해서 캘린더는 바뀌지 않아요. 앱에서 따로 예약하지 않아도 돼요.</p>
+  <div class="box"><label>OAuth 클라이언트 ID (아래 “처음 설정”에서 만들어요)</label><input class="f" id="xgid" value="${esc(c.gcalId||'')}" placeholder="123456-abc.apps.googleusercontent.com" autocomplete="off"><label>캘린더 (비우면 내 기본 캘린더)</label><input class="f" id="xgcal" value="${esc(c.gcalCal||'')}" placeholder="primary">
+  <label style="display:flex;gap:10px;align-items:center;color:var(--ink);font-size:15px;margin-top:10px"><input type="checkbox" id="xgauto" style="width:22px;height:22px"${c.gcalAuto?' checked':''}>앱을 열 때 자동으로 가져오기 시도</label>
+  <div class="acts"><button class="btn" data-act="xgsave" type="button" style="margin-left:0">저장</button><button class="btn pri" data-act="xgsync" type="button">📅 지금 동기화</button>${mp?`<button class="btn sm" data-act="xgclear" type="button">이름 연결 ${mp}개 초기화</button>`:''}</div>
+  <p class="hint">${lastT?'마지막 동기화 '+(lastT.getMonth()+1)+'월 '+lastT.getDate()+'일 '+xgP2(lastT.getHours())+':'+xgP2(lastT.getMinutes()):'아직 동기화한 적이 없어요.'} · 오늘부터 60일 뒤까지의 일정을 봐요. 캘린더에서 옮기거나 지운 수업은 앱에도 반영돼요(완료·노쇼 처리한 수업은 그대로 둬요).</p>
+  <details style="margin-top:6px"><summary style="font-weight:700;cursor:pointer">처음 설정 방법 (PC에서 10분, 한 번만)</summary><ol style="font-size:14px;line-height:1.8;padding-left:20px;margin:8px 0">
+  <li>PC 크롬에서 <b>console.cloud.google.com</b> 접속 → 위쪽 프로젝트 선택 → <b>새 프로젝트</b>(이름 아무거나).</li>
+  <li>왼쪽 메뉴 <b>API 및 서비스 → 라이브러리</b> → “Google Calendar API” 검색 → <b>사용</b>.</li>
+  <li><b>OAuth 동의 화면</b> → 사용자 유형 <b>외부</b> → 앱 이름·내 이메일 입력 후 저장 → <b>테스트 사용자</b>에 내 구글 계정 추가.</li>
+  <li><b>사용자 인증 정보 → 사용자 인증 정보 만들기 → OAuth 클라이언트 ID</b> → 유형 <b>웹 애플리케이션</b> → <b>승인된 JavaScript 원본</b>에 <code>https://jayem1990-ui.github.io</code> 추가 → 만들기.</li>
+  <li>나온 <b>클라이언트 ID</b>를 위 칸에 붙여넣고 저장 → <b>지금 동기화</b> → 구글 로그인 창에서 “고급 → 이동”을 눌러 <b>캘린더 보기 권한</b>을 허용.</li></ol>
+  <p class="hint">“테스트” 상태라 일주일에 한 번쯤 허용 창이 다시 뜰 수 있어요. 캘린더 일정 제목에는 회원 이름을 적어 주세요(예: “김하나”, “하나”, “수민,민지”=2:1). 상담·휴무·점심 같은 단어가 들어간 일정은 수업에서 빼요.</p></details></div>`};
+const _vs18=vSet;vSet=function(){const h=_vs18.apply(this,arguments),m='<h2 style="margin-top:22px">백업·복원</h2>';return h.includes(m)?h.replace(m,xgSetHtml()+m):h+xgSetHtml()};
+const _vsc18=vSched;vSched=function(){const h=_vsc18.apply(this,arguments);if(!D.cfg.gcalId)return h;const l=D.cfg.gcalLast?new Date(D.cfg.gcalLast):null;
+  return h.replace('<div class="scroll"><div class="cal">',`<div class="chips" style="margin:6px 0"><button class="btn sm pri" data-act="xgsync" type="button">📅 캘린더 동기화</button><span class="mute" style="font-size:12px;align-self:center">${l?'마지막 '+(l.getMonth()+1)+'/'+l.getDate()+' '+xgP2(l.getHours())+':'+xgP2(l.getMinutes()):'아직 안 함'}</span></div><div class="scroll"><div class="cal">`)};
+Object.assign(ACT,{
+ xgsave:()=>{const id=($('#xgid')||{}).value||'';D.cfg.gcalId=id.trim();D.cfg.gcalCal=(($('#xgcal')||{}).value||'').trim();D.cfg.gcalAuto=!!($('#xgauto')||{}).checked;XG.tok='';save();render();toast('저장했어요.')},
+ xgsync:()=>{const a=$('#xgid');if(a&&a.value.trim()&&a.value.trim()!==D.cfg.gcalId)ACT.xgsave();xgSync(true)},
+ xgclear:()=>{if(!confirm('회원 이름 연결(제목→회원)을 모두 지울까요? 다음 동기화 때 다시 물어봐요.'))return;D.cfg.gcalMap={};save();render()},
+ xgmap:()=>{const m=D.cfg.gcalMap=D.cfg.gcalMap||{},un=XG.un||[];un.forEach((u,i)=>{const a=($(`select[data-xgt="${i}"][data-s="1"]`)||{}).value,b=($(`select[data-xgt="${i}"][data-s="2"]`)||{}).value;if(a==='skip')m[u.title]='skip';else if(a){m[u.title]=b&&b!==a?a+','+b:a}});
+   const r=xgApply(XG.evs||[]);save();render();xgShow(r)}
+});
+if(D.cfg.gcalId&&D.cfg.gcalAuto)setTimeout(()=>xgSync(false),1500);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&D.cfg.gcalId&&D.cfg.gcalAuto){const l=D.cfg.gcalLast?Date.parse(D.cfg.gcalLast):0;if(Date.now()-l>20*60000)xgSync(false)}});
 /* ===== EXT5: 홈 카드 보이기/숨기기 ===== */
 const HC=[['🧭','이번 주 챙길 회원'],['🎉','횟수 달성 축하'],['💤','복귀 대상'],['🧹','데이터 점검'],['📆','예약 없는 회원'],['⏳','멈춰 있는 상담'],['🗓','이번 주 요일별 수업'],['👥','회원 구성·만기 캘린더'],['🔥','연락 우선순위']];
 function xHideApply(){if(ui.tab!=='home')return;const h=(D.cfg&&D.cfg.hide)||{};$$('#view .tg').forEach(el=>{const t=(el.querySelector('h3,summary')||{}).textContent||'';const k=HC.find(x=>t.trim().startsWith(x[0]));el.style.display=k&&h[k[0]]?'none':''})}
