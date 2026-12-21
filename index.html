@@ -1850,11 +1850,33 @@ const _r=render;render=function(){_r.apply(this,arguments);try{if(ui.tab!=='home
  if(!tm)return;
  const L=D.leads.filter(l=>l.when===t&&!['등록 완료','거절','보류'].includes(l.status)).sort((a,b)=>(a.wt||'').localeCompare(b.wt||''));
  [...v.children].forEach(c=>{const tx=c.textContent;
-  const keep=c.classList.contains('banner')||c.classList.contains('hello')||c.id==='xtmb'||c.classList.contains('grid2')||/오늘 먼저 할 일/.test(tx.slice(0,20));
+  const keep=c.classList.contains('banner')||c.classList.contains('hello')||c.id==='xtmb'||c.classList.contains('grid2')||/오늘 먼저 할 일|^📒/.test(tx.slice(0,20));
   if(!keep)c.style.display='none'});
  if(L.length)$('#xtmb').insertAdjacentHTML('afterend',`<div class="tg" style="padding:10px 14px;margin:0 0 10px"><b>🆕 오늘 체험·상담 ${L.length}건</b><div class="chips" style="margin:6px 0 0">${L.map(l=>`<button type="button" class="pill" style="border:0;cursor:pointer" data-act="lead" data-id="${l.id}">${l.wt||'시간 미정'} ${esc(l.name)}</button>`).join('')}</div></div>`)
 }catch(e){console.error(e)}};
 Object.assign(ACT,{xtm:()=>{D.cfg.todayMode=!D.cfg.todayMode;save();render();window.scrollTo(0,0)}});
+})();
+/* ===== EXT25: 월말 마감 흐름 ===== */
+(function(){
+const hasData=mo=>D.passes.some(p=>p.date.slice(0,7)===mo)||D.expenses.some(e=>e.date.slice(0,7)===mo);
+const due=()=>{const t=today(),mo=t.slice(0,7),pm=monShift(mo,-1),dim=+monEnd(mo).slice(8),d=+t.slice(8),cl=D.cfg.closed||{},sz=D.cfg.stlSnz||{};
+ const c=[];if(d<=7&&hasData(pm)&&!cl[pm])c.push(pm);if(d>=dim-2&&hasData(mo)&&!cl[mo])c.push(mo);return c.filter(m=>!(sz[m]&&sz[m]>t))};
+const _x=xSettle;xSettle=function(){_x.apply(this,arguments);try{const dl=$('#dlg .dl');if(!dl)return;const hs=[...dl.querySelectorAll('h3')],h=hs.find(x=>x.textContent.includes('월말 마감 체크'));if(!h)return;const box=h.nextElementSibling;if(!box||box.querySelector('.xsfx'))return;
+ const rows=[...box.children];let ok=0;
+ const find3=t=>hs.find(x=>x.textContent.includes(t));
+ const fx=(r,k,label)=>r.insertAdjacentHTML('beforeend',` <button type="button" class="btn sm xsfx" data-act="xsfix" data-k="${k}">${label}</button>`);
+ rows.forEach(r=>{const tx=r.textContent;if(tx.includes('✅')){ok++;return}
+  if(tx.includes('지난 수업'))fx(r,'les','정리하러 가기');else if(tx.includes('미수금'))fx(r,'un','목록 보기');else if(tx.includes('영수증'))fx(r,'rc','확인하기');else if(tx.includes('증빙'))fx(r,'pf','확인하기');else if(tx.includes('월세'))fx(r,'rent','월세 입력');else if(tx.includes('백업'))fx(r,'bk','지금 백업')});
+ h.insertAdjacentHTML('beforeend',` <span class="pill ${ok===rows.length?'g':''}" style="font-size:12px">${ok}/${rows.length} 확인</span>`)}catch(e){console.error(e)}};
+Object.assign(ACT,{
+ xsfix:b=>{const k=b.dataset.k,dl=$('#dlg .dl'),hs=[...dl.querySelectorAll('h3')];
+  const go=t=>{const h=hs.find(x=>x.textContent.includes(t));if(h)h.scrollIntoView({behavior:'smooth',block:'start'})};
+  if(k==='les'){closeDlg();ui.tab='sched';ui.week=monday(today());render();toast('일정 탭의 「끝난 수업 완료 처리」로 정리하세요.')}
+  else if(k==='un')go('미수금 장부');else if(k==='rc')go('영수증 발행');else if(k==='pf')go('비용 증빙');
+  else if(k==='rent'){closeDlg();expDlg()}else if(k==='bk')ACT.shareBackup(b)},
+ xstlgo:b=>{ui.mon=b.dataset.mo;xSettle()},
+ xstlsnz:b=>{D.cfg.stlSnz=D.cfg.stlSnz||{};D.cfg.stlSnz[b.dataset.mo]=addD(today(),3);save();render()}});
+const _h=xHomeTop;xHomeTop=function(){let r=_h.apply(this,arguments);try{const m=due();if(m.length)r+=m.map(mo=>`<div class="banner" style="display:block;margin:8px 0 0"><b>📒 ${+mo.slice(5)}월 정산이 아직 마감 전이에요.</b><div class="acts" style="justify-content:flex-start;margin-top:6px"><button type="button" class="btn pri sm" data-act="xstlgo" data-mo="${mo}">정산 열기</button><button type="button" class="btn sm" data-act="xstlsnz" data-mo="${mo}">3일 뒤에 알림</button></div></div>`).join('')}catch(e){}return r};
 })();
 /* ===== EXT5: 홈 카드 보이기/숨기기 ===== */
 const HC=[['🧭','이번 주 챙길 회원'],['🎉','횟수 달성 축하'],['💤','복귀 대상'],['🧹','데이터 점검'],['📆','예약 없는 회원'],['⏳','멈춰 있는 상담'],['🗓','이번 주 요일별 수업'],['👥','회원 구성·만기 캘린더'],['🔥','연락 우선순위']];
