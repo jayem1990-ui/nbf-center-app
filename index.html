@@ -1783,6 +1783,28 @@ vMem=function(){let h=_v();
  return h.replace('<div class="cards" id="cards">',row+'<div class="cards" id="cards">')};
 Object.assign(ACT,{xmf:b=>{ui.memF=ui.memF===b.dataset.f?'active':b.dataset.f;render()},xmview:()=>{D.cfg.memList=!D.cfg.memList;save();render()}});
 })();
+/* ===== EXT21: 체험·상담 일정 연결 ===== */
+(function(){
+const trOpen=l=>l.when&&!['등록 완료','거절','보류'].includes(l.status);
+const _ld=leadDlg;leadDlg=function(id){_ld.apply(this,arguments);try{const f=$('#f'),l=id?find(D.leads,id):null;if(!f||f.elements.wt)return;
+ const lb=[...f.querySelectorAll('label')].find(x=>x.textContent.startsWith('거절·보류'));
+ if(lb)lb.insertAdjacentHTML('beforebegin',`<label>체험·상담 시간 (정하면 일정 탭 달력에 점선 칸으로 보여요)</label><input class="f" type="time" name="wt" step="1800" value="${esc(l?.wt||'')}">`)}catch(e){console.error(e)}};
+const _sl=ACT.saveLead;ACT.saveLead=function(){const f=$('#f');if(!f||!f.elements.wt)return _sl.apply(this,arguments);
+ const E=f.elements,id=E.id.value,wt=E.wt.value,wh=E.when.value,n0=D.leads.length;
+ _sl.apply(this,arguments);
+ const l=id?find(D.leads,id):(D.leads.length>n0?D.leads[D.leads.length-1]:null);if(!l)return;
+ l.wt=wh?wt:'';save();
+ if(l.when&&l.wt){const a=toM(l.wt),hit=D.lessons.find(x=>x.date===l.when&&x.state!=='cancel'&&toM(x.start)<a+50&&a<toM(x.start)+(x.len||50));
+  if(hit)toast('⚠️ 그 시간에 '+names(hit.mids)+' 수업이 있어요. 일정을 확인하세요.')}};
+const _tt=tplText;tplText=function(k,m){let r=_tt.apply(this,arguments);try{if(k==='trialbk'&&m&&m.wt&&m.when&&r.includes(fmtD(m.when)))r=r.replace(fmtD(m.when),fmtD(m.when)+' '+m.wt)}catch(e){}return r};
+const _r=render;render=function(){_r.apply(this,arguments);try{if(ui.tab!=='sched')return;
+ const days=[...Array(7)].map((_,i)=>addD(ui.week,i)),L=D.leads.filter(l=>trOpen(l)&&days.includes(l.when));
+ L.filter(l=>l.wt).forEach(l=>{const c=$$('.dc').find(x=>x.dataset.date===l.when);if(!c)return;const base=+c.dataset.base,top=(toM(l.wt)-base)*PX;if(top<0)return;
+  c.insertAdjacentHTML('beforeend',`<button type="button" class="lb xtr" style="top:${top}px;height:${50*PX-2}px;background:transparent;border:2px dashed #e0a000;color:var(--ink)" data-act="lead" data-id="${l.id}"><b>🆕${esc(l.name)}</b><i class="ts">${l.wt}</i></button>`)});
+ if(L.length&&!$('#xtrl')){const t=today();L.sort((a,b)=>(a.when+(a.wt||'')).localeCompare(b.when+(b.wt||'')));
+  const h=`<div class="tg" id="xtrl" style="padding:10px 14px;margin:0 0 10px"><b>🆕 이번 주 체험·상담 ${L.length}건</b><div class="chips" style="margin:6px 0 0">${L.map(l=>`<button type="button" class="pill" style="border:0;cursor:pointer" data-act="lead" data-id="${l.id}">${l.when===t?'오늘':fmtD(l.when)} ${l.wt||''} ${esc(l.name)}</button>`).join('')}</div></div>`;
+  const sc=$('.scroll');if(sc)sc.insertAdjacentHTML('beforebegin',h)}}catch(e){console.error(e)}};
+})();
 /* ===== EXT5: 홈 카드 보이기/숨기기 ===== */
 const HC=[['🧭','이번 주 챙길 회원'],['🎉','횟수 달성 축하'],['💤','복귀 대상'],['🧹','데이터 점검'],['📆','예약 없는 회원'],['⏳','멈춰 있는 상담'],['🗓','이번 주 요일별 수업'],['👥','회원 구성·만기 캘린더'],['🔥','연락 우선순위']];
 function xHideApply(){if(ui.tab!=='home')return;const h=(D.cfg&&D.cfg.hide)||{};$$('#view .tg').forEach(el=>{const t=(el.querySelector('h3,summary')||{}).textContent||'';const k=HC.find(x=>t.trim().startsWith(x[0]));el.style.display=k&&h[k[0]]?'none':''})}
