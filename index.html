@@ -335,7 +335,7 @@ function vHome(){
   const tl=D.lessons.filter(l=>l.date===t&&l.state!=='cancel').sort((a,b)=>a.start.localeCompare(b.start));
   const dn=tl.filter(l=>l.state==='done').length,ns=tl.filter(l=>l.state==='noshow').length,bk=tl.filter(l=>l.state==='booked').length;
   const todayPay=sum(D.passes.filter(p=>p.date===t)),un=D.passes.reduce((a,p)=>a+(+p.unpaid||0),0);
-  const lb=D.cfg.lastBackup,stale=(D.members.length+D.passes.length>0)&&(!lb||diff(lb,t)>=7);
+  const lb=D.cfg.lastBackup,stale=(D.members.length+D.passes.length>0)&&(!lb||diff(lb,t)>=(+D.cfg.backupDays||7));
   const pct=(a,b)=>b?Math.min(100,Math.round(a/b*100)):0;
   const kpi=(cls,tt,v,sub,bar)=>`<div class="kpi ${cls}"><div class="t">${tt}</div><div class="v">${v}</div>${bar==null?'':`<div class="pbar"><i style="width:${bar}%"></i></div>`}<div class="s">${sub}</div></div>`;
   const lrow=l=>`<div class="it"><div class="b"><b>${l.start} · ${esc(names(l.mids))}</b><small>${l.kind==='2:1'?'2:1 · ':''}${l.state==='done'?'✔ 완료':l.state==='noshow'?'노쇼':'예정'} · 잔여 ${l.mids.map(id=>memById(id)?remain(memById(id))+'회':'-').join('/')}</small></div><div class="acts2">${l.state==='done'?`<button class="btn sm" data-act="lq" data-id="${l.id}" data-s="booked" type="button">↩ 취소</button>`:`<button class="btn sm pri" data-act="lq" data-id="${l.id}" data-s="done" type="button">✔ 완료</button>${l.state==='noshow'?'':`<button class="btn sm" data-act="lq" data-id="${l.id}" data-s="noshow" type="button">노쇼</button>`}`}<button class="btn sm" data-act="lesson" data-id="${l.id}" type="button">상세</button></div></div>`;
@@ -1414,6 +1414,82 @@ xHcDlg=function(){const h=(D.cfg&&D.cfg.hide)||{},u=(D.cfg&&D.cfg.hideUntil)||{}
 Object.assign(ACT,{xhcdlg:xHcDlg,
  xhcp:b=>{D.cfg.hide={};D.cfg.hideUntil={};const p=b.dataset.p;if(p==='simple')HC_PRESET.simple.forEach(k=>D.cfg.hide[k]=true);if(p==='none')HC.forEach(([k])=>D.cfg.hide[k]=true);save();xHideApply();xHcDlg()},
  xhcrest:b=>{D.cfg.hideUntil=D.cfg.hideUntil||{};D.cfg.hideUntil[b.dataset.k]=addD(today(),7);save();xHideApply();xHcDlg()}});
+/* ===== EXT15: 회원 상세 + 설정·백업 ===== */
+const xNote=s=>(s||'').trim();
+const _md15=memberDlg;memberDlg=function(id){_md15.apply(this,arguments);try{
+  const m=id?memById(id):null,d=$('#dlg');if(!m||!d)return;const sub=d.querySelector('.sub');if(!sub)return;
+  const t=today(),r=remain(m),e=expiry(m),lv=lastVisit(m),sg=[];
+  if(r<=0)sg.push(['r','잔여 없음']);else if(r<=3)sg.push(['r','잔여 '+r+'회']);else if(r<=5)sg.push(['','잔여 '+r+'회']);
+  if(e){const dd=diff(t,e);if(dd<0)sg.push(['r','만기 지남']);else if(dd<=14)sg.push(['r','만기 D-'+dd])}
+  if(unpaid(m)>0)sg.push(['r','미수']);
+  if(lv&&diff(lv,t)>=14&&m.status==='진행중')sg.push(['',diff(lv,t)+'일째 미방문']);
+  if(!ph(m))sg.push(['','연락처 없음']);
+  if(m.status!=='진행중')sg.push(['',m.status]);
+  const L=D.lessons.filter(l=>l.mids.includes(m.id)&&l.state!=='cancel'),past=L.filter(l=>l.date<=t&&l.state!=='booked').sort((a,b)=>(b.date+b.start).localeCompare(a.date+a.start)).slice(0,5),
+    nx=L.filter(l=>l.state==='booked'&&l.date>=t).sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start))[0];
+  const tl=past.map(l=>`${l.date.slice(5).replace('-','/')} ${l.state==='done'?'✔':'노쇼'}`).join(' · ');
+  const refd=D.members.filter(x=>x.id!==m.id&&x.referrer&&x.referrer.trim()===m.name);
+  const act=D.members.filter(isActive).sort((a,b)=>a.name.localeCompare(b.name,'ko')),ix=act.findIndex(x=>x.id===m.id);
+  const nav=act.length>1&&ix>=0?`<div class="acts2" style="display:flex;gap:6px;margin:0 0 6px"><button class="btn sm" data-act="xmnav" data-id="${act[(ix+act.length-1)%act.length].id}" type="button">◀ ${esc(act[(ix+act.length-1)%act.length].name)}</button><span class="mute" style="font-size:12px;align-self:center">${ix+1}/${act.length}</span><button class="btn sm" data-act="xmnav" data-id="${act[(ix+1)%act.length].id}" type="button">${esc(act[(ix+1)%act.length].name)} ▶</button></div>`:'';
+  const html=`${nav}${sg.length?`<div class="chips">${sg.map(([c,x])=>`<span class="pill ${c}">${x}</span>`).join('')}</div>`:''}
+  <div style="font-size:13px;line-height:1.7;margin:2px 0 8px">${tl?'최근 수업 '+tl:'<span class="mute">수업 이력이 아직 없어요.</span>'}${nx?'<br>다음 예약 <b>'+fmtD(nx.date)+' '+nx.start+'</b>':m.status==='진행중'&&r>0?'<br><span class="warn">잡힌 다음 예약이 없어요.</span>':''}${refd.length?'<br>소개해 준 분 '+refd.map(x=>esc(x.name)).join(', ')+' ('+refd.length+'명)':''}</div>
+  <div class="chips"><button class="btn sm pri" data-act="xmbook" data-id="${m.id}" type="button">+ 수업 예약</button>${m.phone?`<button class="btn sm" data-act="xmcopy" data-id="${m.id}" type="button">📋 번호 복사</button>`:''}<button class="btn sm" data-act="xmadj" data-id="${m.id}" data-v="1" type="button">+1회 서비스</button><button class="btn sm" data-act="xmadj" data-id="${m.id}" data-v="-1" type="button">−1회 보정</button>${['진행중','휴면','종료'].filter(s=>s!==m.status).map(s=>`<button class="btn sm" data-act="xmst" data-id="${m.id}" data-s="${s}" type="button">${s}으로</button>`).join('')}</div>
+  <div style="display:flex;gap:6px;margin:4px 0 10px"><input class="f" id="qnote" placeholder="메모 한 줄 (예: 허리 불편 호소)" style="flex:1;margin:0"><button class="btn sm pri" data-act="xmnote" data-id="${m.id}" type="button">추가</button></div>`;
+  sub.insertAdjacentHTML('afterend',html);try{document.activeElement&&document.activeElement.blur()}catch(x){}
+ }catch(x){}};
+const xReopen=id=>{render();memberDlg(id)};
+Object.assign(ACT,{
+ xmnav:b=>{closeDlg();memberDlg(b.dataset.id)},
+ xmbook:b=>{closeDlg();bookDlg();const s=$('select[name=m1]');if(s)s.value=b.dataset.id},
+ xmcopy:b=>{const m=memById(b.dataset.id);if(!m)return;const v=m.phone;(navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(v):Promise.reject()).then(()=>toast('번호를 복사했어요.'),()=>toast(v))},
+ xmadj:b=>{const m=memById(b.dataset.id),v=+b.dataset.v;if(!m)return;if(!confirm(`${m.name}님 잔여를 ${v>0?'+':''}${v}회 보정할까요? 메모에도 기록돼요.`))return;
+   m.adj=(+m.adj||0)+v;m.memo=((today().slice(5)+' 잔여 '+(v>0?'+':'')+v+'회 보정'+(m.memo?'\n'+m.memo:''))).trim();save();xReopen(m.id);toast('잔여 '+remain(m)+'회')},
+ xmst:b=>{const m=memById(b.dataset.id),s=b.dataset.s;if(!m)return;if(!confirm(`${m.name}님 상태를 “${s}”로 바꿀까요?`))return;m.status=s;m.memo=((today().slice(5)+' 상태 → '+s+(m.memo?'\n'+m.memo:''))).trim();save();xReopen(m.id)},
+ xmnote:b=>{const m=memById(b.dataset.id),i=$('#qnote'),v=i?xNote(i.value):'';if(!m||!v)return toast('메모를 한 줄 적어 주세요.');m.memo=today().slice(5)+' '+v+(m.memo?'\n'+m.memo:'');save();xReopen(m.id);toast('메모를 추가했어요.')}
+});
+/* 저장 안 한 내용 닫기 경고 */
+const xDirty=new WeakSet();
+document.addEventListener('input',e=>{const f=e.target&&e.target.closest&&e.target.closest('#dlg form');if(f&&!/^(qnote|msearch)$/.test(e.target.id||''))xDirty.add(f)},true);
+const _cl15=ACT.close;ACT.close=function(){const f=$('#dlg #f');if(f&&xDirty.has(f)&&!confirm('저장하지 않은 내용이 있어요. 그래도 닫을까요?'))return;return _cl15.apply(this,arguments)};
+
+/* ---- 설정·백업 ---- */
+const xKB=()=>{let n=0;for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith('nbf_'))n+=(k.length+(localStorage.getItem(k)||'').length)*2}return Math.round(n/1024)};
+function xBkCard(){const t=today(),lb=D.cfg.lastBackup,d=lb?diff(lb,t):null,lim=+D.cfg.backupDays||7,has=D.members.length+D.passes.length>0,bad=has&&(d==null||d>=lim);
+  return `<div class="${bad?'alert':'banner'}" style="display:block;margin:0 0 6px"><b>${!has?'아직 백업할 데이터가 없어요.':d==null?'💾 아직 백업을 받은 적이 없어요.':d===0?'💾 오늘 백업했어요 ✔':bad?`💾 마지막 백업이 ${d}일 전이에요.`:`💾 마지막 백업 ${d}일 전 ✔`}</b>${has?`<div style="margin-top:8px"><button class="btn pri sm" data-act="shareBackup" type="button">지금 백업·공유</button> <span class="mute" style="font-size:12px">${lim}일마다 알려드려요 (아래 운영 설정에서 변경)</span></div>`:''}</div>`}
+function xSetExtra(){const c=D.cfg,kb=xKB(),pct=Math.round(kb/5000*100),snaps=Object.keys(localStorage).filter(k=>k.startsWith('nbf_snap_')),cl=Object.keys(c.closed||{}).sort().reverse();
+  const cnt=[['회원',D.members.length],['결제',D.passes.length],['수업',D.lessons.length],['상담',D.leads.length],['비용',D.expenses.length]];
+  return `<h2 style="margin-top:22px">데이터 현황</h2><div class="box"><div style="display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px">${cnt.map(([k,v])=>`<span>${k} <b>${v.toLocaleString()}</b></span>`).join('')}</div>
+  <div style="margin-top:8px;font-size:14px">이 기기 저장 사용량 약 <b>${kb.toLocaleString()}KB</b> <span class="mute">(브라우저 한도는 보통 5,000KB 안팎)</span></div><div class="pbar"><i style="width:${Math.min(100,pct)}%"></i></div>
+  ${pct>=70?'<div class="alert" style="margin-top:8px">저장 공간이 많이 찼어요. 백업을 받은 뒤 아래 “자동 보관본 지우기”로 공간을 확보하세요.</div>':''}
+  <div class="acts" style="margin-top:8px"><button class="btn sm" data-act="xsnapclear" type="button" style="margin-left:0">자동 보관본 지우기 (${snaps.length}개)</button><button class="btn sm" data-act="xhcdlg" type="button">⚙ 홈 카드 설정</button><button class="btn sm" data-act="xmap" type="button">📖 기능 지도</button></div></div>
+  ${cl.length?`<h3>마감한 달</h3><div class="chips">${cl.map(m=>`<span class="pill g">${m}</span> <button class="btn sm" data-act="xunclose" data-mo="${m}" type="button">마감 해제</button>`).join(' ')}</div>`:''}
+  <h2 style="margin-top:22px">앱 버전</h2><div class="box"><div id="xver" style="font-size:14px">확인 중…</div><div class="acts" style="margin-top:8px"><button class="btn sm" data-act="xrefresh" type="button" style="margin-left:0">🔄 최신 버전으로 새로고침</button></div><p class="hint">새로고침해도 입력한 데이터는 그대로예요. 업데이트가 안 보일 때 눌러 보세요.</p></div>`}
+const _vs15=vSet;vSet=function(){let h=_vs15.apply(this,arguments);
+  h=h.replace('name="pin" inputmode="numeric"','name="pin" type="password" inputmode="numeric"');
+  h=h.replace('<div class="acts"><button class="btn dng" data-act="reset"',`<div class="three"><div><label>백업 알림 주기</label><select class="f" name="backupDays">${[3,7,14].map(n=>`<option value="${n}"${(+D.cfg.backupDays||7)===n?' selected':''}>${n}일마다</option>`).join('')}</select></div><div><label>자동 잠금(PIN 설정 시)</label><select class="f" name="lockMin">${[5,10,30,60].map(n=>`<option value="${n}"${(+D.cfg.lockMin||10)===n?' selected':''}>${n}분 뒤</option>`).join('')}</select></div><div><label>고정비 채우기</label><button class="btn sm" data-act="xfixavg" type="button" style="margin:0">최근 3개월 평균</button></div></div><div class="acts"><button class="btn dng" data-act="reset"`);
+  return xBkCard()+h+xSetExtra()};
+const _r15=render;render=function(){_r15.apply(this,arguments);try{if(ui.tab==='set'){const el=$('#xver');if(el){const v=n=>(n||'').match(/nbf-v(\d+)/);
+  Promise.all([(location.protocol.startsWith('http')?fetch('sw.js',{cache:'no-store'}):Promise.reject()).then(r=>r.text()).catch(()=>''),(window.caches?caches.keys():Promise.resolve([]))]).then(([tx,ks])=>{const sv=v(tx),lv=ks.map(k=>v(k)).filter(Boolean).map(x=>+x[1]).sort((a,b)=>b-a)[0],e2=$('#xver');if(!e2)return;
+    e2.innerHTML=sv?`서버 최신 <b>v${sv[1]}</b> · 이 기기 <b>${lv?'v'+lv:'확인 불가'}</b> ${lv&&+sv[1]>lv?'<span class="pill r">업데이트 있음</span>':'<span class="pill g">최신</span>'}`:'버전을 확인하지 못했어요(오프라인일 수 있어요).'})}}}catch(e){}};
+const _sc15=ACT.saveCfg;ACT.saveCfg=()=>{const f=F(),er=[];
+  if(f.open&&f.close&&f.open>=f.close)er.push('영업 시작 시간이 종료 시간보다 빨라야 해요.');
+  if(!(+f.daysPer>0&&+f.daysPer<=30))er.push('회당 이용기간은 1~30일로 적어 주세요.');
+  if(+f.goal<0||+f.fixed<0)er.push('목표·고정비는 0 이상으로 적어 주세요.');
+  if(f.feeCard!==''&&!(+f.feeCard>=0&&+f.feeCard<=10))er.push('카드 수수료율은 0~10% 사이로 적어 주세요.');
+  if(f.pin&&!/^\d{4,8}$/.test(f.pin))er.push('PIN은 숫자 4~8자리로 적어 주세요.');
+  if(+f.reGoal>100)er.push('재등록률 목표는 100% 이하로 적어 주세요.');
+  if(er.length)return toast(er[0]);
+  const o={...D.cfg};_sc15();D.cfg.backupDays=+f.backupDays||7;D.cfg.lockMin=+f.lockMin||10;save();
+  const L=[['goal','월 목표'],['fixed','고정비'],['newGoal','신규 목표'],['reGoal','재등록 목표'],['feeCard','수수료율'],['daysPer','회당 기간'],['backupDays','백업 주기'],['lockMin','자동 잠금']],ch=L.filter(([k])=>String(o[k]??'')!==String(D.cfg[k]??'')).map(([k,n])=>`${n} ${o[k]??'-'}→${D.cfg[k]}`);
+  if((o.pin||'')!==(D.cfg.pin||''))ch.push(D.cfg.pin?'PIN 변경':'PIN 해제');
+  toast(ch.length?'저장했어요 · '+ch.join(', '):'저장했어요 (바뀐 항목 없음)');render()};
+Object.assign(ACT,{
+ xfixavg:()=>{const mo=today().slice(0,7),ms=[1,2,3].map(i=>monShift(mo,-i)),v=ms.map(m=>D.expenses.reduce((a,e)=>a+expV(e,m),0)),n=v.filter(x=>x>0).length;if(!n)return toast('최근 3개월에 비용 기록이 없어요.');const avg=Math.round(v.reduce((a,b)=>a+b,0)/n/10000)*10000;
+   if(!confirm(`최근 3개월 비용 기록(${n}개월) 평균은 약 ${won(avg)}이에요. 월 고정비(추정)를 이 값으로 바꿀까요?`))return;D.cfg.fixed=avg;save();render();toast('월 고정비를 '+won(avg)+'으로 바꿨어요.')},
+ xsnapclear:()=>{const k=Object.keys(localStorage).filter(x=>x.startsWith('nbf_snap_'));if(!k.length)return toast('지울 보관본이 없어요.');if(!confirm(`자동 보관본 ${k.length}개를 지울까요? (현재 데이터는 그대로예요. 하루 전 상태로 되돌리는 기능은 새로 쌓일 때까지 쓸 수 없어요)`))return;k.forEach(x=>localStorage.removeItem(x));render();toast('보관본을 지웠어요.')},
+ xunclose:b=>{const mo=b.dataset.mo;if(!confirm(mo+' 마감을 해제할까요? 해제하면 그 달 결제·비용을 다시 고칠 수 있어요.'))return;delete D.cfg.closed[mo];save();render()},
+ xrefresh:async()=>{if(!confirm('최신 버전으로 새로고침할까요? 입력한 데이터는 그대로 남아요.'))return;try{const rs=navigator.serviceWorker?await navigator.serviceWorker.getRegistrations():[];for(const r of rs)await r.unregister();if(window.caches){for(const k of await caches.keys())await caches.delete(k)}}catch(e){}location.reload()}
+});
 /* ===== EXT5: 홈 카드 보이기/숨기기 ===== */
 const HC=[['🧭','이번 주 챙길 회원'],['🎉','횟수 달성 축하'],['💤','복귀 대상'],['🧹','데이터 점검'],['📆','예약 없는 회원'],['⏳','멈춰 있는 상담'],['🗓','이번 주 요일별 수업'],['👥','회원 구성·만기 캘린더'],['🔥','연락 우선순위']];
 function xHideApply(){if(ui.tab!=='home')return;const h=(D.cfg&&D.cfg.hide)||{};$$('#view .tg').forEach(el=>{const t=(el.querySelector('h3,summary')||{}).textContent||'';const k=HC.find(x=>t.trim().startsWith(x[0]));el.style.display=k&&h[k[0]]?'none':''})}
@@ -1432,7 +1508,7 @@ let lastAct=Date.now();
 function bindPin(){$('#pin').oninput=()=>{if($('#pin').value===D.cfg.pin){$('#lock').hidden=true;$('#pin').value='';lastAct=Date.now()}}}
 function showLock(){if(!D.cfg.pin||!$('#lock').hidden)return;$('#lock').hidden=false;$('#pin').value='';bindPin();setTimeout(()=>$('#pin').focus(),50)}
 function lockCheck(){if(!D.cfg.pin)return;lastAct=Date.now();$('#lock').hidden=false;const i=$('#pin');i.value='';bindPin();setTimeout(()=>i.focus(),50)}
-function autoLock(){if(D.cfg.pin&&Date.now()-lastAct>=LOCK_MS)showLock()}
+function autoLock(){if(D.cfg.pin&&Date.now()-lastAct>=(+D.cfg.lockMin||10)*60000)showLock()}
 setInterval(autoLock,30000);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')autoLock()});
 buildNav();applyTheme();render();save();lockCheck();try{navigator.storage?.persist?.()}catch(e){}
