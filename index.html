@@ -1819,6 +1819,27 @@ const _r=render;render=function(){_r.apply(this,arguments);try{if(ui.tab!=='set'
 }catch(e){console.error(e)}};
 Object.assign(ACT,{xsecall:b=>{const o=b.dataset.o==='1';$$('details.xsec').forEach(d=>d.open=o)}});
 })();
+/* ===== EXT23: 매출 탭 접기·월 이동 ===== */
+(function(){
+const st=document.createElement('style');st.textContent='.xcl>:not(h3){display:none!important}.xcl>h3{margin-bottom:0}.xhid{display:none!important}.xcolh{cursor:pointer;user-select:none}.xcolh::after{content:" ▾";color:var(--mute);font-size:13px}.xcl>.xcolh::after,.xcolh.xc2::after{content:" ▸"}';document.head.appendChild(st);
+const key=h=>h.textContent.replace(/[0-9,원건명%]/g,'').trim().slice(0,10);
+const isOpen=(k,i)=>{const o=D.cfg.revCol;return o&&k in o?o[k]:i<2};
+const xApplyCol=(h,open)=>{const par=h.parentElement;if(par.id==='view'){h.classList.toggle('xc2',!open);let n=h.nextElementSibling;while(n&&n.tagName!=='H3'){n.classList.toggle('xhid',!open);n=n.nextElementSibling}}else par.classList.toggle('xcl',!open)};
+const curMon=()=>ui.mon||today().slice(0,7);
+const _r=render;render=function(){_r.apply(this,arguments);try{if(ui.tab!=='rev')return;const v=$('#view');if(!v)return;
+ if(ui.rv==='sum'||ui.rv==='ana'){
+  const hs=[...v.querySelectorAll('h3')].filter(h=>!h.closest('dialog')&&((h.parentElement===v)||(h===h.parentElement.firstElementChild&&h.parentElement!==v&&!h.parentElement.querySelector('.tg'))));
+  const cards=hs;hs.forEach((h,i)=>{const k=key(h);if(!k)return;h.classList.add('xcolh');h.dataset.act='xrcol';h.dataset.k=k;xApplyCol(h,isOpen(k,i))});
+  if(cards.length>2&&!$('#xrcbar'))v.querySelector('.chips').insertAdjacentHTML('afterend','<div id="xrcbar" class="acts" style="margin:0 0 8px"><button type="button" class="btn sm" data-act="xrcall" data-o="1">카드 모두 펼치기</button><button type="button" class="btn sm" data-act="xrcall" data-o="0">카드 모두 접기</button></div>')}
+}catch(e){console.error(e)}};
+Object.assign(ACT,{
+ xrcol:b=>{const o=b.classList.contains('xc2')||(b.parentElement.classList.contains('xcl'));xApplyCol(b,o);D.cfg.revCol=D.cfg.revCol||{};D.cfg.revCol[b.dataset.k]=o;save()},
+ xrcall:b=>{const o=b.dataset.o==='1';D.cfg.revCol=D.cfg.revCol||{};$$('.xcolh').forEach(h=>{xApplyCol(h,o);D.cfg.revCol[h.dataset.k]=o});save()},
+ xmon:b=>{const d=+b.dataset.d;ui.mon=d?monShift(curMon(),d):today().slice(0,7);render();window.scrollTo(0,0)}});
+let tx=0,ty=0,ok=false;
+document.addEventListener('touchstart',e=>{ok=ui.tab==='rev'&&e.touches.length===1&&!e.target.closest('.scroll,table,svg,input,select,textarea,dialog');tx=e.touches[0].clientX;ty=e.touches[0].clientY},{passive:true});
+document.addEventListener('touchend',e=>{if(!ok)return;ok=false;const t=e.changedTouches[0],dx=t.clientX-tx,dy=t.clientY-ty;if(Math.abs(dx)>90&&Math.abs(dy)<45&&!dlg.open){ui.mon=monShift(curMon(),dx<0?1:-1);render()}},{passive:true});
+})();
 /* ===== EXT5: 홈 카드 보이기/숨기기 ===== */
 const HC=[['🧭','이번 주 챙길 회원'],['🎉','횟수 달성 축하'],['💤','복귀 대상'],['🧹','데이터 점검'],['📆','예약 없는 회원'],['⏳','멈춰 있는 상담'],['🗓','이번 주 요일별 수업'],['👥','회원 구성·만기 캘린더'],['🔥','연락 우선순위']];
 function xHideApply(){if(ui.tab!=='home')return;const h=(D.cfg&&D.cfg.hide)||{};$$('#view .tg').forEach(el=>{const t=(el.querySelector('h3,summary')||{}).textContent||'';const k=HC.find(x=>t.trim().startsWith(x[0]));el.style.display=k&&h[k[0]]?'none':''})}
