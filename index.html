@@ -210,7 +210,8 @@ const ui={tab:'home',week:monday(today()),mon:today().slice(0,7),memQ:'',memF:'a
 const memById=id=>D.members.find(m=>m.id===id);
 const nm=id=>memById(id)?.name||'(삭제된 회원)';
 const names=ids=>ids.map(nm).join('·');
-const pEnd=p=>p.end||addD(p.start||p.date,Math.max(1,(+p.count||0))*(+D.cfg.daysPer||4)-1);
+const xDays=(n,c)=>{c=c||D.cfg;n=Math.max(1,+n||0);return +((c.daysMap||{})[n])||n*(+c.daysPer||4)};
+const pEnd=p=>p.end||addD(p.start||p.date,xDays(p.count)-1);
 const pname=p=>p.mids.length?names(p.mids):(p.label||'');
 const passesOf=m=>D.passes.filter(p=>p.mids.includes(m.id));
 const lessonsOf=m=>D.lessons.filter(l=>l.state==='done'&&l.mids.includes(m.id)&&l.date>=(m.baseDate||'0000'));
@@ -449,10 +450,10 @@ function payDlg(mid,id){
   <div class="three"><div><label>결제일</label><input class="f" type="date" name="date" value="${p?.date||today()}"></div><div><label>구분</label><select class="f" name="type">${opts(['신규','재등록'],q?.type)}</select></div><div><label>상품</label><select class="f" name="product">${opts(['PT','2인PT','회원권','체험','기타'],q?.product)}</select></div></div>
   <div class="three"><div><label>수업수</label><input class="f" type="number" name="count" value="${q?.count??30}"></div><div><label>1회단가</label><input class="f" type="number" name="unit" value="${q?.unit??''}"></div><div><label>결제금액</label><input class="f" type="number" name="amount" value="${q?.amount??''}"></div></div>
   <div class="three"><div><label>결제수단</label><select class="f" name="method">${opts(['카드','현금','이체','서산사랑','혼합'],q?.method)}</select></div><div><label>미수금</label><input class="f" type="number" name="unpaid" value="${p?.unpaid||''}"></div><div><label>유입경로</label><input class="f" name="src" value="${esc(q?.src||m?.source)}"></div></div>
-  <div class="two"><div><label>시작일</label><input class="f" type="date" name="start" value="${p?.start||''}"></div><div><label>종료예정일(비우면 자동)</label><input class="f" type="date" name="end" value="${p?.end||''}"></div></div>
+  <div class="two"><div><label>시작일</label><input class="f" type="date" name="start" value="${p?.start||''}"></div><div><label>종료예정일 (자동 계산)</label><input class="f" type="date" name="end" value="${p?.end||''}"></div></div>
   <label>2인PT 두 번째 회원</label><select class="f" name="m2">${memOpts(p?.mids[1],1)}</select>
   <label>메모</label><input class="f" name="memo" value="${esc(p?.memo)}">
-  <p class="hint">결제금액은 수업수×단가로 자동 계산돼요(직접 고치면 유지). 미수금이 있으면 입력해 두세요. 이용기간은 회당 ${D.cfg.daysPer}일 기준이에요.</p>
+  <p class="hint">결제금액은 수업수×단가로 자동 계산돼요(직접 고치면 유지). 미수금이 있으면 입력해 두세요. </p>
   <p class="err" id="err"></p><div class="acts">${p?`<button class="btn dng" data-act="delPay" data-id="${p.id}" type="button">삭제</button>`:''}<button class="btn" data-act="close" type="button">닫기</button><button class="btn pri" data-act="savePay" type="button">저장</button></div></form>`);
 }
 
@@ -514,7 +515,7 @@ function vSet(){
   <label>붙여넣기</label><textarea class="f" id="itext" style="min-height:120px" placeholder="시트에서 복사한 표를 여기에 붙여넣기"></textarea><div class="acts"><button class="btn pri" style="margin-left:0" data-act="imp" type="button">가져오기</button></div><p class="hint" id="ires"></p>
   <p class="hint">순서: ① 회원목록 → ② 결제내역 → ③ 비용 → ④ 등록예정. 회원목록의 “잔여”가 앱의 시작 잔여 횟수가 돼요.</p></div>
   <h2 style="margin-top:22px">시트로 내보내기 (CSV)</h2><div class="acts" style="margin-top:6px"><button class="btn" style="margin-left:0" data-act="exp" data-t="passes" type="button">결제내역</button><button class="btn" data-act="exp" data-t="members" type="button">회원</button><button class="btn" data-act="exp" data-t="lessons" type="button">수업 출석</button></div>
-  <h2 style="margin-top:22px">운영 설정</h2><form id="f" onsubmit="return false"><div class="three"><div><label>영업 시작</label><input class="f" type="time" name="open" value="${c.open}"></div><div><label>영업 종료</label><input class="f" type="time" name="close" value="${c.close}"></div><div><label>회당 이용기간(일)</label><input class="f" type="number" name="daysPer" value="${c.daysPer}"></div></div>
+  <h2 style="margin-top:22px">운영 설정</h2><form id="f" onsubmit="return false"><div class="three"><div><label>영업 시작</label><input class="f" type="time" name="open" value="${c.open}"></div><div><label>영업 종료</label><input class="f" type="time" name="close" value="${c.close}"></div><div><label>이용기간</label><input type="hidden" name="daysPer" value="${c.daysPer}"><button class="btn f" data-act="xterm" type="button">⏱ 1회 ${c.daysPer}일 · 바꾸기</button></div></div>
   <div class="three"><div><label>월 목표 매출</label><input class="f" type="number" name="goal" value="${c.goal}"></div><div><label>월 고정비(추정)</label><input class="f" type="number" name="fixed" value="${c.fixed}"></div><div><label>앱 잠금 PIN(숫자, 비우면 없음)</label><input class="f" name="pin" inputmode="numeric" value="${esc(c.pin)}"></div></div>
   <div class="three"><div><label>카드 수수료율(%)</label><input class="f" name="feeCard" inputmode="decimal" value="${c.feeCard??0.4}"></div><div><label>월 신규 목표(명)</label><input class="f" type="number" name="newGoal" value="${c.newGoal??5}"></div><div><label>재등록률 목표(%)</label><input class="f" type="number" name="reGoal" value="${c.reGoal??70}"></div></div>
   <div class="acts"><button class="btn dng" data-act="reset" type="button" style="margin-left:0">전체 초기화</button><button class="btn pri" data-act="saveCfg" type="button">설정 저장</button></div></form>`;
@@ -1028,11 +1029,11 @@ const _bk7=bookDlg;bookDlg=function(){_bk7.apply(this,arguments);try{document.ac
 /* ===== EXT8: 결제 등록 흐름 ===== */
 function xPayState(){const f=$('#f');if(!f||!f.elements.count)return null;const E=f.elements,m=memById(E.mid.value),id=E.id.value,old=id?find(D.passes,id):null;
   const count=+E.count.value||0,amount=E.amount.value===''?(+E.unit.value||0)*count:+E.amount.value,unp=+E.unpaid.value||0,date=E.date.value||today();
-  const base=m?remain(m)-(old&&!(m.baseRemain!=null&&old.hist)?(+old.count||0):0):0,start=E.start.value||date,end=E.end.value||addD(start,Math.max(1,count)*(+D.cfg.daysPer||4)-1);
+  const base=m?remain(m)-(old&&!(m.baseRemain!=null&&old.hist)?(+old.count||0):0):0,start=E.start.value||date,end=E.end.value||addD(start,xDays(count)-1);
   return {f,E,m,id,old,count,amount,unp,date,base,start,end}}
 function xPayPv(){const s=xPayState(),el=$('#paypv');if(!s||!el)return;const {m,count,amount,unp,base,start,end,E}=s;
   const exp=m?expiry(m):'',prevEnd=exp&&(!s.old||exp!==pEnd(s.old))?exp:'';
-  el.innerHTML=`<div class="tg xpad" style="margin:8px 0"><h3 style="margin-top:0">🧾 결제 미리보기</h3><div style="font-size:14px;line-height:1.7">결제 후 잔여 <b>${base+count}회</b> (지금 ${base}회 + ${count}회)<br>이용기간 ${fmtD(start)} ~ ${fmtD(end)}<br>${count>0&&amount>0?`회당 <b>${won(Math.round(amount/count))}</b> · `:''}결제 <b>${won(amount)}</b>${unp?` · 미수 ${won(unp)} → 실입금 ${won(amount-unp)}`:''}</div>${prevEnd&&prevEnd>=s.date&&!E.start.value&&!E.end.value?`<div class="acts" style="margin-top:6px"><button class="btn sm" type="button" data-act="xstartafter" data-d="${addD(prevEnd,1)}">현재 만기(${fmtD(prevEnd)}) 다음 날부터 시작으로 설정</button></div><div class="mute" style="font-size:12px">만기 전에 미리 재등록하면 남은 기간을 살려 이어 붙일 수 있어요.</div>`:''}</div>`}
+  el.innerHTML=`<div class="tg xpad" style="margin:8px 0"><h3 style="margin-top:0">🧾 결제 미리보기</h3><div style="font-size:14px;line-height:1.7">결제 후 잔여 <b>${base+count}회</b> (지금 ${base}회 + ${count}회)<br>이용기간 ${fmtD(start)} ~ ${fmtD(end)}<br>${count>0&&amount>0?`회당 <b>${won(Math.round(amount/count))}</b> · `:''}결제 <b>${won(amount)}</b>${unp?` · 미수 ${won(unp)} → 실입금 ${won(amount-unp)}`:''}</div>${prevEnd&&prevEnd>=s.date&&!E.start.value&&(!E.end.value||E.end.dataset.mode==='auto')?`<div class="acts" style="margin-top:6px"><button class="btn sm" type="button" data-act="xstartafter" data-d="${addD(prevEnd,1)}">현재 만기(${fmtD(prevEnd)}) 다음 날부터 시작으로 설정</button></div><div class="mute" style="font-size:12px">만기 전에 미리 재등록하면 남은 기간을 살려 이어 붙일 수 있어요.</div>`:''}</div>`}
 function xPayEnhance(){const s=xPayState();if(!s)return;const {f,E,m}=s,isNew=!s.id;let h='';
   if(m)h+=`<div class="mute" style="font-size:13px;margin-bottom:6px">현재 잔여 ${remain(m)}회${expiry(m)?' · 만기 '+fmtD(expiry(m)):''}${unpaid(m)?' · <b class="warn">미수 '+won(unpaid(m))+'</b>':''}</div>`;
   const combos={};D.passes.forEach(p=>{if(!(+p.count>0)||!(+p.amount>0))return;const k=[p.product||'PT',p.count,p.amount].join('|');combos[k]=(combos[k]||0)+1});const top=Object.entries(combos).sort((a,b)=>b[1]-a[1]).slice(0,4);
@@ -2123,6 +2124,62 @@ Object.assign(ACT,{xfun:xFunOpen,
  xfunsms:b=>{const l=find(D.leads,b.dataset.id);if(!l)return;l.log=l.log||[];l.log.push({d:today(),t:'흐름 점검 문자'});l.next=addD(today(),3);save()}});
 const _h=xHomeTop;xHomeTop=function(){let r=_h.apply(this,arguments);try{const L=items();if(L.length)r+=`<div class="banner" style="display:block;margin:8px 0 0"><b>🧭 멈춘 상담 ${L.length}건</b> · ${G.map(g=>{const n=L.filter(x=>x.g===g).length;return n?g.s+' '+n:''}).filter(Boolean).join(' · ')}<div class="acts" style="justify-content:flex-start;margin-top:6px"><button type="button" class="btn sm" data-act="xfun">흐름 점검 열기</button></div></div>`}catch(e){console.error(e)}return r};
 const _lead=vLead;vLead=function(){let h=_lead.apply(this,arguments);const n=items().length;return n?`<div class="acts" style="margin:0 0 8px;justify-content:flex-start"><button class="btn sm" data-act="xfun" type="button">🧭 멈춘 상담 ${n}건 점검</button></div>`+h:h};
+})();
+/* ===== EXT34: 이용기간 자동 계산 + 설정 ===== */
+(function(){
+const okD=v=>/^\d{4}-\d\d-\d\d$/.test(v||'');
+const basis=n=>{const v=(D.cfg.daysMap||{})[n];return v?`${n}회 = ${v}일(직접 정한 값)`:`${n}회 × ${+D.cfg.daysPer||4}일 = ${n*(+D.cfg.daysPer||4)}일`};
+/* 결제 창: 시작일·수업수 → 종료일 */
+function sync(){const f=$('#dlg #f');if(!f||!f.elements.count||!f.elements.end||!$('#xtdays'))return;const E=f.elements,e=E.end,d=$('#xtdays'),st=okD(E.start.value)?E.start.value:(E.date.value||today()),n=+E.count.value||0;
+ if(!e.dataset.mode)e.dataset.mode='auto';
+ if(e.dataset.mode==='auto'){if(n>0){const k=xDays(n);e.value=addD(st,k-1);d.value=k}else{e.value='';d.value=''}}
+ else if(e.dataset.mode==='days'){if(+d.value>0)e.value=addD(st,+d.value-1)}
+ else if(okD(e.value))d.value=Math.max(0,diff(st,e.value)+1);
+ const h=$('#xtinfo');if(h)h.innerHTML=e.dataset.mode==='auto'?(n>0?`✅ 자동: ${basis(n)}${E.start.value?'':' · 시작일을 비우면 결제일부터 세요'}`:'수업수가 없는 상품은 이용일수나 종료일을 직접 적어 주세요.'):'✏️ 직접 정한 기간이에요.';
+ const r=$('#xtauto');if(r)r.style.display=e.dataset.mode==='auto'?'none':''}
+const _pv=xPayPv;xPayPv=function(){try{sync()}catch(e){console.error(e)}return _pv.apply(this,arguments)};
+const _pd=payDlg;payDlg=function(mid,id){_pd.apply(this,arguments);try{const f=$('#dlg #f');if(!f||!f.elements.end||!f.elements.count||$('#xtdays'))return;const p=id?find(D.passes,id):null,e=f.elements.end;
+ e.dataset.mode=p&&p.end&&!p.endAuto?'end':'auto';
+ e.closest('.two').insertAdjacentHTML('afterend',`<div class="two"><div><label>이용일수</label><input class="f" type="number" inputmode="numeric" id="xtdays" min="1"></div><div><label>&nbsp;</label><button class="btn f" data-act="xterm" type="button">⏱ 이용기간 설정</button></div></div><div class="mute" style="font-size:13px;margin-top:4px"><span id="xtinfo"></span> <button class="btn sm" id="xtauto" data-act="xtermauto" type="button" style="display:none">자동 계산으로</button></div>`);xPayPv()}catch(e){console.error(e)}};
+const _sp=ACT.savePay;ACT.savePay=function(){const f=$('#dlg #f'),E=f&&f.elements;if(!E||!E.end||!$('#xtdays'))return _sp.apply(this,arguments);sync();const id=E.id.value,auto=E.end.dataset.mode==='auto',st=E.start.value||E.date.value;
+ if(E.end.value&&E.end.value<st)return $('#err').textContent='종료일이 시작일보다 빨라요.';
+ const old=new Set(D.passes.map(p=>p.id)),snap=id&&JSON.stringify(find(D.passes,id));_sp.apply(this,arguments);
+ const p=id?find(D.passes,id):D.passes.find(x=>!old.has(x.id));if(!p||(id&&JSON.stringify(p)===snap&&!!p.endAuto===auto))return;if(id&&$('#xtdays'))return;if(auto&&p.end)p.endAuto=1;else delete p.endAuto;save()};
+/* 회원 등록 창: 수업수·시작일 → 종료일 */
+function rsync(){const n=+($('#xrcnt')||{}).value||0,st=($('#xrst')||{}).value||'',o=$('#xrout');if(!o)return;o.innerHTML=n>0&&okD(st)?`이용기간 <b>${fmtD(st)} ~ ${fmtD(addD(st,xDays(n)-1))}</b><br><span class="mute" style="font-size:13px">${basis(n)}</span>`:'<span class="mute" style="font-size:13px">수업수와 시작일을 넣으면 종료일이 바로 계산돼요.</span>'}
+const _md=memberDlg;memberDlg=function(id){_md.apply(this,arguments);if(id)return;try{const f=$('#dlg #f'),a=f&&f.elements.phone;if(!a||$('#xrcnt'))return;
+ a.closest('.two').insertAdjacentHTML('afterend',`<div class="tg xpad" style="margin:10px 0"><b>🎫 수강권 (선택)</b><div class="chips" style="margin:6px 0 0">${[10,20,30,50].map(n=>`<button type="button" class="chipb" data-act="xrcset" data-n="${n}">${n}회</button>`).join('')}</div><div class="two"><div><label>수업수</label><input class="f" type="number" inputmode="numeric" id="xrcnt" min="1"></div><div><label>시작일</label><input class="f" type="date" id="xrst" value="${today()}"></div></div><div id="xrout" style="margin-top:8px"></div><div class="acts" style="justify-content:flex-start;margin-top:6px"><button class="btn sm" data-act="xterm" type="button">⏱ 이용기간 설정</button></div><div class="hint">저장하면 결제 창으로 이어져요. 결제까지 저장해야 잔여 횟수와 만기가 등록돼요.</div></div>`);rsync()}catch(e){console.error(e)}};
+const _sm=ACT.saveMem;ACT.saveMem=function(){const n=+($('#xrcnt')||{}).value||0,st=($('#xrst')||{}).value||'',L=D.members.length;_sm.apply(this,arguments);
+ if(n>0&&D.members.length>L){const m=D.members[D.members.length-1];ui.payDef={type:'신규',count:n,src:m.source||''};payDlg(m.id);const f=$('#dlg #f');if(f&&okD(st)){f.elements.start.value=st;xPayPv()}}};
+/* 설정 창: 열기 전 입력값을 기억했다가 되돌림 */
+let back=null;
+function keep(){const f=$('#dlg #f');if(!dlg.open||!f)return null;const E=f.elements,kind=$('#xtdays')?'pay':$('#xrcnt')?'mem':'';if(!kind)return null;
+ return {kind,mid:E.mid?E.mid.value:'',id:E.id?E.id.value:'',mode:E.end&&E.end.dataset.mode,touched:E.amount&&E.amount.dataset.touched,v:[...f.querySelectorAll('input,select,textarea')].filter(x=>x.name||x.id).map(x=>[x.name||'',x.id||'',x.value])}}
+function restore(){const b=back;back=null;if(!b){closeDlg();render();return}
+ if(b.kind==='pay')payDlg(b.mid,b.id||undefined);else memberDlg();
+ const f=$('#dlg #f');b.v.forEach(([n,i,v])=>{const el=n?f.elements[n]:document.getElementById(i);if(el&&'value' in el)el.value=v});
+ if(b.kind==='pay'){f.elements.end.dataset.mode=b.mode||'auto';if(b.touched)f.elements.amount.dataset.touched=b.touched;xPayPv()}else rsync()}
+const counts=()=>[...new Set([10,20,30,50,...(D.cfg.products||[]).map(x=>+x.count||0),...Object.keys(D.cfg.daysMap||{}).map(Number)])].filter(n=>n>0).sort((a,b)=>a-b);
+const row=(n,v)=>`<div class="two xtrow" style="align-items:center"><div>${n?`<b>${n}회</b><input type="hidden" class="xtn" value="${n}">`:'<input class="f xtn" type="number" inputmode="numeric" placeholder="다른 횟수 (예: 24)">'}</div><div><input class="f xtv" type="number" inputmode="numeric" value="${v||''}" placeholder="자동" aria-label="${n||'다른 횟수'} 이용일수"></div></div>`;
+function ph2(){const k=+($('#xtper')||{}).value||0;document.querySelectorAll('.xtrow').forEach(r=>{const n=+r.querySelector('.xtn').value||0;r.querySelector('.xtv').placeholder=n&&k?`자동 ${n*k}일`:'일수'})}
+function openTerm(){back=keep();const M=D.cfg.daysMap||{};
+ openDlg(`<h2>⏱ 이용기간 설정</h2><label>수업 1회당 며칠</label><input class="f" type="number" inputmode="numeric" id="xtper" min="1" max="30" value="${+D.cfg.daysPer||4}"><h3>횟수별로 따로 정하기 (선택)</h3><p class="sub">비워 두면 「횟수 × 1회당 일수」로 계산해요.</p>${counts().map(n=>row(n,M[n])).join('')}${row(0,'')}
+ <label style="display:flex;gap:10px;align-items:center;padding:10px 0"><input type="checkbox" id="xtall" style="width:22px;height:22px"> 이미 등록한 결제에도 적용</label><div class="hint">체크하지 않으면 지금까지 등록한 만기일은 그대로 두고, 앞으로 등록하는 결제부터 적용해요. 종료일을 직접 정한 결제는 체크해도 바뀌지 않아요.</div><p class="err" id="err"></p><div class="acts"><button class="btn" data-act="xtermback" type="button">취소</button><button class="btn pri" data-act="xtermsave" type="button">저장</button></div>`);ph2()}
+Object.assign(ACT,{xterm:openTerm,xtermback:restore,
+ xtermauto:()=>{$('#dlg #f').elements.end.dataset.mode='auto';xPayPv()},
+ xrcset:b=>{$('#xrcnt').value=b.dataset.n;rsync()},
+ xtermsave:()=>{const k=+$('#xtper').value,M={};let bad='';if(!(Number.isInteger(k)&&k>=1&&k<=30))bad='1회당 일수는 1~30 사이로 적어 주세요.';
+  document.querySelectorAll('.xtrow').forEach(r=>{const n=+r.querySelector('.xtn').value||0,v=r.querySelector('.xtv').value;if(v==='')return;if(!(Number.isInteger(n)&&n>0)||!(Number.isInteger(+v)&&+v>=1&&+v<=1500)){bad=bad||'횟수와 이용일수를 확인해 주세요. (일수는 1~1500)';return}M[n]=+v});
+  if(bad)return $('#err').textContent=bad;
+  const all=$('#xtall').checked,T=D.passes.filter(p=>p.type!=='환불'&&+p.count>0&&okD(p.start||p.date)&&(!p.end||p.endAuto)),nc={daysPer:k,daysMap:M};
+  const ch=T.filter(p=>addD(p.start||p.date,xDays(p.count,nc)-1)!==pEnd(p));
+  if(all&&ch.length&&!confirm(`이미 등록한 결제 ${ch.length}건의 만기일이 바뀌어요. 적용할까요?`))return;
+  T.forEach(p=>{p.end=all?addD(p.start||p.date,xDays(p.count,nc)-1):pEnd(p);p.endAuto=1});
+  D.cfg.daysPer=k;D.cfg.daysMap=M;save();const b=back;restore();if(b)render();toast(all&&ch.length?`저장했어요. 결제 ${ch.length}건의 만기일을 바꿨어요.`:'이용기간 설정을 저장했어요.')}});
+document.addEventListener('input',e=>{const t=e.target,f=$('#dlg #f');if(t.id==='xtdays'&&f){f.elements.end.dataset.mode=+t.value>0?'days':'auto';if(+t.value>0)xPayPv()}
+ else if(t.name==='end'&&$('#xtdays')&&t.closest('#dlg')){t.dataset.mode=t.value?'end':'auto';if(t.value)xPayPv()}
+ else if(t.id==='xrcnt'||t.id==='xrst')rsync();else if(t.id==='xtper'||t.classList&&t.classList.contains('xtn'))ph2()});
+document.addEventListener('change',e=>{if($('#xtdays')&&e.target.closest&&e.target.closest('#dlg #f'))setTimeout(xPayPv,0)});
 })();
 /* ===== EXT5: 홈 카드 보이기/숨기기 ===== */
 const HC=[['🧭','이번 주 챙길 회원'],['🎉','횟수 달성 축하'],['💤','복귀 대상'],['🧹','데이터 점검'],['📆','예약 없는 회원'],['⏳','멈춰 있는 상담'],['🗓','이번 주 요일별 수업'],['👥','회원 구성·만기 캘린더'],['🔥','연락 우선순위']];
