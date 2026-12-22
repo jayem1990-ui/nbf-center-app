@@ -2173,7 +2173,7 @@ document.addEventListener('change',e=>{if($('#xtdays')&&e.target.closest&&e.targ
 (function(){
 const no=v=>{const t=String(v||'').trim().match(/^(\d{1,3})\s*번?$/);return t?+t[1]:0};
 const holders=()=>{const o={};D.members.forEach(m=>{const n=no(m.locker);if(n)(o[n]=o[n]||[]).push(m)});return o};
-const total=H=>Math.max(+D.cfg.lockers||30,...Object.keys(H).map(Number));
+const total=H=>Math.max(+D.cfg.lockers||50,...Object.keys(H).map(Number));
 const etc=()=>D.members.filter(m=>String(m.locker||'').trim()&&!no(m.locker));
 const G='display:grid;grid-template-columns:repeat(auto-fill,minmax(58px,1fr));gap:6px';
 const ended=L=>L.every(m=>m.status==='종료');
