@@ -2249,7 +2249,7 @@ const _md=memberDlg;memberDlg=function(id){_md.apply(this,arguments);try{const m
 const _td=todoList;todoList=function(){const G=_td.apply(this,arguments);G.forEach(g=>{if(g.k==='renew'||g.k==='idle')g.items=g.items.filter(it=>!(it.contact&&it.contact[0]&&xHoldOn(it.contact[0])))});return G};
 const _rk=xRisk;xRisk=function(){return _rk.apply(this,arguments).filter(x=>!xHoldOn(x.m))};
 const _cb=xComeback;xComeback=function(){return _cb.apply(this,arguments).filter(m=>!xHoldOn(m))};
-const _h=xHomeTop;xHomeTop=function(){let r=_h.apply(this,arguments);try{const t=today(),L=[];D.members.forEach(m=>(m.holds||[]).forEach(h=>{if(!h.ok&&h.e<=addD(t,3)&&h.e>=addD(t,-14)&&h.s<=t&&m.status!=='종료')L.push({m,h})}));
+const _h=xHomeTop;xHomeTop=function(){let r=_h.apply(this,arguments);try{const t=today(),L=[];D.members.forEach(m=>(m.holds||[]).forEach(h=>{if(!h.ok&&h.e<=addD(t,3)&&h.e>=addD(t,-6)&&h.s<=t&&m.status!=='종료')L.push({m,h})}));
  if(L.length)r+=`<div class="tg" id="xhback" style="margin:8px 0 0"><h3>⏸ 홀딩 복귀 안내 <span class="pill r">${L.length}</span></h3>${L.map(({m,h})=>{const d=addD(h.e,1),k=diff(t,d);return xit(m.name,`${fmtD(d)} 복귀${k>0?' · '+k+'일 뒤':k<0?' · '+-k+'일 지남':' · 오늘'}`,`${ph(m)?`<a class="btn sm pri" href="sms:${ph(m)}?body=${encodeURIComponent(`${m.name}님, 안녕하세요 뉴트럴바디핏입니다 😊\n쉬시는 기간이 ${fmtD(h.e)}까지예요. 몸 상태는 어떠세요?\n편하신 요일·시간 알려 주시면 다시 시작하실 수 있게 일정을 잡아 드릴게요.`)}">💬 문자</a>`:''}<button class="btn sm" data-act="xhopen" data-id="${m.id}" data-h="${h.id}" type="button">기간 수정</button><button class="btn sm" data-act="xhok" data-id="${m.id}" data-h="${h.id}" type="button">✓ 연락함</button>`)}).join('')}</div>`}catch(e){console.error(e)}return r};
 })();
 /* ===== EXT5: 홈 카드 보이기/숨기기 ===== */
