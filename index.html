@@ -343,7 +343,7 @@ function vHome(){
   const diffTxt=prev?(rev>=prev?'+':'')+Math.round((rev-prev)/prev*100)+'%':'-';
   return `${stale?`<div class="banner"><b>💾 ${lb?'마지막 백업 '+diff(lb,t)+'일 전이에요.':'아직 백업을 받은 적이 없어요.'} 데이터는 이 기기에만 저장돼요.</b><button class="btn pri sm" data-act="shareBackup" type="button">지금 백업·공유</button></div>`:''}
   <div class="hello"><div><h2>오늘 결제 ${won(todayPay)}</h2></div>
-  <div class="sp"><button class="btn pri" data-act="book" type="button">+ 예약</button><button class="btn" data-act="payAny" type="button">+ 결제</button><button class="btn" data-act="lead" type="button">+ 상담</button><button class="btn" data-act="member" type="button">+ 회원</button></div></div>
+  <div class="sp"><button class="btn pri" data-act="payAny" type="button">+ 결제</button><button class="btn" data-act="lead" data-id="" type="button">+ 상담</button><button class="btn" data-act="member" data-id="" type="button">+ 회원</button></div></div>
   <div class="kpis">
    ${kpi(rev>=goal&&goal?'good':'','이번 달 매출',won(rev),`목표 ${won(goal)} · ${pct(rev,goal)}% · 지난달 대비 ${diffTxt}`,pct(rev,goal))}
    ${kpi(nw>=ng?'good':'w','신규 등록',nw+'<span style="font-size:16px;font-weight:600"> / '+ng+'명</span>',nw>=ng?'목표 달성':`목표까지 ${ng-nw}명`,pct(nw,ng))}
@@ -399,7 +399,7 @@ function lessonDlg(id){
 /* ---------- 회원 ---------- */
 function cardsHTML(){
   const q=ui.memQ.trim().toLowerCase();
-  let ms=D.members.filter(m=>ui.memF==='all'||(ui.memF==='active'?isActive(m):ui.memF==='warn'?(m.status==='진행중'&&alertsOf(m).length>0):ui.memF==='back'?xComeback().includes(m):['unpaid','nobook','new'].includes(ui.memF)?x6Pass(m,ui.memF):m.status==='종료'));
+  let ms=D.members.filter(m=>ui.memF==='all'||(ui.memF==='active'?isActive(m):ui.memF==='warn'?(m.status==='진행중'&&alertsOf(m).length>0):ui.memF==='back'?xComeback().includes(m):['unpaid','new'].includes(ui.memF)?x6Pass(m,ui.memF):m.status==='종료'));
   if(q)ms=ms.filter(m=>(m.name+(m.phone||'')).toLowerCase().includes(q));
   const ex=m=>expiry(m)||'9999';
   ms.sort((a,b)=>ui.ms==='remain'?remain(a)-remain(b):ui.ms==='last'?(lastVisit(a)||'0').localeCompare(lastVisit(b)||'0'):ui.ms==='exp'?ex(a).localeCompare(ex(b)):a.name.localeCompare(b.name,'ko'));
@@ -412,7 +412,7 @@ function cardsHTML(){
 function vMem(){
   const n=D.members.filter(m=>m.status==='진행중').length;
   return `<div class="bar"><input class="search" id="mq" type="search" placeholder="이름·전화번호 검색" value="${esc(ui.memQ)}" autocomplete="off">
-  <select class="f" id="mf" style="width:auto">${[['active','진행중·휴면'],['warn','챙길 회원'],['all','전체'],['back','복귀 대상'],['unpaid','미수 있음'],['nobook','예약 없음'],['new','신규 30일 이내'],['end','종료']].map(([v,t])=>`<option value="${v}"${ui.memF===v?' selected':''}>${t}</option>`).join('')}</select>
+  <select class="f" id="mf" style="width:auto">${[['active','진행중·휴면'],['warn','챙길 회원'],['all','전체'],['back','복귀 대상'],['unpaid','미수 있음'],['new','신규 30일 이내'],['end','종료']].map(([v,t])=>`<option value="${v}"${ui.memF===v?' selected':''}>${t}</option>`).join('')}</select>
   <select class="f" id="msort" style="width:auto">${[['name','이름순'],['remain','잔여 적은 순'],['exp','만기 임박 순'],['last','오래 안 온 순']].map(([v,t])=>`<option value="${v}"${ui.ms===v?' selected':''}>${t}</option>`).join('')}</select>
   <button class="btn pri" data-act="member" type="button" style="margin-left:auto">+ 회원 등록</button></div><p class="hint" style="margin:0 0 8px">진행중 ${n}명 · 전체 ${D.members.length}명</p><div class="cards" id="cards">${cardsHTML()}</div>`;
 }
@@ -798,15 +798,14 @@ function xPace(){const t=today(),mo=t.slice(0,7),dim=+monEnd(mo).slice(8),dd=+t.
 function xRenewNeed(){const t=today(),mo=t.slice(0,7),rg=(+D.cfg.reGoal||70)/100,rs=renewalStats([mo]);
   const fut=D.members.filter(m=>m.status==='진행중'&&(()=>{const e=expiry(m);return e&&e>t&&e<=monEnd(mo)})()).length,tot=rs.n+rs.pend+fut;
   if(!tot)return null;const need=Math.max(0,Math.ceil(rg*tot)-rs.r);return {tot,r:rs.r,fut,pend:rs.pend,need,t:`🔁 이번 달 만기 대상 ${tot}명 중 재등록 ${rs.r}명${rs.pend?` · 대기 ${rs.pend}`:''}${fut?` · 앞으로 만기 ${fut}명`:''}. 목표 ${Math.round(rg*100)}%를 맞추려면 ${need?`${need}명이 더 재등록해야 해요.`:'지금 페이스면 충분해요.'}`}}
-function xBrief(){const t=today(),mon=monday(t),sun=addD(mon,6),ls=D.lessons.filter(l=>l.date>=mon&&l.date<=sun&&l.state!=='cancel'),done=ls.filter(l=>l.state==='done').length,bk=ls.filter(l=>l.state==='booked').length;
-  const exp=D.members.filter(m=>m.status==='진행중'&&expiry(m)&&expiry(m)>=t&&expiry(m)<=addD(t,7)).length,lead=D.leads.filter(l=>l.next&&l.next>=t&&l.next<=addD(t,7)&&!['등록 완료','거절','보류'].includes(l.status)).length;
-  const f0=xFree(t),f1=xFree(addD(t,1));
-  return `📅 이번 주 수업 ${ls.length}건 (완료 ${done} · 예정 ${bk}) · 7일 안 만기 ${exp}명 · 연락 예정 상담 ${lead}건 · 빈 시간 오늘 ${f0.length}칸 / 내일 ${f1.length}칸`+((f0.length||f1.length)?`<br><span class="mute" style="font-size:13px">비어 있는 시간: ${f0.length?'오늘 '+f0.slice(0,5).join(', '):''}${f0.length&&f1.length?' · ':''}${f1.length?'내일 '+f1.slice(0,5).join(', '):''} — 체험·상담 예약을 제안해 보세요.</span>`:'')}
+function xBrief(){const t=today(),w=addD(t,7);
+  const exp=D.members.filter(m=>m.status==='진행중'&&expiry(m)&&expiry(m)>=t&&expiry(m)<=w).length,lead=D.leads.filter(l=>l.next&&l.next>=t&&l.next<=w&&!['등록 완료','거절','보류'].includes(l.status)).length;
+  return `📅 앞으로 7일: 만기 <b>${exp}명</b> · 연락 예정 상담 <b>${lead}건</b>`}
 function xHomeTop(){const o=[],un=xUnproc(),pc=xPace(),rn=xRenewNeed();
   o.push(`<div class="banner" style="display:block"><div>${xBrief()}</div><div style="margin-top:8px">${pc.t}</div><div style="margin-top:8px">${rn?rn.t+' ':''}<button class="btn sm" data-act="xrc" type="button">🔁 재등록 센터${(()=>{const n=xRnFollowDue();return n?' · 후속 '+n+'건':''})()}</button></div></div>`);
   if(un.length)o.push(`<div class="alert" style="margin-top:8px">⚠ 상태가 처리되지 않은 지난 수업이 <b>${un.length}건</b> 있어요. 완료·노쇼를 정해야 잔여 횟수가 정확해져요.
    ${un.slice(0,3).map(l=>`<div class="it" style="margin-top:6px"><div class="b"><b>${esc(names(l.mids))}</b><small>${fmtD(l.date)} ${l.start}</small></div><div class="acts2"><button class="btn sm pri" data-act="xls" data-id="${l.id}" data-s="done" type="button">완료</button><button class="btn sm" data-act="xls" data-id="${l.id}" data-s="noshow" type="button">노쇼</button><button class="btn sm dng" data-act="xls" data-id="${l.id}" data-s="cancel" type="button">취소</button></div></div>`).join('')}${un.length>3?`<div class="mute" style="margin-top:6px">외 ${un.length-3}건 — 처리하면 다음 건이 나타나요</div>`:''}</div>`);
-  return `<div class="acts" style="margin:12px 0 0"><button class="btn pri sm" data-act="member" data-id="" type="button">+ 새 회원</button><button class="btn sm" data-act="payAny" type="button">+ 결제 등록</button><button class="btn sm" data-act="lead" data-id="" type="button">+ 상담 등록</button></div><div style="display:grid;gap:8px;margin:12px 0">${o.join('')}</div>`}
+  return `<div style="display:grid;gap:8px;margin:12px 0">${o.join('')}</div>`}
 
 /* --- 5. 이탈 위험 · 6. 마일스톤 · 7. 데이터 점검 · 10. 복귀 대상 --- */
 function xRisk(){const t=today(),out=[];
@@ -980,7 +979,6 @@ const LSTEP=['문의','체험 예약','체험 완료','상담 중','등록 완�
 const x6Next=l=>{const i=LSTEP.indexOf(l.status);return i>=0&&i<LSTEP.length-1?LSTEP[i+1]:(l.status==='연락 전'?'문의':'')};
 function x6Pass(m,f){const t=today();
   if(f==='unpaid')return unpaid(m)>0&&m.status!=='종료';
-  if(f==='nobook')return m.status==='진행중'&&remain(m)>0&&!D.lessons.some(l=>l.mids.includes(m.id)&&l.state==='booked'&&l.date>=t);
   if(f==='new'){const ps=payOnly(m).map(p=>p.date).sort();return m.status==='진행중'&&ps[0]&&diff(ps[0],t)<=30}
   return false}
 function x6Sum(ms){const rcN=xRnCand().length;const a=ms.filter(m=>m.status==='진행중'),rm=a.map(remain);return `<div style="grid-column:1/-1;margin-bottom:4px"><button class="btn sm" data-act="xrc" type="button">🔁 재등록 센터 (${rcN})</button></div><div class="mute" style="grid-column:1/-1;font-size:13px">${ms.length}명 표시${a.length?` · 진행중 ${a.length}명 평균 잔여 ${(rm.reduce((x,y)=>x+y,0)/a.length).toFixed(1)}회 · 잔여 3회 이하 ${rm.filter(r=>r<=3).length}명`:''}</div>`}
@@ -1743,7 +1741,7 @@ vSched=function(){let h=_v();
 Object.assign(ACT,{xcalsz:()=>{D.cfg.calBig=!D.cfg.calBig;save();render()}});
 })();
 /* ===== EXT20: 회원 목록 개선 ===== */
-const xmFlt=(m,f)=>f==='all'||(f==='active'?isActive(m):f==='warn'?(m.status==='진행중'&&alertsOf(m).length>0):f==='back'?xComeback().includes(m):['unpaid','nobook','new'].includes(f)?x6Pass(m,f):m.status==='종료');
+const xmFlt=(m,f)=>f==='all'||(f==='active'?isActive(m):f==='warn'?(m.status==='진행중'&&alertsOf(m).length>0):f==='back'?xComeback().includes(m):['unpaid','new'].includes(f)?x6Pass(m,f):m.status==='종료');
 const xmCho=t=>[...t].map(c=>{const k=c.charCodeAt(0)-44032;return k>=0&&k<11172?'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ'[Math.floor(k/588)]:c}).join('');
 const xmNext=m=>{const t=today(),n=nowMin();return D.lessons.filter(l=>l.state==='booked'&&l.mids.includes(m.id)&&(l.date>t||(l.date===t&&toM(l.start)>=n-60))).sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start))[0]};
 const xmTot=m=>{const ps=passesOf(m).filter(p=>p.type!=='환불').sort((a,b)=>b.date.localeCompare(a.date));return Math.max(remain(m),ps[0]?+ps[0].count||0:0,1)};
@@ -1769,7 +1767,7 @@ cardsHTML=function(){
 vMem=function(){let h=_v();
  h=h.replace(/<option value="exp"[^>]*>만기 임박 순<\/option>/,m=>m+`<option value="next"${ui.ms==='next'?' selected':''}>다음 수업 빠른 순</option><option value="new"${ui.ms==='new'?' selected':''}>최근 결제 순</option>`);
  const cnt=f=>D.members.filter(m=>xmFlt(m,f)).length;
- const chips=[['warn','챙길 회원'],['unpaid','미수'],['nobook','예약 없음'],['back','복귀 대상']].map(([f,t])=>`<button type="button" class="pill" style="border:0;${ui.memF===f?'background:var(--pri);color:#fff;':'cursor:pointer;'}" data-act="xmf" data-f="${f}">${t} ${cnt(f)}</button>`).join('');
+ const chips=[['warn','챙길 회원'],['unpaid','미수'],['back','복귀 대상']].map(([f,t])=>`<button type="button" class="pill" style="border:0;${ui.memF===f?'background:var(--pri);color:#fff;':'cursor:pointer;'}" data-act="xmf" data-f="${f}">${t} ${cnt(f)}</button>`).join('');
  const row=`<div class="chips" style="display:flex;gap:6px;flex-wrap:wrap;margin:0 0 8px">${chips}<button type="button" class="pill" style="border:0;cursor:pointer" data-act="xmview">${D.cfg.memList?'🗂 카드로 보기':'📋 목록으로 보기'}</button></div>`;
  return h.replace('<div class="cards" id="cards">',row+'<div class="cards" id="cards">')};
 Object.assign(ACT,{xmf:b=>{ui.memF=ui.memF===b.dataset.f?'active':b.dataset.f;render()},xmview:()=>{D.cfg.memList=!D.cfg.memList;save();render()}});
