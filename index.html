@@ -1925,6 +1925,7 @@ function nbApply(root){
   if(att&&Object.keys(att).some(k=>k.startsWith(s.date+'|')&&k.endsWith('|'+s.mid)))return;
   const L=D.lessons.filter(l=>l.date===s.date&&l.mids.includes(cid)&&l.state==='booked'&&!l.nbNo);
   if(L.length===1){L[0].state='done';L[0].nbs=1;L[0].chk=1;r.chk++}});
+ try{const po=fav&&fav.__posts;if(Array.isArray(po)){D.cfg.nbPosts=po.filter(x=>x&&/^\d{4}-\d{2}-\d{2}$/.test(x.date||'')&&x.ch).map(x=>({d:x.date,c:String(x.ch).slice(0,8)})).slice(-400)}}catch(e){}
  return r}
 async function nbSync(quiet){const c=conn();if(!c){if(!quiet)toast('수업노트 연결 코드를 먼저 저장하세요.');return}
  if(NB.busy)return;NB.busy=true;
@@ -1951,6 +1952,21 @@ Object.assign(ACT,{
 const _h=xHomeTop;xHomeTop=function(){let r=_h.apply(this,arguments);try{const n=chkList().length;if(n)r+=`<div class="banner" style="display:block;margin:8px 0 0"><b>⚠️ 출석 확인 필요 ${n}건</b> · 수업노트에 기록만 있고 출석 버튼이 안 눌린 수업이에요.<div class="acts" style="justify-content:flex-start;margin-top:6px"><button type="button" class="btn pri sm" data-act="xnbchk">확인하기</button></div></div>`}catch(e){}return r};
 setTimeout(()=>{if(conn())nbSync(true)},2500);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&conn()){const l=D.cfg.nbLast?Date.parse(D.cfg.nbLast):0;if(Date.now()-l>5*60000)nbSync(true)}});
+})();
+/* ===== EXT28: 홍보 → 문의 → 등록 → 매출 성과 ===== */
+(function(){
+const CH=[['블로그',/블로그|네이버\s?검색|^네이버$/],['플레이스',/플레이스/],['인스타',/인스타/],['당근',/당근/]];
+const chOf=v=>{const t=String(v||'');const c=CH.find(([k,re])=>re.test(t));return c?c[0]:null};
+function stat(mo){const po=(D.cfg.nbPosts||[]).filter(x=>x.d.slice(0,7)===mo),o={};
+ CH.forEach(([k])=>o[k]={post:po.filter(x=>chOf(x.c)===k).length,lead:0,reg:0,rev:0});
+ D.leads.filter(l=>(l.type||'신규')==='신규'&&(l.created||'').slice(0,7)===mo).forEach(l=>{const k=chOf(l.src);if(k)o[k].lead++});
+ D.passes.filter(p=>p.type==='신규'&&p.date.slice(0,7)===mo).forEach(p=>{const k=chOf(p.src||(memById(p.mids[0])||{}).source);if(k){o[k].reg++;o[k].rev+=(+p.amount||0)}});
+ return {o,np:po.length}}
+const _r=render;render=function(){_r.apply(this,arguments);try{if(ui.tab!=='rev'||ui.rv!=='ana'||$('#xmkc'))return;const v=$('#view'),mo=ui.mon||today().slice(0,7),S=stat(mo),on=!!localStorage.getItem('nbf_nb_conn');
+ const rows=CH.map(([k])=>{const x=S.o[k];return `<tr><td>${k}</td><td class="n">${x.post}</td><td class="n">${x.lead}</td><td class="n">${x.reg}</td><td class="n">${x.rev?won(x.rev):'-'}</td><td class="n">${x.post&&x.lead?(x.lead/x.post).toFixed(1):'-'}</td></tr>`}).join('');
+ const tot=CH.reduce((a,[k])=>({lead:a.lead+S.o[k].lead,reg:a.reg+S.o[k].reg,rev:a.rev+S.o[k].rev}),{lead:0,reg:0,rev:0});
+ const h=`<div class="tg xpad" id="xmkc" style="margin:0 0 10px"><h3 style="margin-top:0">📣 홍보 글 → 문의 → 등록 (${mo.slice(5)}월)</h3>${on||S.np?'':'<div class="mute" style="font-size:13px;margin-bottom:6px">설정에서 수업노트를 연결하면 올린 글 수가 자동으로 들어와요. (글 제목·내용은 가져오지 않고 채널·날짜만 가져와요)</div>'}<div class="scroll"><table style="min-width:340px"><tr><th>채널</th><th class="n">글</th><th class="n">문의</th><th class="n">등록</th><th class="n">신규 매출</th><th class="n">글당 문의</th></tr>${rows}</table></div><div class="mute" style="font-size:12px;margin-top:6px">문의·등록은 상담·결제의 유입경로 기준이에요. 유입경로를 비워 두면 집계에 안 잡혀요. 글 한 건이 문의 한 건을 만든다는 뜻은 아니니, 흐름을 보는 참고용으로 쓰세요.${tot.lead?` 이번 달 이 4채널 문의 ${tot.lead}건 → 등록 ${tot.reg}건.`:''}</div></div>`;
+ const bar=$('#xrcbar'),ch=v.querySelector('.chips');(bar||ch).insertAdjacentHTML('afterend',h)}catch(e){console.error(e)}};
 })();
 /* ===== EXT5: 홈 카드 보이기/숨기기 ===== */
 const HC=[['🧭','이번 주 챙길 회원'],['🎉','횟수 달성 축하'],['💤','복귀 대상'],['🧹','데이터 점검'],['📆','예약 없는 회원'],['⏳','멈춰 있는 상담'],['🗓','이번 주 요일별 수업'],['👥','회원 구성·만기 캘린더'],['🔥','연락 우선순위']];
