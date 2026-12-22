@@ -2109,7 +2109,7 @@ document.addEventListener('change',e=>{const t=e.target;if(!t||(t.id!=='xpprod'&
 const CN='뉴트럴바디핏 PT&헬스 서산점';
 const OPEN=['연락 전','문의','체험 예약','체험 완료','상담 중'];
 const G=[
- {k:'a',s:'체험 결과 미입력',t:'체험일이 지났는데 결과가 없어요',h:'체험 예약 상태로 남아 있어요. 왔는지, 안 왔는지 상태를 바꿔 주세요.',f:(l,t)=>l.status==='체험 예약'&&l.when&&l.when<t,age:(l,t)=>diff(l.when,t),msg:l=>`${l.name}님, 안녕하세요 ${CN}입니다 😊\n체험수업 일정이 지나서 연락드려요. 혹시 일정이 어려우셨다면 편한 날로 다시 잡아 드릴게요. 편하신 요일·시간 알려 주세요!`},
+ {k:'a',s:'체험 결과 미입력',t:'체험일이 지났는데 결과가 없어요',h:'체험 예약 상태로 남아 있어요. 왔는지, 안 왔는지 상태를 바꿔 주세요.',f:(l,t)=>l.status==='체험 예약'&&l.when&&l.when<t&&(!l.next||l.next<=t),age:(l,t)=>diff(l.when,t),msg:l=>`${l.name}님, 안녕하세요 ${CN}입니다 😊\n체험수업 일정이 지나서 연락드려요. 혹시 일정이 어려우셨다면 편한 날로 다시 잡아 드릴게요. 편하신 요일·시간 알려 주세요!`},
  {k:'b',s:'결정 대기',t:'체험 후 결정을 못 하고 있어요',h:'체험 완료·상담 중인데 3일 넘게 움직임이 없어요.',f:(l,t)=>['체험 완료','상담 중'].includes(l.status)&&(!l.next||l.next<=t)&&diff(l.when||l.created||t,t)>=3,age:(l,t)=>diff(l.when||l.created,t),msg:l=>`${l.name}님, 안녕하세요 ${CN}입니다 😊\n체험 이후 몸은 어떠세요? 궁금하신 점이나 고민되는 부분 있으면 편하게 말씀해 주세요. 부담 갖지 마시고, 필요하시면 횟수·일정도 맞춰서 다시 안내드릴게요.`},
  {k:'c',s:'연락 멈춤',t:'문의 후 연락이 멈췄어요',h:'문의·연락 전 상태로 2일 넘게 그대로예요.',f:(l,t)=>['연락 전','문의'].includes(l.status)&&(!l.next||l.next<=t)&&diff(l.created||t,t)>=2,age:(l,t)=>diff(l.created,t),msg:l=>`${l.name}님, 안녕하세요 ${CN}입니다 😊\n문의 남겨 주셔서 감사해요. 처음 오시면 자세·움직임 체크와 체험수업으로 지금 몸 상태부터 확인해요. 편하신 요일·시간 알려 주시면 체험 일정 잡아 드릴게요.`}];
 const hold=l=>(l.type||'신규')==='신규'&&OPEN.includes(l.status)&&!l.fz;
