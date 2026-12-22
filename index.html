@@ -325,8 +325,6 @@ function todoList(){
   mk('lead','상담·문의 연락 예정','r',D.leads.filter(l=>l.next&&l.next<=t&&!['등록 완료','거절'].includes(l.status)).map(l=>({label:l.name,sub:`${l.status} · 연락 예정 ${fmtD(l.next)}`,btns:[{act:'lead',id:l.id,t:'열기'}],contact:[l,'lead'],done:{k:'leadn',id:l.id,days:0,t:'연락함(3일 뒤)'}})));
   mk('idle','14일 이상 미방문 (진행중·잔여 있음)','o',act.map(m=>{const lv=lastVisit(m);if(!lv||remain(m)<=0||snz('idle',m.id))return;const d=diff(lv,t);if(d<14)return;
     return {label:m.name,sub:`마지막 수업 ${fmtD(lv)} · ${d}일 전 · 잔여 ${remain(m)}회`,btns:[{act:'member',id:m.id,t:'열기'}],contact:[m,'idle'],done:{k:'idle',id:m.id,days:7,t:'연락함'}}}));
-  const tm=addD(t,1);
-  mk('remind','내일 수업 리마인드 (참고)','b',D.lessons.filter(l=>l.date===tm&&l.state==='booked').flatMap(l=>l.mids.map(mid=>memById(mid)&&!snz('remind',l.id+mid)?{label:nm(mid),sub:l.start+' 수업',btns:[{act:'member',id:mid,t:'열기'}],contact:[memById(mid),'remind'],done:{k:'remind',id:l.id+mid,days:0,t:'보냄'}}:null)));
   return G;
 }
 const bt=o=>`<button class="btn sm" data-act="${o.act}" data-id="${o.id||''}" data-mid="${o.mid||''}" type="button">${o.t}</button>`;
@@ -899,7 +897,7 @@ function xTpl(k,m){const H=m.name+'님, 안녕하세요 뉴트럴바디핏입니
   return ''}
 /* --- 19. 문자 차례로 보내기 --- */
 const XQ={k:'',i:0,L:[]};
-function xqList(k){if(k==='book')return x2Nobook().map(m=>({m,k:'book'}));if(k==='remind')return todoList().filter(g=>g.k==='remind').flatMap(g=>g.items).map(it=>({m:it.contact[0],k:'remind'}));if(k==='back')return xComeback().map(m=>({m,k:'back'}));if(k==='renew')return todoList().filter(g=>g.k==='renew').flatMap(g=>g.items).map(it=>({m:it.contact&&it.contact[0],k:it.contact&&it.contact[1]||'renew'})).filter(x=>x.m);
+function xqList(k){if(k==='back')return xComeback().map(m=>({m,k:'back'}));if(k==='renew')return todoList().filter(g=>g.k==='renew').flatMap(g=>g.items).map(it=>({m:it.contact&&it.contact[0],k:it.contact&&it.contact[1]||'renew'})).filter(x=>x.m);
   if(k==='risk')return xRisk().map(x=>({m:x.m,k:'idle'}));return []}
 function xqShow(){const x=XQ.L[XQ.i];if(!x){closeDlg();toast('문자 보내기를 마쳤어요.');return}const txt=tplText(x.k,x.m);
   openDlg(`<h2>문자 ${XQ.i+1}/${XQ.L.length} · ${esc(x.m.name)}</h2><p class="sub">${ph(x.m)?esc(ph(x.m)):'연락처가 없어요'}</p><div class="tg" style="white-space:pre-wrap">${esc(txt)}</div><div class="acts">${ph(x.m)?`<a class="btn pri" style="margin-left:0" href="sms:${ph(x.m)}?body=${encodeURIComponent(txt)}" data-act="xqnext" data-d="1">문자 열기 → 다음</a>`:''}<button class="btn" data-act="xqnext" data-d="0" type="button">건너뛰기</button><button class="btn" data-act="close" type="button">그만하기</button></div><p class="hint">문자 앱이 열리면 보낸 뒤 이 앱으로 돌아와 주세요. “문자 열기”를 누르면 해당 회원은 ‘연락함’으로 처리돼요.</p>`)}
@@ -925,11 +923,8 @@ const DOWN=['일','월','화','수','목','금','토'];
 const det=(t,b)=>`<details class="tg" style="padding:12px 16px"><summary style="font-weight:700;cursor:pointer">${t}</summary><div style="margin-top:10px">${b}</div></details>`;
 const bar=(k,v,mx,txt)=>`<div class="row"><span>${esc(k)}</span><div class="track"><div style="width:${mx?Math.max(0,Math.round(v/mx*100)):0}%"></div></div><span class="n" style="text-align:right">${txt??v}</span></div>`;
 const unitPrice=()=>{const ps=D.passes.filter(p=>(+p.count||0)>0&&(+p.amount||0)>0&&diff(p.date,today())<=180);const c=ps.reduce((a,p)=>a+ +p.count,0);return c?ps.reduce((a,p)=>a+ +p.amount,0)/c:0};
-function x2Nobook(){const t=today();return D.members.filter(m=>m.status==='진행중'&&remain(m)>0&&!snz('book',m.id)&&!D.lessons.some(l=>l.mids.includes(m.id)&&l.state==='booked'&&l.date>=t)&&(()=>{const lv=lastVisit(m);return !lv||diff(lv,t)<45})())}
 function x2Stale(){const t=today();return D.leads.filter(l=>['문의','체험 예약','체험 완료','상담 중','연락 전'].includes(l.status)&&!snz('stale',l.id)&&(!l.next||l.next<addD(t,-7))&&diff(l.when||l.created||t,t)>=7)}
-function x2Home(){const o=[],nb=x2Nobook(),st=x2Stale(),tm=addD(today(),1),tl=D.lessons.filter(l=>l.date===tm&&l.state==='booked').length;
-  if(tl)o.push(`<div class="banner"><span>📲 내일 수업 ${tl}건 — 전날 안내 문자를 차례로 보낼 수 있어요.</span><button class="btn pri sm" data-act="xq" data-k="remind" type="button">내일 수업 안내</button></div>`);
-  if(nb.length)o.push(xbox(`📆 다음 수업 예약이 없는 회원 <span class="pill">${nb.length}</span>`,nb.slice(0,6).map(m=>xit(m.name,`잔여 ${remain(m)}회 · 예약된 수업 없음`,memBtn(m)+smsBtn(m,'book')+doneBtn('book',m.id,5,'안내함'))).join('')+(nb.length>6?`<div class="it mute">외 ${nb.length-6}명</div>`:'')+`<div class="acts" style="margin:8px 12px"><button class="btn sm" data-act="xq" data-k="book" type="button">문자 차례로 보내기</button></div>`));
+function x2Home(){const o=[],st=x2Stale();
   if(st.length)o.push(xbox(`⏳ 멈춰 있는 상담 <span class="pill">${st.length}</span>`,st.slice(0,6).map(l=>xit(l.name,`${l.status} · ${diff(l.when||l.created,today())}일째 · 다음 연락일 ${l.next?fmtD(l.next):'없음'}`,`<button class="btn sm" data-act="lead" data-id="${l.id}" type="button">열기</button>`+(ph(l)?`<a class="btn sm" href="sms:${ph(l)}?body=${encodeURIComponent(tplText(['체험 완료','상담 중'].includes(l.status)?'trial':'lead',l))}">💬</a>`:'')+doneBtn('stale',l.id,5,'확인함'))).join('')));
   return o.length?`<div style="margin-top:12px;display:grid;gap:12px">${o.join('')}</div>`:''}
 function x2Rev(mo){const t=today(),sum=a=>a.reduce((x,p)=>x+(+p.amount||0),0),out=[];
@@ -1004,8 +999,8 @@ Object.assign(ACT,{
  xday:()=>{const t=x6Day();openDlg(`<h2>📋 오늘·내일 일정</h2><textarea class="f" id="xmt" rows="12" readonly>${esc(t)}</textarea><div class="acts"><button class="btn" data-act="close" type="button">닫기</button><button class="btn" data-act="xcopy" type="button">복사</button><button class="btn pri" data-act="xshare" type="button">공유</button></div>`)}
 });
 
-function xMore(){const n=xRisk().length+xMiles().length+xComeback().length+xAudit().reduce((a,x)=>a+x.L.length,0)+x2Nobook().length+x2Stale().length;
-  return `<details class="tg" id="xmore" style="margin-top:14px;padding:12px 16px"${ui.more?' open':''} ontoggle="ui.more=this.open"><summary style="font-weight:700;cursor:pointer;font-size:17px">🔎 더 살펴볼 것 <span class="pill ${n?'r':''}">${n}</span></summary><div style="margin-top:6px;color:var(--mute);font-size:13px">챙길 회원 · 복귀 · 데이터 점검 · 예약 없는 회원 · 멈춘 상담 · 요일별 수업 등</div>${xHomeMid()}${x2Home()}${x3Home()}${x4Home()}</details>`}
+function xMore(){const n=xRisk().length+xMiles().length+xComeback().length+xAudit().reduce((a,x)=>a+x.L.length,0)+x2Stale().length;
+  return `<details class="tg" id="xmore" style="margin-top:14px;padding:12px 16px"${ui.more?' open':''} ontoggle="ui.more=this.open"><summary style="font-weight:700;cursor:pointer;font-size:17px">🔎 더 살펴볼 것 <span class="pill ${n?'r':''}">${n}</span></summary><div style="margin-top:6px;color:var(--mute);font-size:13px">챙길 회원 · 복귀 · 데이터 점검 · 멈춘 상담 · 요일별 수업 등</div>${xHomeMid()}${x2Home()}${x3Home()}${x4Home()}</details>`}
 /* ===== EXT7: 수업 예약·완료 흐름 ===== */
 function xRecent(l){if(l)return '';const seen=[],act=new Set(D.members.filter(isActive).map(m=>m.id));for(let i=D.lessons.length-1;i>=0&&seen.length<5;i--){const id=D.lessons[i].mids[0];if(act.has(id)&&!seen.includes(id))seen.push(id)}
   return seen.length?`<div class="chips" style="margin:2px 0 8px"><span class="mute" style="font-size:12px;align-self:center">최근</span>${seen.map(id=>`<button type="button" class="chipb" data-act="xpickm" data-id="${id}">${esc(nm(id))}</button>`).join('')}</div>`:''}
@@ -1408,8 +1403,8 @@ function xNextAct(){const t=today(),un=xUnproc().length,ld=D.leads.filter(l=>lOp
   if(upd>0)o.push(['💳',`받을 미수금 ${won(upd)}`,'']);
   return o.length?`<div class="banner" style="display:block"><b>👉 오늘 먼저 할 일</b>${o.slice(0,3).map(x=>`<div style="margin-top:6px">${x[0]} ${x[1]} ${x[2]}</div>`).join('')}${xTodayBar()}</div>`:`<div class="banner" style="display:block"><b>✔ 급한 일은 없어요</b>${xTodayBar()}</div>`}
 const _xht14=xHomeTop;xHomeTop=function(){return `<div style="margin:12px 0 0">${xNextAct()}</div>`+_xht14.apply(this,arguments)};
-const _xm14=xMore;xMore=function(){let h=_xm14.apply(this,arguments);const p=[['이탈 위험',xRisk().length],['축하',xMiles().length],['복귀',xComeback().length],['데이터 점검',xAudit().reduce((a,x)=>a+x.L.length,0)],['예약 없음',x2Nobook().length],['멈춘 상담',x2Stale().length]].filter(x=>x[1]).map(x=>x[0]+' '+x[1]).join(' · ');
-  return h.replace('챙길 회원 · 복귀 · 데이터 점검 · 예약 없는 회원 · 멈춘 상담 · 요일별 수업 등',p||'지금 특별히 볼 것은 없어요')};
+const _xm14=xMore;xMore=function(){let h=_xm14.apply(this,arguments);const p=[['이탈 위험',xRisk().length],['축하',xMiles().length],['복귀',xComeback().length],['데이터 점검',xAudit().reduce((a,x)=>a+x.L.length,0)],['멈춘 상담',x2Stale().length]].filter(x=>x[1]).map(x=>x[0]+' '+x[1]).join(' · ');
+  return h.replace('챙길 회원 · 복귀 · 데이터 점검 · 멈춘 상담 · 요일별 수업 등',p||'지금 특별히 볼 것은 없어요')};
 document.addEventListener('toggle',e=>{if(e.target&&e.target.id==='xmore'){D.cfg.moreOpen=!!e.target.open;save()}},true);
 if(D.cfg.moreOpen)ui.more=true;
 const HC_PRESET={simple:['🎉','💤','🧹','📆','🗓','👥'],all:[]};
@@ -1503,10 +1498,10 @@ function xFreeSlots(){const out=[],now=nowMin(),o=Math.ceil(toM(D.cfg.open||'07:
   for(let d=0;d<3&&out.length<6;d++){const day=addD(today(),d);for(let m=o;m+60<=c&&out.length<6;m+=60){if(d===0&&m<=now)continue;if(!xOver(day,toT(m),50).length)out.push([day,toT(m)])}}return out}
 const _vs16=vSched;vSched=function(){let h=_vs16.apply(this,arguments);
   const days=[...Array(7)].map((_,i)=>addD(ui.week,i)),L=D.lessons.filter(l=>l.date>=days[0]&&l.date<=days[6]&&l.state!=='cancel'),dn=L.filter(l=>l.state==='done').length,bk=L.filter(l=>l.state==='booked').length,ns=L.filter(l=>l.state==='noshow').length;
-  const tm=addD(today(),1),rm=D.lessons.filter(l=>l.date===tm&&l.state==='booked').length,fs=xFreeSlots();
+  const tm=addD(today(),1),fs=xFreeSlots();
   const pend=D.lessons.filter(l=>l.date===today()&&l.state==='booked'&&toM(l.start)+(l.len||50)<=nowMin()).length;
   const row=`<div class="tg xpad" style="margin:8px 0;padding-top:10px"><div style="font-size:14px">이 주 수업 <b>${L.length}건</b> · 완료 ${dn} · 예정 ${bk}${ns?' · 노쇼 '+ns:''}</div>
-  <div class="chips" style="margin-top:8px"><input class="f" type="date" id="xjump" aria-label="날짜로 이동" style="width:auto;margin:0"><button class="btn sm" data-act="xjump" type="button">이동</button>${rm?`<button class="btn sm" data-act="xq" data-k="remind" type="button">💬 내일 리마인드 (${rm})</button>`:''}${pend?`<button class="btn sm pri" data-act="xdoneall" type="button">✔ 끝난 수업 ${pend}건 완료 처리</button>`:''}<button class="btn sm" data-act="xday" type="button">📋 오늘·내일 일정 복사</button></div>
+  <div class="chips" style="margin-top:8px"><input class="f" type="date" id="xjump" aria-label="날짜로 이동" style="width:auto;margin:0"><button class="btn sm" data-act="xjump" type="button">이동</button>${pend?`<button class="btn sm pri" data-act="xdoneall" type="button">✔ 끝난 수업 ${pend}건 완료 처리</button>`:''}<button class="btn sm" data-act="xday" type="button">📋 오늘·내일 일정 복사</button></div>
   ${fs.length?`<div style="margin-top:8px;font-size:13px" class="mute">비어 있는 시간 (누르면 예약)</div><div class="chips">${fs.map(([d,t])=>`<button class="chipb" data-act="xfree" data-d="${d}" data-t="${t}" type="button">${d===today()?'오늘':d===tm?'내일':fmtD(d)} ${t}</button>`).join('')}</div>`:''}</div>`;
   return h.replace('<div class="scroll"><div class="cal">',row+'<div class="scroll"><div class="cal">').replace('흐린 칸=완료','주황 테두리=잔여 2회 이하 · 흐린 칸=완료')};
 const _r16=render;render=function(){_r16.apply(this,arguments);try{if(ui.tab==='sched'){
@@ -2182,7 +2177,7 @@ document.addEventListener('input',e=>{const t=e.target,f=$('#dlg #f');if(t.id===
 document.addEventListener('change',e=>{if($('#xtdays')&&e.target.closest&&e.target.closest('#dlg #f'))setTimeout(xPayPv,0)});
 })();
 /* ===== EXT5: 홈 카드 보이기/숨기기 ===== */
-const HC=[['🧭','이번 주 챙길 회원'],['🎉','횟수 달성 축하'],['💤','복귀 대상'],['🧹','데이터 점검'],['📆','예약 없는 회원'],['⏳','멈춰 있는 상담'],['🗓','이번 주 요일별 수업'],['👥','회원 구성·만기 캘린더'],['🔥','연락 우선순위']];
+const HC=[['🧭','이번 주 챙길 회원'],['🎉','횟수 달성 축하'],['💤','복귀 대상'],['🧹','데이터 점검'],['⏳','멈춰 있는 상담'],['🗓','이번 주 요일별 수업'],['👥','회원 구성·만기 캘린더'],['🔥','연락 우선순위']];
 function xHideApply(){if(ui.tab!=='home')return;const h=(D.cfg&&D.cfg.hide)||{};$$('#view .tg').forEach(el=>{const t=(el.querySelector('h3,summary')||{}).textContent||'';const k=HC.find(x=>t.trim().startsWith(x[0]));el.style.display=k&&h[k[0]]?'none':''})}
 const _render=render;render=function(){_render.apply(this,arguments);try{xHideApply()}catch(e){}};
 function xHcDlg(){const h=(D.cfg&&D.cfg.hide)||{};openDlg(`<h2>홈 카드 보이기 설정</h2><p class="sub">안 보셔도 되는 카드는 꺼 두세요. 데이터는 그대로 있어요.</p>${HC.map(([k,t])=>`<label style="display:flex;gap:10px;align-items:center;padding:8px 0"><input type="checkbox" data-act="xhc" data-k="${k}" ${h[k]?'':'checked'} style="width:22px;height:22px"> ${k} ${t}</label>`).join('')}<div class="acts"><button class="btn" data-act="close" type="button">닫기</button></div>`)}
