@@ -336,16 +336,13 @@ function vHome(){
   const nw=ps.filter(p=>p.type==='신규').length,ng=+D.cfg.newGoal||5,rg=+D.cfg.reGoal||70;
   const rs=renewalStats([mo,monShift(mo,-1),monShift(mo,-2)]),rate=rs.rate==null?null:Math.round(rs.rate*100);
   const G=todoList(),miss=G.filter(g=>g.tone!=='b').reduce((a,g)=>a+g.items.length,0),any=G.some(g=>g.items.length);
-  const tl=D.lessons.filter(l=>l.date===t&&l.state!=='cancel').sort((a,b)=>a.start.localeCompare(b.start));
-  const dn=tl.filter(l=>l.state==='done').length,ns=tl.filter(l=>l.state==='noshow').length,bk=tl.filter(l=>l.state==='booked').length;
   const todayPay=sum(D.passes.filter(p=>p.date===t)),un=D.passes.reduce((a,p)=>a+(+p.unpaid||0),0);
   const lb=D.cfg.lastBackup,stale=(D.members.length+D.passes.length>0)&&(!lb||diff(lb,t)>=(+D.cfg.backupDays||7));
   const pct=(a,b)=>b?Math.min(100,Math.round(a/b*100)):0;
   const kpi=(cls,tt,v,sub,bar)=>`<div class="kpi ${cls}"><div class="t">${tt}</div><div class="v">${v}</div>${bar==null?'':`<div class="pbar"><i style="width:${bar}%"></i></div>`}<div class="s">${sub}</div></div>`;
-  const lrow=l=>`<div class="it"><div class="b"><b>${l.start} · ${esc(names(l.mids))}</b><small>${l.kind==='2:1'?'2:1 · ':''}${l.state==='done'?'✔ 완료':l.state==='noshow'?'노쇼':'예정'} · 잔여 ${l.mids.map(id=>memById(id)?remain(memById(id))+'회':'-').join('/')}</small></div><div class="acts2">${l.state==='done'?`<button class="btn sm" data-act="lq" data-id="${l.id}" data-s="booked" type="button">↩ 취소</button>`:`<button class="btn sm pri" data-act="lq" data-id="${l.id}" data-s="done" type="button">✔ 완료</button>${l.state==='noshow'?'':`<button class="btn sm" data-act="lq" data-id="${l.id}" data-s="noshow" type="button">노쇼</button>`}`}<button class="btn sm" data-act="lesson" data-id="${l.id}" type="button">상세</button></div></div>`;
   const diffTxt=prev?(rev>=prev?'+':'')+Math.round((rev-prev)/prev*100)+'%':'-';
   return `${stale?`<div class="banner"><b>💾 ${lb?'마지막 백업 '+diff(lb,t)+'일 전이에요.':'아직 백업을 받은 적이 없어요.'} 데이터는 이 기기에만 저장돼요.</b><button class="btn pri sm" data-act="shareBackup" type="button">지금 백업·공유</button></div>`:''}
-  <div class="hello"><div><h2>${fmtD(t)} · 오늘 수업 ${tl.filter(l=>l.state!=='noshow').length}건</h2><div class="mute" style="font-size:14px">완료 ${dn} · 예정 ${bk}${ns?' · 노쇼 '+ns:''} · 오늘 결제 ${won(todayPay)}</div></div>
+  <div class="hello"><div><h2>오늘 결제 ${won(todayPay)}</h2></div>
   <div class="sp"><button class="btn pri" data-act="book" type="button">+ 예약</button><button class="btn" data-act="payAny" type="button">+ 결제</button><button class="btn" data-act="lead" type="button">+ 상담</button><button class="btn" data-act="member" type="button">+ 회원</button></div></div>
   <div class="kpis">
    ${kpi(rev>=goal&&goal?'good':'','이번 달 매출',won(rev),`목표 ${won(goal)} · ${pct(rev,goal)}% · 지난달 대비 ${diffTxt}`,pct(rev,goal))}
@@ -354,8 +351,7 @@ function vHome(){
    ${kpi(miss?'bad':'good','관리 누락',miss+'건',un?`목표 0건 · 미수금 합계 ${won(un)}`:'목표 0건',null)}
   </div>
   ${xHomeTop()}
-  <div class="grid2" style="margin-top:14px"><aside><h2>오늘 수업</h2><div class="tg" style="margin-top:0">${tl.length?tl.map(lrow).join(''):'<div class="it mute">오늘 예약이 없어요.</div>'}</div></aside>
-  <div><h2>오늘 할 일</h2>${any?G.filter(g=>g.items.length).map(g=>`<div class="tg"><h3>${g.tone==='r'?'🔴':g.tone==='o'?'🟠':'🔵'} ${g.title} <span class="pill ${g.tone==='r'?'r':''}">${g.items.length}</span></h3>${g.items.slice(0,8).map(it=>`<div class="it"><div class="b"><b>${esc(it.label)}</b><small>${esc(it.sub)}</small></div><div class="acts2">${(it.btns||[]).map(bt).join('')}${it.contact?contactBtns(it.contact[0],it.contact[1]):''}${it.done?`<button class="btn sm" data-act="snz" data-k="${it.done.k}" data-id="${esc(it.done.id)}" data-d="${it.done.days}" type="button">✓ ${it.done.t}</button>`:''}</div></div>`).join('')}${g.items.length>8?`<div class="it mute">외 ${g.items.length-8}건</div>`:''}</div>`).join(''):'<div class="okbox">✅ 오늘 처리할 항목이 없어요. 관리 누락 0건이에요.</div>'}</div></div>${xMore()}`;
+  <div id="xtodo" style="margin-top:14px"><h2>오늘 할 일</h2>${any?G.filter(g=>g.items.length).map(g=>`<div class="tg"><h3>${g.tone==='r'?'🔴':g.tone==='o'?'🟠':'🔵'} ${g.title} <span class="pill ${g.tone==='r'?'r':''}">${g.items.length}</span></h3>${g.items.slice(0,8).map(it=>`<div class="it"><div class="b"><b>${esc(it.label)}</b><small>${esc(it.sub)}</small></div><div class="acts2">${(it.btns||[]).map(bt).join('')}${it.contact?contactBtns(it.contact[0],it.contact[1]):''}${it.done?`<button class="btn sm" data-act="snz" data-k="${it.done.k}" data-id="${esc(it.done.id)}" data-d="${it.done.days}" type="button">✓ ${it.done.t}</button>`:''}</div></div>`).join('')}${g.items.length>8?`<div class="it mute">외 ${g.items.length-8}건</div>`:''}</div>`).join(''):'<div class="okbox">✅ 오늘 처리할 항목이 없어요. 관리 누락 0건이에요.</div>'}</div>${xMore()}`;
 }
 
 /* ---------- 일정 ---------- */
@@ -1395,13 +1391,12 @@ const _ld14=leadDlg;leadDlg=function(id){_ld14.apply(this,arguments);try{const f
 /* 상담 탭 패치는 vLead 본문 치환으로 적용됨 */
 
 /* ---- 홈 카드 정리 ---- */
-function xTodayBar(){const t=today(),L=D.lessons.filter(l=>l.date===t&&l.state!=='cancel'),d=L.filter(l=>l.state==='done').length,n=L.length;return n?`<div style="margin-top:8px;font-size:14px">오늘 수업 <b>${d}/${n}</b> 완료<div class="pbar"><i style="width:${Math.round(d/n*100)}%"></i></div></div>`:''}
 function xNextAct(){const t=today(),un=xUnproc().length,ld=D.leads.filter(l=>lOpen(l)&&l.next&&l.next<=t).length,upd=D.passes.reduce((a,p)=>a+(+p.unpaid||0),0),fu=xRnFollowDue?xRnFollowDue():0;
   const o=[];if(un)o.push(['⚠',`처리 안 된 지난 수업 ${un}건 — 아래에서 완료·노쇼를 정해 주세요`,'']);
   if(ld)o.push(['📞',`오늘 연락할 상담 ${ld}건`,`<button class="btn sm pri" data-act="xgolead" type="button">상담 탭 열기</button>`]);
   if(fu)o.push(['🔁',`재등록 후속 연락 ${fu}건`,`<button class="btn sm pri" data-act="xrc" type="button">재등록 센터</button>`]);
   if(upd>0)o.push(['💳',`받을 미수금 ${won(upd)}`,'']);
-  return o.length?`<div class="banner" style="display:block"><b>👉 오늘 먼저 할 일</b>${o.slice(0,3).map(x=>`<div style="margin-top:6px">${x[0]} ${x[1]} ${x[2]}</div>`).join('')}${xTodayBar()}</div>`:`<div class="banner" style="display:block"><b>✔ 급한 일은 없어요</b>${xTodayBar()}</div>`}
+  return o.length?`<div class="banner" style="display:block"><b>👉 오늘 먼저 할 일</b>${o.slice(0,3).map(x=>`<div style="margin-top:6px">${x[0]} ${x[1]} ${x[2]}</div>`).join('')}</div>`:`<div class="banner" style="display:block"><b>✔ 급한 일은 없어요</b></div>`}
 const _xht14=xHomeTop;xHomeTop=function(){return `<div style="margin:12px 0 0">${xNextAct()}</div>`+_xht14.apply(this,arguments)};
 const _xm14=xMore;xMore=function(){let h=_xm14.apply(this,arguments);const p=[['이탈 위험',xRisk().length],['축하',xMiles().length],['복귀',xComeback().length],['데이터 점검',xAudit().reduce((a,x)=>a+x.L.length,0)],['멈춘 상담',x2Stale().length]].filter(x=>x[1]).map(x=>x[0]+' '+x[1]).join(' · ');
   return h.replace('챙길 회원 · 복귀 · 데이터 점검 · 멈춘 상담 · 요일별 수업 등',p||'지금 특별히 볼 것은 없어요')};
@@ -1846,7 +1841,7 @@ const _r=render;render=function(){_r.apply(this,arguments);try{if(ui.tab!=='home
  if(!tm)return;
  const L=D.leads.filter(l=>l.when===t&&!['등록 완료','거절','보류'].includes(l.status)).sort((a,b)=>(a.wt||'').localeCompare(b.wt||''));
  [...v.children].forEach(c=>{const tx=c.textContent;
-  const keep=c.classList.contains('banner')||c.classList.contains('hello')||c.id==='xtmb'||c.classList.contains('grid2')||/오늘 먼저 할 일|^📒/.test(tx.slice(0,20));
+  const keep=c.classList.contains('banner')||c.classList.contains('hello')||c.id==='xtmb'||c.id==='xtodo'||/오늘 먼저 할 일|^📒/.test(tx.slice(0,20));
   if(!keep)c.style.display='none'});
  if(L.length)$('#xtmb').insertAdjacentHTML('afterend',`<div class="tg" style="padding:10px 14px;margin:0 0 10px"><b>🆕 오늘 체험·상담 ${L.length}건</b><div class="chips" style="margin:6px 0 0">${L.map(l=>`<button type="button" class="pill" style="border:0;cursor:pointer" data-act="lead" data-id="${l.id}">${l.wt||'시간 미정'} ${esc(l.name)}</button>`).join('')}</div></div>`)
 }catch(e){console.error(e)}};
