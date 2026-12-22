@@ -2197,6 +2197,13 @@ Object.assign(ACT,{
  xlkset:()=>openDlg(`<h2>라카 개수</h2><label>센터에 있는 라카 수</label><input class="f" type="number" inputmode="numeric" id="xlkn" min="1" max="300" value="${total(holders())}"><p class="err" id="err"></p><div class="acts"><button class="btn" data-act="close" type="button">닫기</button><button class="btn pri" data-act="xlksave" type="button">저장</button></div>`),
  xlksave:()=>{const n=+$('#xlkn').value,mx=Math.max(0,...Object.keys(holders()).map(Number));if(!(Number.isInteger(n)&&n>=1&&n<=300))return $('#err').textContent='1~300 사이로 적어 주세요.';if(n<mx)return $('#err').textContent=`${mx}번을 쓰는 회원이 있어요. ${mx}개 이상으로 적어 주세요.`;D.cfg.lockers=n;save();closeDlg();render();toast('라카 개수를 저장했어요.')}});
 })();
+/* ===== EXT41: 홈 실입금·미수·순이익 ===== */
+(function(){
+const _h=xHomeTop;xHomeTop=function(){let c='';try{const mo=today().slice(0,7),S=xrvD(mo),tu=D.passes.reduce((a,p)=>a+(+p.unpaid||0),0),old=tu-S.un;
+ const f=(t,v,d,w)=>`<div style="min-width:0"><div class="mute" style="font-size:13px;font-weight:700">${t}</div><div class="${w?'warn':''}" style="font-size:19px;font-weight:800;overflow-wrap:anywhere">${v}</div><div class="mute" style="font-size:12px">${d}</div></div>`;
+ c=`<div class="tg" id="xcash" style="margin:12px 0 0;padding:12px 16px"><b>💰 ${+mo.slice(5)}월 실제 돈</b><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:8px">${f('실입금',won(S.cash),'이번 달 결제에서 미수를 뺀 금액')}${f('받을 돈(미수)',won(tu),old>0?`이번 달 ${won(S.un)} · 지난달까지 ${won(old)}`:tu?'이번 달 결제분':'미수 없음',tu>0)}${f('비용',won(S.cost),S.fixed?`고정비 추정 ${won(S.fixed)} 포함`:'입력한 비용 + 카드 수수료')}${f('순이익(추정)',won(S.profit),'매출 − 비용',S.profit<0)}</div>${S.fixed||!S.ex.length?`<div class="hint">⚠ ${S.ex.length?'이번 달 월세·관리비가 아직 입력되지 않아 추정값으로 계산했어요.':'이번 달 비용이 아직 입력되지 않아 순이익이 실제와 다를 수 있어요.'}</div>`:''}<div class="acts" style="justify-content:flex-start;margin-top:8px"><button class="btn sm" data-act="xcashgo" data-v="sum" type="button">매출 자세히</button><button class="btn sm" data-act="xcashgo" data-v="exp" type="button">비용 입력</button></div></div>`}catch(e){console.error(e)}return c+_h.apply(this,arguments)};
+Object.assign(ACT,{xcashgo:b=>{ui.tab='rev';ui.mon=today().slice(0,7);ui.rv=b.dataset.v;render();window.scrollTo(0,0)}});
+})();
 /* ===== EXT5: 홈 카드 보이기/숨기기 ===== */
 const HC=[['🔑','라카 현황'],['🧭','이번 주 챙길 회원'],['🎉','횟수 달성 축하'],['💤','복귀 대상'],['🧹','데이터 점검'],['⏳','멈춰 있는 상담'],['🗓','이번 주 요일별 수업'],['👥','회원 구성·만기 캘린더'],['🔥','연락 우선순위']];
 function xHideApply(){if(ui.tab!=='home')return;const h=(D.cfg&&D.cfg.hide)||{};$$('#view .tg').forEach(el=>{const t=(el.querySelector('h3,summary')||{}).textContent||'';const k=HC.find(x=>t.trim().startsWith(x[0]));el.style.display=k&&h[k[0]]?'none':''})}
