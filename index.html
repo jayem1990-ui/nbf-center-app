@@ -219,7 +219,7 @@ const remain=m=>{const b=passesOf(m).filter(p=>m.baseRemain==null||!p.hist).redu
 const payOnly=m=>passesOf(m).filter(p=>p.type!=='환불');
 const expiry=m=>{const e=[m.end,...payOnly(m).map(pEnd)].filter(Boolean).sort();return e.length?e[e.length-1]:''};
 const unpaid=m=>passesOf(m).reduce((a,p)=>a+(+p.unpaid||0),0);
-const expV=(e,mo)=>{const em=e.date.slice(0,7);if(!e.annual)return em===mo?(+e.amount||0):0;const d=(+mo.slice(0,4)-(+em.slice(0,4)))*12+(+mo.slice(5)-(+em.slice(5)));return d>=0&&d<12?(+e.amount||0)/12:0};
+const expV=(e,mo)=>{const em=e.date.slice(0,7);if(e.every)return em<=mo&&mo<=today().slice(0,7)&&(!e.until||mo<=e.until)?(+e.amount||0):0;if(!e.annual)return em===mo?(+e.amount||0):0;const d=(+mo.slice(0,4)-(+em.slice(0,4)))*12+(+mo.slice(5)-(+em.slice(5)));return d>=0&&d<12?(+e.amount||0)/12:0};
 const expFlag=e=>{if(e.amount>5e6)return true;const m=String(e.memo||'').match(/(\d+)\s*만/);return !!(m&&e.amount>=6*(+m[1])*1e4)};
 const isActive=m=>m.status==='진행중'||m.status==='휴면';
 function alertsOf(m){const a=[];const r=remain(m),e=expiry(m),dd=e?diff(today(),e):null,u=unpaid(m);
@@ -291,7 +291,7 @@ function vLead(){
 }
 
 /* ---------- 문자 템플릿 ---------- */
-const TPLS=[['unpaid','미수금 안내'],['renew','재등록 안내'],['expire','만기 임박'],['idle','오랜만의 안부'],['remind','수업 전날 리마인드'],['after','수업 후 피드백'],['noshow','노쇼 안내']];
+const TPLS=[['unpaid','미수금 안내'],['renew','재등록 안내'],['expire','만기 임박'],['idle','오랜만의 안부'],['noshow','노쇼 안내']];
 function tplText(k,m){
   {const x=xTpl(k,m);if(x)return x}
   if(k==='lead')return `${m.name}님, 안녕하세요 뉴트럴바디핏입니다 :) 문의 남겨 주셔서 감사해요. 체험·상담은 편한 시간에 맞춰 안내드릴게요. 원하시는 요일과 시간대를 알려 주세요!`;
@@ -550,8 +550,8 @@ function doImport(type,text,mode){
       const p={id:uid(),date:d,mids,label:nmx,type:g(r,i.t)||'재등록',product:g(r,i.p)||'PT',count:num(g(r,i.c)),unit:num(g(r,i.u)),amount:num(g(r,i.a)),method:g(r,i.me),unpaid:num(g(r,i.un)),start:dt(g(r,i.s)),end:dt(g(r,i.e)),memo:g(r,i.m),src:g(r,i.src),hist:true};
       const k=[p.date,p.mids.join()||p.label,p.count,p.amount].join('|');if(seen.has(k)){skip++;return}seen.add(k);D.passes.push(p);n++});
     if(made.length)notes.push('회원목록에 없는 이름 '+made.length+'명을 종료 회원으로 만들었어요: '+[...new Set(made)].slice(0,8).join(', ')+(made.length>8?' 외':''))}
-  if(type==='expenses'){const ann=[];if(mode==='rep')D.expenses=[];const i={d:C('날짜'),c:C('분류'),n:C('내용'),a:C('금액'),m:C('메모')};const seen=new Set(D.expenses.map(e=>[e.date,e.cat,e.desc,e.amount].join('|')));
-    t.data.forEach(r=>{const d=dt(g(r,i.d));if(!d)return;const e={id:uid(),date:d,cat:g(r,i.c)||'기타',desc:g(r,i.n),amount:num(g(r,i.a)),memo:g(r,i.m)};const k=[e.date,e.cat,e.desc,e.amount].join('|');if(seen.has(k)){skip++;return}seen.add(k);e.annual=expFlag(e);if(e.annual)ann.push(e.desc||e.cat);D.expenses.push(e);n++});if(ann.length)notes.push('연간 금액으로 보여 12개월 안분으로 표시한 비용: '+ann.join(', ')+' (비용 탭에서 바꿀 수 있어요)')}
+  if(type==='expenses'){const ann=[];if(mode==='rep')D.expenses=[];const i={d:C('날짜'),c:C('분류'),n:C('내용'),a:C('금액'),m:C('메모'),y:C('귀속'),pf:C('증빙')};const seen=new Set(D.expenses.map(e=>[e.orig?e.orig.date:e.date,e.cat,e.desc,e.orig?e.orig.amount:e.amount].join('|')));
+    t.data.forEach(r=>{const d=dt(g(r,i.d));if(!d)return;const e={id:uid(),date:d,cat:g(r,i.c)||'기타',desc:g(r,i.n),amount:num(g(r,i.a)),memo:g(r,i.m)};const k=[e.date,e.cat,e.desc,e.amount].join('|');if(seen.has(k)){skip++;return}seen.add(k);{const y=g(r,i.y),pf=g(r,i.pf);e.annual=y?/연간/.test(y):expFlag(e);if(pf&&!/없음|미/.test(pf))e.proof=true}if(e.annual)ann.push(e.desc||e.cat);D.expenses.push(e);n++});if(ann.length)notes.push('연간 금액으로 보여 12개월 안분으로 표시한 비용: '+ann.join(', ')+' (비용 탭에서 바꿀 수 있어요)')}
   if(type==='leads'){D.leads=[];const i={n:C('회원명'),t:C('구분'),c:C('수업수'),a:C('예상금액'),p:C('가능성'),s:C('진행상태'),m:C('메모')};
     t.data.forEach(r=>{const name=g(r,i.n);if(!name)return;D.leads.push({id:uid(),name,type:g(r,i.t),count:num(g(r,i.c)),amount:num(g(r,i.a)),prob:g(r,i.p)||'보통',status:g(r,i.s)||'연락 전',memo:g(r,i.m)});n++})}
   save();return `${IMPORTS[type][0]} ${n}건 가져왔어요${skip?` (중복 ${skip}건 건너뜀)`:''}.`+(notes.length?' ※ '+notes.join(' / '):'');
@@ -850,14 +850,7 @@ function xRev(mo){const sum=a=>a.reduce((x,p)=>x+(+p.amount||0),0),ps=D.passes.f
   return `<div class="grid2" style="margin:10px 0">
   <div class="tg xpad" style="margin:0"><h3 style="margin-top:0">⚖️ 손익분기</h3><div class="mute" style="font-size:14px">이번 달 비용 ${won(cost)} · 매출 ${won(rev)}</div><div style="margin-top:6px;font-weight:700;color:${gap>0?'var(--red)':'var(--pri)'}">${gap>0?`손익분기까지 ${won(gap)} 남았어요${dleft>0?` (하루 평균 ${won(gap/dleft)})`:''}`:`손익분기를 ${won(-gap)} 넘었어요`}</div></div>
   <div class="tg xpad" style="margin:0"><h3 style="margin-top:0">💳 객단가</h3><div class="mute" style="font-size:14px">신규 평균 ${nu.length?won(sum(nu)/nu.length):'-'} (${nu.length}건) · 재등록 평균 ${re2.length?won(sum(re2)/re2.length):'-'} (${re2.length}건)</div><div style="margin-top:6px">평균 1회 단가 <b>${unit?won(unit):'-'}</b></div></div></div>
-  <div class="tg xpad"><h3 style="margin-top:0">🔮 다음 달(${nm_.slice(5)}월) 만기 예정</h3>${due.length?`<div class="mute" style="font-size:14px">${due.length}명 만기 · 재등록률 ${Math.round(rate*100)}% 가정 시 약 ${Math.round(due.length*rate)}명 재등록 · 예상 재등록 매출 <b>${won(due.length*rate*avgRe)}</b>${avgRe?'':' (재등록 결제 기록이 없어 계산할 수 없어요)'}</div><div class="chips" style="margin-top:8px">${due.slice(0,8).map(m=>`<button class="chipb" data-act="member" data-id="${m.id}" type="button">${esc(m.name)} · ${fmtD(expiry(m))}</button>`).join('')}</div>`:'<div class="mute">다음 달 만기 예정인 회원이 없어요.</div>'}<div class="mute" style="font-size:12px;margin-top:6px">예상값은 최근 재등록률과 최근 재등록 결제 평균으로 단순 계산한 참고용이에요.</div></div>
-  <div class="acts" style="margin-bottom:12px"><button class="btn pri" data-act="xsettle" type="button">📒 월말 정산</button><button class="btn" data-act="xmonthly" type="button">📋 월말 요약 복사</button><button class="btn" data-act="xsrcview" type="button">🧲 유입 분석</button></div>`}
-function xMonthly(){const mo=ui.mon,sum=a=>a.reduce((x,p)=>x+(+p.amount||0),0),ps=D.passes.filter(p=>p.date.slice(0,7)===mo),rev=sum(ps),goal=+D.cfg.goal||0,nw=ps.filter(p=>p.type==='신규').length,rg=ps.filter(p=>p.type==='재등록').length;
-  const ex=D.expenses.filter(e=>expV(e,mo)>0),hasRent=ex.some(e=>e.cat==='월세·관리비'),fee=ps.reduce((a,p)=>a+(+p.amount||0)*(p.method==='카드'?(+D.cfg.feeCard||0)/100:0),0),cost=ex.reduce((a,e)=>a+expV(e,mo),0)+(hasRent?0:(+D.cfg.fixed||0))+fee;
-  const rs=renewalStats([mo]),un=D.passes.reduce((a,p)=>a+(+p.unpaid||0),0),nm_=monShift(mo,1),due=D.members.filter(m=>m.status==='진행중'&&expiry(m)&&expiry(m).slice(0,7)===nm_).length;
-  const L=D.leads.filter(l=>(l.type||'신규')==='신규'&&(l.when||l.created||'').slice(0,7)===mo),w=L.filter(l=>l.status==='등록 완료').length,ns=D.lessons.filter(l=>l.date.slice(0,7)===mo&&l.state==='noshow').length,dn=D.lessons.filter(l=>l.date.slice(0,7)===mo&&l.state==='done').length;
-  return [`[${mo.replace('-','년 ')}월 센터 정리]`,`· 매출 ${won(rev)}${goal?` (목표 ${won(goal)}의 ${Math.round(rev/goal*100)}%)`:''}`,`· 비용 ${won(cost)} · 순수익 ${won(rev-cost)}`,`· 신규 ${nw}명 (목표 ${+D.cfg.newGoal||5}명) · 재등록 ${rg}건`,`· 재등록률 ${rs.rate==null?'집계 전':Math.round(rs.rate*100)+'% (만기 '+rs.n+'건 중 '+rs.r+'건)'} (목표 ${+D.cfg.reGoal||70}%)`,`· 수업 완료 ${dn}회 · 노쇼 ${ns}회`,`· 신규 상담 ${L.length}건 중 등록 ${w}건`,`· 미수금 합계 ${won(un)}`,`· 다음 달 만기 예정 ${due}명`].join('\n')}
-
+  <div class="acts" style="margin-bottom:12px"><button class="btn pri" data-act="xsettle" type="button">📒 월말 정산</button><button class="btn" data-act="xown" type="button">📋 월간 보고서</button><button class="btn" data-act="xsrcview" type="button">🧲 유입 분석</button></div>`}
 /* --- 유입 분석 --- */
 function xSrcData(from){const by={},get=k=>by[k]=by[k]||{k,lead:0,trial:0,win:0,mem:0,rev:0,re:0,nw:0};
   D.leads.filter(l=>(l.type||'신규')==='신규'&&(!from||(l.when||l.created||'')>=from)).forEach(l=>{const o=get(srcNorm(l.src)||'미기재');o.lead++;if(['체험 예약','체험 완료','상담 중','등록 완료'].includes(l.status))o.trial++;if(l.status==='등록 완료')o.win++});
@@ -903,7 +896,6 @@ const XACT={
  xsrc:()=>{const n=srcPending();if(!n)return toast('정리할 값이 없어요.');if(!confirm(`유입경로 ${n}건을 정리할까요?\n\n· 네이버·블로그 → 네이버플레이스\n· 내 지인 → 지인소개\n· 기존회원 가족 → 기존회원\n\n원래 값은 각 기록의 메모에 남겨요.`))return;try{localStorage.setItem('nbf_snap_~clean',dataJson())}catch(e){}const r=srcFixAll();save();render();toast(`정리했어요 · 회원 ${r.m} · 상담 ${r.l} · 결제 ${r.p}건`)},
  xsrcview:()=>openDlg(`<h2>🧲 유입 분석</h2>${xSrcView()}<div class="acts"><button class="btn" data-act="close" type="button">닫기</button></div>`,true),
  xsp:b=>{ui.sp=b.dataset.p;openDlg(`<h2>🧲 유입 분석</h2>${xSrcView()}<div class="acts"><button class="btn" data-act="close" type="button">닫기</button></div>`,true)},
- xmonthly:()=>{const t=xMonthly();openDlg(`<h2>📋 월말 정리</h2><textarea class="f" id="xmt" rows="11" readonly>${esc(t)}</textarea><div class="acts"><button class="btn" data-act="close" type="button">닫기</button><button class="btn" data-act="xcopy" type="button">복사</button><button class="btn pri" data-act="xshare" type="button">공유</button></div>`)},
  xcopy:()=>{const v=$('#xmt').value;(navigator.clipboard?navigator.clipboard.writeText(v):Promise.reject()).then(()=>toast('복사했어요.'),()=>{$('#xmt').select();document.execCommand&&document.execCommand('copy');toast('복사했어요.')})},
  xshare:()=>{const v=$('#xmt').value;if(navigator.share)navigator.share({text:v}).catch(()=>{});else XACT.xcopy()},
  xaud:b=>{const g=xAudit().find(x=>x.t===b.dataset.t);if(!g)return;openDlg(`<h2>${esc(g.t)} · ${g.L.length}명</h2><div class="list">${g.L.map(m=>`<button type="button" class="item" data-act="member" data-id="${m.id}"><span>${esc(m.name)}</span></button>`).join('')}</div><div class="acts"><button class="btn" data-act="close" type="button">닫기</button></div>`)},
@@ -930,12 +922,6 @@ function x2Rev(mo){const t=today(),sum=a=>a.reduce((x,p)=>x+(+p.amount||0),0),ou
   // 미소진 잔여
   const up=unitPrice(),act=D.members.filter(m=>m.status==='진행중'&&remain(m)>0),rm=act.reduce((a,m)=>a+remain(m),0);
   out.push(det('📦 아직 안 쓴 잔여 횟수',`진행중 회원 ${act.length}명이 ${rm}회를 남겨 두고 있어요.<br>최근 6개월 평균 1회 단가(${won(up)}) 기준으로 약 <b>${won(rm*up)}</b> 어치 수업이 남은 셈이에요. 이만큼은 앞으로 수업으로 채워야 하는 몫이라, 예약 관리가 곧 매출 관리예요.`));
-  // 요일·시간대
-  const L=D.lessons.filter(l=>['done','noshow'].includes(l.state)&&diff(l.date,t)<=90&&diff(l.date,t)>=0),wd=[0,1,2,3,4,5,6].map(i=>L.filter(l=>pd(l.date).getDay()===i).length),hr={};L.forEach(l=>{const h=l.start.slice(0,2);hr[h]=(hr[h]||0)+1});const hs=Object.entries(hr).sort((a,b)=>a[0]-b[0]),hm=Math.max(1,...hs.map(x=>x[1]));
-  out.push(det('🕒 요일·시간대 수업 분포 (최근 90일)',L.length?`<b>요일</b>${[1,2,3,4,5,6,0].map(i=>bar(DOWN[i],wd[i],Math.max(1,...wd),wd[i]+'건')).join('')}<b>시간대</b>${hs.map(([h,v])=>bar(h+'시',v,hm,v+'건')).join('')}<div class="mute" style="font-size:12px">한산한 요일·시간대는 체험·상담을 우선 배정하거나 이벤트 시간으로 쓰기 좋아요.</div>`:'수업 완료 기록이 쌓이면 보여요.'));
-  // 월 운영 지표
-  const LM=D.lessons.filter(l=>l.date.slice(0,7)===mo),c=s=>LM.filter(l=>l.state===s).length,d=c('done'),n=c('noshow'),x=c('cancel');
-  out.push(det(`📊 ${mo.slice(5)}월 수업 운영 지표`,`완료 ${d}회 · 노쇼 ${n}회 · 취소 ${x}회${d+n?` · 노쇼율 ${Math.round(n/(d+n)*100)}%`:''}${d+n+x?` · 취소율 ${Math.round(x/(d+n+x)*100)}%`:''}`));
   // 회원 유지
   const first=m=>{const ps=payOnly(m).map(p=>p.date).sort();return ps[0]||''},ms=D.members.filter(m=>m.status==='진행중'&&first(m)),avg=ms.length?ms.reduce((a,m)=>a+diff(first(m),t),0)/ms.length/30:0,dist=[0,1,2,3].map(k=>D.members.filter(m=>{const r=payOnly(m).filter(p=>p.type==='재등록').length;return k<3?r===k:r>=3}).length);
   out.push(det('🌱 회원 유지 기간·재등록 횟수',`진행중 회원은 첫 결제 후 평균 <b>${avg.toFixed(1)}개월</b> 이용 중이에요.<br>재등록 횟수별 회원: 0회 ${dist[0]}명 · 1회 ${dist[1]}명 · 2회 ${dist[2]}명 · 3회 이상 ${dist[3]}명<div class="mute" style="font-size:12px">첫 재등록을 넘기는 것이 장기 회원의 분수령이에요.</div>`));
@@ -951,7 +937,7 @@ function x3Top(){const r=D.members.map(m=>({m,v:passesOf(m).reduce((a,p)=>a+(+p.
   return det('🏆 누적 결제 상위 회원 TOP 5',r.length?r.map((x,i)=>bar((i+1)+'. '+x.m.name,x.v,r[0].v,won(x.v))).join('')+'<div class="mute" style="font-size:12px">오래 함께한 회원일수록 감사 인사와 작은 케어가 재등록으로 이어져요.</div>':'결제 기록이 쌓이면 보여요.')}
 function x3Lead(){const np=xNoPay();const t=today(),open=D.leads.filter(l=>!['등록 완료','거절','보류'].includes(l.status)),nn=open.filter(l=>!l.next),tr=D.leads.filter(l=>(l.type||'신규')==='신규'&&l.when&&l.created&&['체험 예약','체험 완료','상담 중','등록 완료'].includes(l.status)),w=tr.length?tr.reduce((a,l)=>a+Math.max(0,diff(l.created,l.when)),0)/tr.length:null;
   return `<div style="display:grid;gap:10px;margin:0 0 14px">${np.length?`<div class="alert" style="margin:0">“등록 완료”인데 결제 기록이 없는 상담이 <b>${np.length}건</b> 있어요. 결제를 등록해야 매출·잔여가 맞아요.<div class="chips" style="margin-top:8px">${np.slice(0,6).map(l=>`<button class="chipb" data-act="leadMem" data-id="${l.id}" type="button">${esc(l.name)} · 결제 등록</button>`).join('')}</div></div>`:''}${det('⏱ 상담 속도',`문의 후 체험·상담까지 평균 <b>${w==null?'-':w.toFixed(1)}일</b> (${tr.length}건 기준). 문의가 들어온 당일·이튿날 안에 체험 일정을 잡을수록 전환이 좋아요.<br>진행 중인 상담 ${open.length}건 중 <b>${nn.length}건</b>은 다음 연락일이 비어 있어요.${nn.length?`<div class="acts" style="margin-top:8px"><button class="btn sm" data-act="xnext3" type="button">비어 있는 건 3일 뒤로 일괄 지정</button></div>`:''}`)}</div>`}
-function x3Map(){openDlg(`<h2>📖 기능 지도</h2><div style="font-size:14px;line-height:1.7"><b>홈</b> 브리핑 · 신규/재등록 목표 · 미처리 수업 · 이번 주 챙길 회원 · 축하 · 복귀 · 데이터 점검 · 멈춘 상담<br><b>일정</b> 수업 예약·완료·노쇼<br><b>회원</b> 보기 선택(복귀 대상 포함) · 정렬 · 회원 상세(출석 그래프·소개)<br><b>매출</b> 손익분기 · 객단가 · 다음 달 만기 · 미수 경과 · 요일 분포 · 지난달 비교 · TOP 5 · 월말 정리 · 🧲 유입 분석<br><b>상담</b> 전환 현황 · 거절 사유 · 상담 속도<br><b>설정</b> 목표·비용·백업·되돌리기</div><div class="acts" style="margin-top:10px"><button class="btn sm" data-act="xday" type="button">📋 오늘·내일 일정 복사</button><button class="btn sm" data-act="xcsv" type="button">📤 회원·결제 CSV 내보내기</button></div><div class="acts"><button class="btn" data-act="close" type="button">닫기</button></div>`)}
+function x3Map(){openDlg(`<h2>📖 기능 지도</h2><div style="font-size:14px;line-height:1.7"><b>홈</b> 브리핑 · 신규/재등록 목표 · 미처리 수업 · 💰 실제 돈 · 🔮 다음 달 예상 · 이번 주 챙길 회원 · 축하 · 복귀 · 데이터 점검 · 멈춘 상담<br><b>일정</b> 수업 예약·완료·노쇼<br><b>회원</b> 보기 선택(복귀 대상 포함) · 정렬 · 회원 상세(출석 그래프·소개)<br><b>매출</b> 손익분기 · 객단가 · 미수 경과 · 지난달 비교 · TOP 5 · 🔁 매달 나가는 비용 · 📋 월간 보고서 · 🧲 유입 분석<br><b>상담</b> 전환 현황 · 거절 사유 · 상담 속도<br><b>설정</b> 목표·비용·백업·되돌리기</div><div class="acts" style="margin-top:10px"><button class="btn sm" data-act="xday" type="button">📋 오늘·내일 일정 복사</button><button class="btn sm" data-act="xcsv" type="button">📤 회원·결제 CSV 내보내기</button></div><div class="acts"><button class="btn" data-act="close" type="button">닫기</button></div>`)}
 function x3Home(){return `<div class="acts" style="margin:14px 0"><button class="btn sm" data-act="xmap" type="button">📖 기능 지도</button> <button class="btn sm" data-act="xtpl" type="button">💬 문자 템플릿</button> <button class="btn sm" data-act="xhcdlg" type="button">⚙ 홈 카드 설정</button></div>`}
 Object.assign(ACT,{xmap:x3Map,xnext3:()=>{const n=D.leads.filter(l=>!['등록 완료','거절','보류'].includes(l.status)&&!l.next);if(!n.length)return;if(!confirm(`다음 연락일이 비어 있는 상담 ${n.length}건을 3일 뒤로 지정할까요?`))return;try{localStorage.setItem('nbf_snap_~clean',dataJson())}catch(e){}n.forEach(l=>l.next=addD(today(),3));save();render();toast(n.length+'건에 지정했어요.')}});
 /* ===== EXT3 END ===== */
@@ -1184,7 +1170,7 @@ Object.assign(ACT,{
  xclose:()=>{const mo=ui.mon;D.cfg.closed=D.cfg.closed||{};if(D.cfg.closed[mo]){delete D.cfg.closed[mo];save();return xSettle()}
   if(!confirm(mo+' 정산을 마감할까요?\n마감해도 수정은 할 수 있지만, 마감한 달의 결제·비용을 고치면 확인창이 떠요.'))return;D.cfg.closed[mo]=today();save();xSettle();toast('마감했어요.')},
  xcsvpay:()=>{const mk=xMk(),S=xSetData(ui.mon);x6Dl('센터_결제_'+ui.mon+'.csv',xCsvRows([['결제일','회원','구분','상품','횟수','1회단가','금액','미수','실입금','결제수단','카드수수료(추정)','현금영수증 확인','유입경로'],...S.ps.sort((a,b)=>a.date.localeCompare(b.date)).map(p=>{const n=names(p.mids);return [p.date,mk?n.split('·').map(maskN).join('·'):n,p.type,p.product,p.count,p.unit,p.amount,p.unpaid||0,(+p.amount||0)-(+p.unpaid||0),p.method,p.method==='카드'?Math.round((+p.amount||0)*(+D.cfg.feeCard||0)/100):0,['현금','이체'].includes(p.method)?(p.rcpt?'확인':'미확인'):'',p.src||'']})]))},
- xcsvexp:()=>{const S=xSetData(ui.mon);x6Dl('센터_지출_'+ui.mon+'.csv',xCsvRows([['날짜','분류','내용','입력금액','이달 반영액','연간분(월할)','증빙 확인'],...S.ex.sort((a,b)=>a.date.localeCompare(b.date)).map(e=>[e.date,e.cat,e.desc||'',e.amount,Math.round(expV(e,ui.mon)),e.annual?'예':'',e.proof?'확인':'미확인'])]))},
+ xcsvexp:()=>{const S=xSetData(ui.mon);x6Dl('센터_지출_'+ui.mon+'.csv',xCsvRows([['날짜','분류','내용','입력금액','이달 반영액','연간분(월할)','증빙 확인'],...S.ex.sort((a,b)=>a.date.localeCompare(b.date)).map(e=>[e.date,e.cat,e.desc||'',e.amount,Math.round(expV(e,ui.mon)),e.every?'매달':e.annual?'예':'',e.proof?'확인':'미확인'])]))},
  xcsvyear:()=>{const y=ui.mon.slice(0,4);x6Dl('센터_월별정산_'+y+'.csv',xCsvRows([['월','매출','실입금','미수','카드수수료','비용합계(수수료·고정비추정 포함)','순수익'],...[...Array(12)].map((_,i)=>{const S=xSetData(y+'-'+pad(i+1));return [y+'-'+pad(i+1),S.rev,S.real,S.unp,Math.round(S.fee),Math.round(S.cost),Math.round(S.net)]})]))},
  xsumtxt:()=>{const S=xSetData(ui.mon),by={};S.ps.forEach(p=>{by[p.method||'기타']=(by[p.method||'기타']||0)+(+p.amount||0)});const t=[`[${ui.mon.replace('-','년 ')}월 정산 요약]`,`· 매출 ${won(S.rev)} (결제 ${S.ps.length}건)`,`· 결제수단: ${Object.entries(by).map(([k,v])=>k+' '+won(v)).join(' / ')||'없음'}`,`· 미수 발생 ${won(S.unp)} · 실입금 ${won(S.real)}`,`· 카드 수수료(추정) ${won(S.fee)}`,`· 비용 ${won(S.exSum)}${S.fixed?' + 고정비 추정 '+won(S.fixed):''}`,`· 순수익(추정) ${won(S.net)} (${pctS(S.net,S.rev)})`,'※ 정리용 추정치이며 신고 금액이 아니에요.'].join('\n');
    openDlg(`<h2>📝 정산 요약</h2><textarea class="f" id="xmt" rows="9" readonly>${esc(t)}</textarea><div class="acts"><button class="btn" data-act="xsettle" type="button">뒤로</button><button class="btn" data-act="xcopy" type="button">복사</button><button class="btn pri" data-act="xshare" type="button">공유</button></div>`)}
@@ -1276,7 +1262,7 @@ const _se13=ACT.saveExp;ACT.saveExp=()=>{const f=$('#f');if(!f||!f.elements.desc
   const n=D.expenses.length,cont=xExpCont;xExpCont=false;_se13();
   if(D.expenses.length>n){const mo=d.slice(0,7),sum=D.expenses.filter(e=>!e.annual&&e.date.slice(0,7)===mo).reduce((a,e)=>a+e.amount,0);
     if(cont){expDlg();const g=$('#f');if(g)g.elements.date.value=d;toast('저장했어요 · '+mo.slice(5)+'월 비용 '+won(sum)+' · 이어서 입력')}else toast('저장했어요 · '+mo.slice(5)+'월 비용 '+won(sum))}};
-const xExpRecur=mo=>{const pm=xAddM(mo+'-01',-1).slice(0,7);return D.expenses.filter(e=>!e.annual&&e.date.slice(0,7)===pm&&['월세·관리비','통신·렌탈','보험·공과금'].includes(e.cat)&&!D.expenses.some(x=>!x.annual&&x.date.slice(0,7)===mo&&x.cat===e.cat&&(x.desc||'')===(e.desc||'')))};
+const xExpRecur=mo=>{const pm=xAddM(mo+'-01',-1).slice(0,7);return D.expenses.filter(e=>!e.annual&&e.date.slice(0,7)===pm&&['월세·관리비','통신·렌탈','보험·공과금'].includes(e.cat)&&!D.expenses.some(x=>!x.annual&&x.date.slice(0,7)===mo&&x.cat===e.cat&&(x.desc||'')===(e.desc||''))&&!D.expenses.some(x=>x.every&&xEvKey(x)===xEvKey(e)))};
 const xExpSum=mo=>{const ex=D.expenses.filter(e=>expV(e,mo)>0);if(!ex.length)return'';const t=ex.reduce((a,e)=>a+expV(e,mo),0),c={};ex.forEach(e=>c[e.cat]=(c[e.cat]||0)+expV(e,mo));const top=Object.entries(c).sort((a,b)=>b[1]-a[1]).slice(0,3).map(([k,v])=>`${esc(k)} ${won(v)}`).join(' · ');return`<div class="hint" style="margin:6px 0"><b>합계 ${won(t)}</b> (${ex.length}건) · ${top}</div>`};
 Object.assign(ACT,{
  xexa:b=>{const f=$('#f');if(!f)return;const v=+b.dataset.v;f.elements.amount.value=v?(+f.elements.amount.value||0)+v:'';xAmtPv()},
@@ -1508,7 +1494,7 @@ Object.assign(ACT,{
 });
 
 /* ---- 문자 템플릿 모음 ---- */
-const TC=[['수업','remind','수업 전날 리마인드'],['수업','after','수업 후 피드백'],['수업','noshow','노쇼 안내'],['수업','book','다음 수업 예약 유도'],['결제','unpaid','미수금 안내'],['결제','paid','결제 확인'],['재등록','renew','재등록 안내'],['재등록','expire','만기 임박'],['재등록','renew1','재등록 1차'],['재등록','renew2','재등록 2차'],['재등록','renew3','재등록 3차'],['관리','idle','오랜만의 안부'],['관리','back','복귀 안내'],['관리','milestone','횟수 달성 축하'],['관리','thanks','소개 감사'],['상담','lead','문의 응대'],['상담','trialbk','체험 예약 확인'],['상담','trialrm','체험 전날'],['상담','close','체험 후 등록 안내'],['상담','lostlead','보류 후 안부']];
+const TC=[['수업','noshow','노쇼 안내'],['수업','book','다음 수업 예약 유도'],['결제','unpaid','미수금 안내'],['결제','paid','결제 확인'],['재등록','renew','재등록 안내'],['재등록','expire','만기 임박'],['재등록','renew1','재등록 1차'],['재등록','renew2','재등록 2차'],['재등록','renew3','재등록 3차'],['관리','idle','오랜만의 안부'],['관리','back','복귀 안내'],['관리','milestone','횟수 달성 축하'],['관리','thanks','소개 감사'],['상담','lead','문의 응대'],['상담','trialbk','체험 예약 확인'],['상담','trialrm','체험 전날'],['상담','close','체험 후 등록 안내'],['상담','lostlead','보류 후 안부']];
 const TCAT=['전체','자주 쓰는','수업','결제','재등록','관리','상담'];
 const XT={cat:'전체',k:'renew',who:'',edit:false};
 const XVARS=['{이름}','{잔여}','{만기}','{다음수업}','{체험일}'];
@@ -1604,16 +1590,16 @@ function xrvExp(mo){const S=xrvD(mo),f=ui.re,pm=xrvD(monShift(mo,-1));let L=S.ex
   if(f.c)L=L.filter(e=>e.cat===f.c);if(q)L=L.filter(e=>((e.desc||'')+(e.cat||'')).toLowerCase().includes(q));if(f.pf)L=L.filter(e=>!e.proof&&!e.annual);
   L.sort((a,b)=>f.s==='amt'?expV(b,mo)-expV(a,mo):b.date.localeCompare(a.date));
   const np=S.ex.filter(e=>!e.proof&&!e.annual).length,pcat=Object.fromEntries(xGrp(pm.ex,e=>e.cat,e=>expV(e,monShift(mo,-1)))),inc=cats.map(([k,v])=>[k,v-(pcat[k]||0)]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]).slice(0,3);
-  const ann=D.expenses.filter(e=>e.annual).map(e=>{const s=e.date.slice(0,7);return {e,s,end:monShift(s,11)}}).filter(x=>x.s<=mo&&mo<=x.end);
+  const ann=D.expenses.filter(e=>e.annual&&!e.every).map(e=>{const s=e.date.slice(0,7);return {e,s,end:monShift(s,11)}}).filter(x=>x.s<=mo&&mo<=x.end);
   const chip=(c,tx)=>`<button type="button" class="chipb" data-act="xre" data-c="${esc(c)}" aria-pressed="${f.c===c}">${tx}</button>`;
-  return `<div class="acts" style="margin:0 0 8px"><button class="btn pri sm" data-act="expAdd" type="button" style="margin-left:0">+ 비용 등록</button>${xExpRecur(mo).length?`<button class="btn sm" data-act="xexload" type="button">↻ 지난달 고정비 (${xExpRecur(mo).length})</button>`:''}<button class="btn sm" data-act="xcsvexp" type="button">📤 CSV</button></div>
+  return `<div class="acts" style="margin:0 0 8px"><button class="btn pri sm" data-act="expAdd" type="button" style="margin-left:0">+ 비용 등록</button>${xExpRecur(mo).length?`<button class="btn sm" data-act="xexload" type="button">↻ 지난달 고정비 (${xExpRecur(mo).length})</button>`:''}<button class="btn sm" data-act="xev" type="button">🔁 매달 나가는 비용</button><button class="btn sm" data-act="xcsvexp" type="button">📤 CSV</button></div>${xEvHint()}
   <div class="big">${xKpi('이달 비용',won(S.cost),'기록 '+won(S.exs)+(S.fixed?' + 고정비 추정 '+won(S.fixed):'')+(S.fee?' + 수수료 '+won(Math.round(S.fee)):''),'hi')}${xKpi('비용률(매출 대비)',xPct(S.cost,S.rev),S.rev?'매출 '+won(S.rev):'매출 없음')}${xKpi('지난달 대비',pm.exs?((S.exs>=pm.exs?'+':'')+Math.round((S.exs-pm.exs)/pm.exs*100)+'%'):'-','지난달 '+won(pm.exs))}${xKpi('고정 / 변동',won(fix)+' / '+won(tot-fix),'월세·통신·보험 = 고정')}</div>
   ${inc.length?`<div class="hint">지난달보다 늘어난 분류: ${inc.map(([k,v])=>esc(k)+' +'+won(v)).join(' · ')}</div>`:''}
   ${S.ex.some(e=>!e.annual&&expFlag(e))?'<div class="alert">⚠ 연간 금액이 월 칸에 들어갔을 수 있는 비용이 있어요(“금액 확인”). 순이익이 실제보다 낮게 보일 수 있어요.</div>':''}
   ${cats.length?`<h3>분류별</h3><div class="rows">${xRows(cats,tot)}</div>`:''}
   <div class="chips">${chip('','전체 '+S.ex.length)}${cats.map(([k])=>chip(k,esc(k))).join('')}${np?`<button type="button" class="chipb" data-act="xre" data-pf="1" aria-pressed="${f.pf}">증빙 미확인 ${np}</button>`:''}</div>
   <div class="bar" style="margin:6px 0"><input class="search" id="xeq" type="search" placeholder="내용 검색" value="${esc(f.q)}" autocomplete="off"><select class="f" id="xes" style="width:auto"><option value="date"${f.s==='date'?' selected':''}>최신순</option><option value="amt"${f.s==='amt'?' selected':''}>금액 큰 순</option></select></div>
-  ${xExpSum(mo)}${L.length?`<table>${L.map(e=>`<tr><td>${e.date.slice(5)}</td><td>${esc(e.cat)}</td><td>${esc(e.desc)}${e.annual?' <span class="pill g">연간 ÷12</span>':expFlag(e)?' <span class="pill r">금액 확인</span>':''}${e.proof?' <span class="pill g">증빙✔</span>':''}</td><td class="n">${won(expV(e,mo))}</td><td class="n"><button class="btn sm" data-act="expAdd" data-id="${e.id}" type="button">수정</button></td></tr>`).join('')}</table>`:`<div class="empty">${S.ex.length?'조건에 맞는 비용이 없어요.':'기록이 없으면 월 고정비 '+won(D.cfg.fixed)+'로 추정해요.'}</div>`}
+  ${xExpSum(mo)}${L.length?`<table>${L.map(e=>`<tr><td>${e.every?'매달':e.date.slice(5)}</td><td>${esc(e.cat)}</td><td>${esc(e.desc)}${e.every?' <span class="pill g">🔁 자동</span>':e.annual?' <span class="pill g">연간 ÷12</span>':expFlag(e)?' <span class="pill r">금액 확인</span>':''}${e.proof?' <span class="pill g">증빙✔</span>':''}</td><td class="n">${won(expV(e,mo))}</td><td class="n"><button class="btn sm" data-act="expAdd" data-id="${e.id}" type="button">수정</button></td></tr>`).join('')}</table>`:`<div class="empty">${S.ex.length?'조건에 맞는 비용이 없어요.':'기록이 없으면 월 고정비 '+won(D.cfg.fixed)+'로 추정해요.'}</div>`}
   ${ann.length?`<h3>연간 비용 (12개월에 나눠 반영 중)</h3><div class="list">${ann.map(x=>`<button type="button" class="item" data-act="expAdd" data-id="${x.e.id}"><span>${esc(x.e.desc||x.e.cat)}<small>${x.s} ~ ${x.end} · 총 ${won(x.e.amount)}</small></span><span class="tag">월 ${won(Math.round(x.e.amount/12))}</span></button>`).join('')}</div>`:''}`}
 function xrvAna(mo,cards,chart,grid){const yr=mo.slice(0,4),Y=[...Array(12)].map((_,i)=>{const m=yr+'-'+pad(i+1),S=xrvD(m);return {m,S,n:S.ps.filter(p=>p.type==='신규').length,r:S.ps.filter(p=>p.type==='재등록').length}}),S=xrvD(mo),real=S.ps.filter(p=>p.type!=='환불');
   const tb=(h,a)=>`<div class="scroll"><table><tr>${h.map((x,i)=>`<th${i?' class="n"':''}>${x}</th>`).join('')}</tr>${a.map(r=>`<tr>${r.map((x,i)=>`<td${i?' class="n"':''}>${x}</td>`).join('')}</tr>`).join('')}</table></div>`;
@@ -1622,7 +1608,7 @@ function xrvAna(mo,cards,chart,grid){const yr=mo.slice(0,4),Y=[...Array(12)].map
   return `<div class="hint">매출 분석은 이 달 기준이에요. 아래 카드는 하나씩 눌러 펼쳐 보세요.</div>${cards}${chart}
   <h3>${yr}년 월별 표</h3>${tb(['월','매출','비용','순이익','신규','재등록'],Y.map(y=>[y.m.slice(5)+'월'+(y.m===mo?' ◀':''),y.S.rev?won(y.S.rev):'-',y.S.cost&&(y.S.rev||y.S.ex.length)?won(y.S.cost):'-',y.S.rev||y.S.ex.length?won(y.S.profit):'-',y.n,y.r]))}
   <h3>상품별 (건수·매출·객단가·비중)</h3>${prod.length?tb(['상품','건수','매출','객단가','비중'],prod):'<div class="empty">데이터가 없어요.</div>'}
-  <h3>유입경로별 (건수·매출·객단가·비중)</h3>${src.length?tb(['유입','건수','매출','객단가','비중'],src):'<div class="empty">데이터가 없어요.</div>'}${grid}`}
+  <h3>유입경로별 (건수·매출·객단가·비중)</h3>${src.length?tb(['유입','건수','매출','객단가','비중'],src):'<div class="empty">데이터가 없어요.</div>'}`}
 const _vr17=vRev;vRev=function(){const h=_vr17.apply(this,arguments),mo=ui.mon,yr=mo.slice(0,4),
   iCh=h.indexOf('<h3>'+yr+'년 월별 매출'),iG=h.indexOf('<div class="grid2" style="margin-top:6px">'),iPay=h.indexOf('<h3>'+mo.slice(5)+'월 결제 내역');
   const cards=xRev(mo)+x2Rev(mo)+`<div style="display:grid;gap:10px;margin:12px 0">${x3Cmp(mo)}${x3Top()}${x4Mkt(mo)}</div>`,iC=h.indexOf(cards);
@@ -1632,7 +1618,7 @@ const _vr17=vRev;vRev=function(){const h=_vr17.apply(this,arguments),mo=ui.mon,y
   if(v==='pay')return nav+xrvPay(mo);if(v==='exp')return nav+xrvExp(mo);
   const x2=x2Rev(mo)+`<div style="display:grid;gap:10px;margin:12px 0">${x3Cmp(mo)}${x3Top()}${x4Mkt(mo)}</div>`;
   if(v==='ana')return nav+xrvAna(mo,x2,chart,grid);
-  return nav+xrvSum(mo,xRev(mo),big)+chart};
+  return nav+xrvSum(mo,xRev(mo),big)};
 Object.assign(ACT,{
  xrv:b=>{ui.rv=b.dataset.v;if(b.dataset.f==='un'){ui.rp.t='un'}render();window.scrollTo(0,0)},
  xrp:b=>{ui.rp.t=b.dataset.k;render()},
@@ -1645,22 +1631,8 @@ document.addEventListener('change',e=>{const t=e.target;if(!t)return;if(t.id==='
 /* ===== EXT18: 연간 합계 비용 12분할 + 구글 캘린더 → 수업 일정 연동 ===== */
 /* --- A. 12개월 총합으로 적은 비용(보험·정수기·포스) 12분할 --- */
 const xAnnKw=()=>{const s=(D.cfg.annKw||'보험,정수기,포스').split(',').map(x=>x.trim()).filter(Boolean);return s.length?new RegExp(s.map(x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|'),'i'):null};
-const xAnnCand=()=>{const r=xAnnKw();return r?D.expenses.filter(e=>!e.annual&&(+e.amount>0)&&r.test((e.desc||'')+' '+(e.cat||''))):[]};
-const xAnnCard=()=>{const L=xAnnCand();if(!L.length)return '';
-  return `<div class="alert" style="margin:0 0 10px"><b>💡 12개월 총합으로 적으신 것 같은 비용 ${L.length}건</b> (${esc((D.cfg.annKw||'보험,정수기,포스').replace(/,/g,' · '))})<br><span style="font-size:13px">지금은 적은 달에 한꺼번에 반영돼서 그 달 순이익이 낮게 보여요. “연간”으로 바꾸면 날짜의 달부터 12개월에 나눠 반영해요.</span>
-  ${L.slice(0,6).map(e=>`<div class="it" style="margin-top:6px"><div class="b"><b>${esc(e.desc||e.cat)}</b><small>${e.date} · ${won(e.amount)} → 월 ${won(Math.round(e.amount/12))} × 12개월 (${e.date.slice(0,7)} ~ ${monShift(e.date.slice(0,7),11)})</small></div><div class="acts2"><button class="btn sm pri" data-act="xanno" data-id="${e.id}" type="button">연간으로</button></div></div>`).join('')}
-  <div class="acts" style="margin-top:8px"><button class="btn sm pri" data-act="xannall" type="button" style="margin-left:0">전부 연간(÷12)으로 바꾸기</button><button class="btn sm" data-act="xannkw" type="button">대상 단어 바꾸기</button></div>
-  <span class="mute" style="font-size:12px">월이 아니라 “한 달 요금”을 적으신 항목이면 바꾸지 마세요. 바꾼 뒤에도 비용 수정 창에서 “연간”을 풀 수 있어요.</span></div>`};
-const _xe18=xrvExp;xrvExp=function(){return xAnnCard()+_xe18.apply(this,arguments)};
 const _ed18=expDlg;expDlg=function(id){_ed18.apply(this,arguments);try{const f=$('#f');if(!f||id||!f.elements.desc||!f.elements.annual)return;
   f.elements.desc.addEventListener('input',()=>{const r=xAnnKw();if(r&&r.test(f.elements.desc.value)&&!f.elements.annual.checked&&!f.dataset.annAsked){f.dataset.annAsked=1;f.elements.annual.checked=true;const h=f.querySelector('p.hint');if(h)h.insertAdjacentHTML('beforebegin','<p class="hint" style="color:#b9770e">“'+esc(f.elements.desc.value)+'”은 연간 비용으로 자주 쓰여서 “연간 금액”을 미리 체크했어요. 한 달 요금이면 체크를 풀어 주세요.</p>')}})}catch(e){}};
-Object.assign(ACT,{
- xanno:b=>{const e=find(D.expenses,b.dataset.id);if(!e)return;e.annual=true;save();render();toast(esc(e.desc||e.cat)+' → 12개월 분할(월 '+won(Math.round(e.amount/12))+')')},
- xannall:()=>{const L=xAnnCand();if(!L.length)return;if(!confirm(`${L.length}건을 연간(÷12)으로 바꿀까요?\n`+L.slice(0,8).map(e=>`· ${e.desc||e.cat} ${won(e.amount)} → 월 ${won(Math.round(e.amount/12))}`).join('\n')+'\n(바로 전 상태로 되돌리기 가능)'))return;
-   try{localStorage.setItem('nbf_snap_~clean',JSON.stringify(D))}catch(x){}L.forEach(e=>{e.annual=true});save();render();toast(L.length+'건을 12개월로 나눠 반영해요.')},
- xannkw:()=>{const v=prompt('연간(12개월 총합)으로 적는 비용의 단어를 쉼표로 구분해 적어 주세요.',D.cfg.annKw||'보험,정수기,포스');if(v==null)return;D.cfg.annKw=v.trim();save();render()}
-});
-
 /* --- B. 구글 캘린더 → 수업 일정 (읽기 전용) --- */
 const XG={tok:'',exp:0,busy:false,evs:[]};
 const xgSkip=/상담|체험|휴무|휴일|점심|식사|회의|미팅|개인|병원|청소|세미나|연차|휴가|쉼|OFF|업로드|촬영|블로그|인스타|유튜브|쇼츠|수리|정비|세금|납부|결제일|입금|구매|배송|공사|점검|^\[/i;
@@ -2197,7 +2169,7 @@ Object.assign(ACT,{
 (function(){
 const _h=xHomeTop;xHomeTop=function(){let c='';try{const mo=today().slice(0,7),S=xrvD(mo),tu=D.passes.reduce((a,p)=>a+(+p.unpaid||0),0),old=tu-S.un;
  const f=(t,v,d,w)=>`<div style="min-width:0"><div class="mute" style="font-size:13px;font-weight:700">${t}</div><div class="${w?'warn':''}" style="font-size:19px;font-weight:800;overflow-wrap:anywhere">${v}</div><div class="mute" style="font-size:12px">${d}</div></div>`;
- c=`<div class="tg" id="xcash" style="margin:12px 0 0;padding:12px 16px"><b>💰 ${+mo.slice(5)}월 실제 돈</b><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:8px">${f('실입금',won(S.cash),'이번 달 결제에서 미수를 뺀 금액')}${f('받을 돈(미수)',won(tu),old>0?`이번 달 ${won(S.un)} · 지난달까지 ${won(old)}`:tu?'이번 달 결제분':'미수 없음',tu>0)}${f('비용',won(S.cost),S.fixed?`고정비 추정 ${won(S.fixed)} 포함`:'입력한 비용 + 카드 수수료')}${f('순이익(추정)',won(S.profit),'매출 − 비용',S.profit<0)}</div>${S.fixed||!S.ex.length?`<div class="hint">⚠ ${S.ex.length?'이번 달 월세·관리비가 아직 입력되지 않아 추정값으로 계산했어요.':'이번 달 비용이 아직 입력되지 않아 순이익이 실제와 다를 수 있어요.'}</div>`:''}<div class="acts" style="justify-content:flex-start;margin-top:8px"><button class="btn sm" data-act="xcashgo" data-v="sum" type="button">매출 자세히</button><button class="btn sm" data-act="xcashgo" data-v="exp" type="button">비용 입력</button></div></div>`}catch(e){console.error(e)}try{c+=xFcCard()}catch(e){console.error(e)}return c+_h.apply(this,arguments)};
+ c=`<div class="tg" id="xcash" style="margin:12px 0 0;padding:12px 16px"><b>💰 ${+mo.slice(5)}월 실제 돈</b><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:8px">${f('실입금',won(S.cash),'이번 달 결제에서 미수를 뺀 금액')}${f('받을 돈(미수)',won(tu),old>0?`이번 달 ${won(S.un)} · 지난달까지 ${won(old)}`:tu?'이번 달 결제분':'미수 없음',tu>0)}${f('비용',won(S.cost),S.fixed?`고정비 추정 ${won(S.fixed)} 포함`:'입력한 비용 + 카드 수수료')}${f('순이익(추정)',won(S.profit),'매출 − 비용',S.profit<0)}</div>${S.fixed||!S.ex.length?`<div class="hint">⚠ ${S.ex.length?'이번 달 월세·관리비가 아직 입력되지 않아 추정값으로 계산했어요.':'이번 달 비용이 아직 입력되지 않아 순이익이 실제와 다를 수 있어요.'}</div>`:''}<div class="acts" style="justify-content:flex-start;margin-top:8px"><button class="btn sm" data-act="xcashgo" data-v="sum" type="button">매출 자세히</button><button class="btn sm" data-act="xcashgo" data-v="exp" type="button">비용 입력</button></div>${xEvHint()}</div>`}catch(e){console.error(e)}try{c+=xFcCard()}catch(e){console.error(e)}return c+_h.apply(this,arguments)};
 Object.assign(ACT,{xcashgo:b=>{ui.tab='rev';ui.mon=today().slice(0,7);ui.rv=b.dataset.v;render();window.scrollTo(0,0)}});
 })();
 /* ===== EXT42: 다음 달 예상 매출 ===== */
@@ -2251,6 +2223,79 @@ const _rk=xRisk;xRisk=function(){return _rk.apply(this,arguments).filter(x=>!xHo
 const _cb=xComeback;xComeback=function(){return _cb.apply(this,arguments).filter(m=>!xHoldOn(m))};
 const _h=xHomeTop;xHomeTop=function(){let r=_h.apply(this,arguments);try{const t=today(),L=[];D.members.forEach(m=>(m.holds||[]).forEach(h=>{if(!h.ok&&h.e<=addD(t,3)&&h.e>=addD(t,-6)&&h.s<=t&&m.status!=='종료')L.push({m,h})}));
  if(L.length)r+=`<div class="tg" id="xhback" style="margin:8px 0 0"><h3>⏸ 홀딩 복귀 안내 <span class="pill r">${L.length}</span></h3>${L.map(({m,h})=>{const d=addD(h.e,1),k=diff(t,d);return xit(m.name,`${fmtD(d)} 복귀${k>0?' · '+k+'일 뒤':k<0?' · '+-k+'일 지남':' · 오늘'}`,`${ph(m)?`<a class="btn sm pri" href="sms:${ph(m)}?body=${encodeURIComponent(`${m.name}님, 안녕하세요 뉴트럴바디핏입니다 😊\n쉬시는 기간이 ${fmtD(h.e)}까지예요. 몸 상태는 어떠세요?\n편하신 요일·시간 알려 주시면 다시 시작하실 수 있게 일정을 잡아 드릴게요.`)}">💬 문자</a>`:''}<button class="btn sm" data-act="xhopen" data-id="${m.id}" data-h="${h.id}" type="button">기간 수정</button><button class="btn sm" data-act="xhok" data-id="${m.id}" data-h="${h.id}" type="button">✓ 연락함</button>`)}).join('')}</div>`}catch(e){console.error(e)}return r};
+})();
+/* ===== EXT44: 매달 나가는 비용 (한 번 정하면 매달 자동 반영) ===== */
+const xEvKey=e=>(e.cat||'')+'|'+(e.desc||'').trim();
+const xEvOn=()=>D.expenses.filter(e=>e.every&&(!e.until||e.until>=today().slice(0,7)));
+function xEvCand(){const t=today(),cm=t.slice(0,7),kw=xAnnKw(),G={},on=new Set(D.expenses.filter(e=>e.every).map(xEvKey));
+ D.expenses.forEach(e=>{if(e.every||!(+e.amount>0)||on.has(xEvKey(e)))return;const yr=!!(e.annual||expFlag(e)||(kw&&kw.test((e.desc||'')+' '+(e.cat||''))));if(!yr&&!XFIX.includes(e.cat))return;(G[xEvKey(e)]=G[xEvKey(e)]||[]).push({e,yr})});
+ return Object.values(G).map(A=>{A.sort((a,b)=>b.e.date.localeCompare(a.e.date));const {e,yr}=A[0];if(e.date<monShift(cm,-13))return null;
+  const ends=A.slice(yr?1:0).map(x=>x.e.annual?monShift(x.e.date.slice(0,7),11):x.e.date.slice(0,7)).sort(),nx=ends.length?monShift(ends[ends.length-1],1):'',y1=e.date.slice(0,4)+'-01';
+  let st=yr?(nx>y1?nx:y1):nx;return {e,yr,st,ck:yr||A.length>1||e.cat==='월세·관리비'}}).filter(Boolean).sort((a,b)=>b.e.amount-a.e.amount)}
+const xEvHint=()=>{try{const C=xEvCand().filter(x=>x.ck);return C.length&&!xEvOn().length?`<div class="hint" style="margin:8px 0">🔁 전에 적어 둔 고정비가 <b>${C.length}개</b> 있어요. 한 번만 확인하면 매달 자동으로 들어가요. <button class="btn sm pri" data-act="xev" type="button">확인하기</button></div>`:''}catch(e){console.error(e);return ''}};
+(function(){
+const cm=()=>today().slice(0,7),okM=v=>/^\d{4}-(0[1-9]|1[0-2])$/.test(v||''),CATS=['월세·관리비','통신·렌탈','보험·공과금','광고·마케팅','장비','소모품','교육','수수료','차량·교통','기타'];
+let C=[];
+const closedHit=st=>Object.keys(D.cfg.closed||{}).filter(m=>D.cfg.closed[m]&&m>=st).sort();
+const okClosed=st=>{const h=closedHit(st);return !h.length||confirm(`마감한 달(${h.join(', ')})의 비용과 순이익도 바뀌어요. 계속할까요?`)};
+function dlgL(){C=xEvCand();const A=xEvOn().sort((a,b)=>b.amount-a.amount),sum=A.reduce((s,e)=>s+(e.date.slice(0,7)<=cm()?+e.amount:0),0);
+ openDlg(`<h2>🔁 매달 나가는 비용</h2><p class="sub">한 번 정해 두면 매달 비용과 순이익에 자동으로 들어가요.</p>
+ ${A.length?`<div class="tg" style="margin:0;padding:12px 16px">한 달 합계 <b style="font-size:19px">${won(sum)}</b></div><div class="list" style="margin-top:8px">${A.map(e=>`<button type="button" class="item" data-act="xeved" data-id="${e.id}"><span>${esc(e.desc||e.cat)}<small>${esc(e.cat)} · ${e.date.slice(0,7).replace('-','년 ')}월부터${e.until?' '+e.until.replace('-','년 ')+'월까지':''}</small></span><span class="tag">${won(e.amount)}</span></button>`).join('')}</div><div class="hint">금액이 바뀌거나 더 안 나가면 항목을 누르세요.</div>`:''}
+ ${C.length?`<h3>적어 둔 기록에서 가져오기</h3><p class="hint">맞는 것만 체크하세요. “1년 총액”이면 12로 나눠 넣어요.</p>${C.map((x,i)=>`<div class="tg xevc" data-i="${i}" style="margin:8px 0;padding:10px 14px"><label style="display:flex;gap:10px;align-items:center;margin:0;color:var(--ink);font-size:16px"><input type="checkbox" class="xevk" style="width:22px;height:22px"${x.ck?' checked':''}><b>${esc(x.e.desc||x.e.cat)}</b><span class="mute" style="font-size:13px">적은 금액 ${won(x.e.amount)}</span></label><div class="two"><div><label>적은 금액은</label><select class="f xevy"><option value="1"${x.yr?' selected':''}>1년 총액</option><option value="0"${x.yr?'':' selected'}>한 달 금액</option></select></div><div><label>언제부터</label><input class="f xevs" type="month" value="${x.st}"></div></div><div class="xevm" style="margin-top:6px">매달 <b>${won(Math.round(x.e.amount/(x.yr?12:1)))}</b></div></div>`).join('')}<p class="err" id="err"></p><div class="acts"><button class="btn pri" data-act="xevget" type="button">체크한 것 매달 자동으로 넣기</button></div>`:A.length?'':'<div class="empty">적어 둔 고정비를 찾지 못했어요. 설정 → “구글시트에서 가져오기” → 비용을 먼저 하거나 아래에서 직접 추가하세요.</div>'}
+ <div class="acts"><button class="btn" data-act="close" type="button">닫기</button><button class="btn" data-act="xevnew" type="button">+ 직접 추가</button></div>`)}
+let E=null;
+function dlgE(id){E=id?find(D.expenses,id):null;const e=E||{};
+ openDlg(`<h2>🔁 매달 나가는 비용 ${E?'수정':'추가'}</h2><label>내용</label><input class="f" id="xvn" value="${esc(e.desc)}" placeholder="예: 월세, 인터넷"><div class="two"><div><label>분류</label><select class="f" id="xvc">${opts(CATS,e.cat)}</select></div><div><label>한 달 금액</label><input class="f" type="number" inputmode="numeric" id="xva" value="${e.amount??''}"></div></div>
+ <label>${E?'이 금액은 언제부터예요?':'언제부터 나가요?'}</label><input class="f" type="month" id="xvs" value="${E?(e.date.slice(0,7)>cm()?e.date.slice(0,7):cm()):cm()}">${E?`<div class="hint">금액을 바꾸면 고른 달부터 새 금액이 들어가고, 그 전 달은 ${won(e.amount)} 그대로예요. 처음부터 잘못 적었다면 시작 달(${e.date.slice(0,7)})을 고르세요.</div>`:''}
+ <p class="err" id="err"></p><div class="acts">${E?`<button class="btn" data-act="xevstop" type="button">이번 달까지만 나가요</button><button class="btn dng" data-act="xevdel" type="button">${e.orig?'원래 기록으로':'삭제'}</button>`:''}<button class="btn" data-act="xev" type="button">뒤로</button><button class="btn pri" data-act="xevsave" type="button">저장</button></div>`)}
+document.addEventListener('change',ev=>{const c=ev.target.closest&&ev.target.closest('.xevc');if(!c||!ev.target.classList.contains('xevy'))return;const x=C[+c.dataset.i];c.querySelector('.xevm').innerHTML='매달 <b>'+won(Math.round(x.e.amount/(ev.target.value==='1'?12:1)))+'</b>'});
+Object.assign(ACT,{
+ xev:()=>dlgL(),xeved:b=>dlgE(b.dataset.id),xevnew:()=>dlgE(),
+ xevget:()=>{const P=[...document.querySelectorAll('#dlg .xevc')].filter(c=>c.querySelector('.xevk').checked).map(c=>({x:C[+c.dataset.i],yr:c.querySelector('.xevy').value==='1',st:c.querySelector('.xevs').value}));
+  if(!P.length)return $('#err').textContent='넣을 항목을 체크해 주세요.';if(P.some(p=>!okM(p.st)))return $('#err').textContent='시작하는 달을 골라 주세요.';if(!okClosed(P.map(p=>p.st).sort()[0]))return;
+  P.forEach(({x,yr,st})=>{const e=x.e,a=Math.round(e.amount/(yr?12:1));if(yr)Object.assign(e,{orig:{date:e.date,amount:e.amount,annual:!!e.annual},date:st+'-01',amount:a,annual:true,every:1});else D.expenses.push({id:uid(),date:st+'-01',cat:e.cat,desc:e.desc,amount:a,memo:e.memo||'',annual:true,every:1})});
+  save();render();dlgL();toast(P.length+'개를 매달 비용으로 넣었어요.')},
+ xevsave:()=>{const n=$('#xvn').value.trim(),c=$('#xvc').value,a=+$('#xva').value,st=$('#xvs').value,er=t=>$('#err').textContent=t;if(!n)return er('내용을 적어 주세요.');if(!(a>0))return er('한 달 금액을 적어 주세요.');if(!okM(st))return er('달을 골라 주세요.');
+  if(!E){if(!okClosed(st))return;D.expenses.push({id:uid(),date:st+'-01',cat:c,desc:n,amount:a,annual:true,every:1})}
+  else{const s0=E.date.slice(0,7);if(a===+E.amount)Object.assign(E,{desc:n,cat:c});else{if(!okClosed(st))return;if(st<=s0)Object.assign(E,{desc:n,cat:c,amount:a,date:st+'-01'});else{const u=E.until;E.until=monShift(st,-1);const o={id:uid(),date:st+'-01',cat:c,desc:n,amount:a,annual:true,every:1};if(u&&u>=st)o.until=u;D.expenses.push(o)}}}
+  save();render();dlgL();toast('저장했어요.')},
+ xevstop:()=>{if(!E||!confirm(`“${E.desc||E.cat}”을 이번 달까지만 넣을까요? 지난 기록은 그대로 남아요.`))return;E.until=cm();save();render();dlgL()},
+ xevdel:()=>{if(!E)return;if(E.orig){if(!confirm('매달 자동 반영을 풀고, 처음 적었던 기록으로 되돌릴까요?'))return;Object.assign(E,E.orig);delete E.orig;delete E.every;delete E.until}else{if(!confirm('이 항목을 지울까요? 지난달 비용에서도 빠져요. 이제 안 나가는 비용이면 “이번 달까지만 나가요”를 누르세요.'))return;D.expenses=D.expenses.filter(x=>x!==E)}save();render();dlgL()}});
+const _ed=expDlg;expDlg=function(id){const e=id&&find(D.expenses,id);if(e&&e.every)return dlgE(id);return _ed.apply(this,arguments)};
+})();
+/* ===== EXT45: 월간 오너 보고서 ===== */
+function xOwnData(mo){const t=today(),cur=t.slice(0,7),pm=monShift(mo,-1),S=xrvD(mo),P=xrvD(pm),n=(X,k)=>X.ps.filter(p=>p.type===k&&p.product!=='체험').length,rs=renewalStats([mo]),goal=+D.cfg.goal||0,ng=+D.cfg.newGoal||5,rg=+D.cfg.reGoal||70;
+ const L=D.leads.filter(l=>(l.type||'신규')==='신규'&&(l.created||l.when||'').slice(0,7)===mo),won_=L.filter(l=>l.status==='등록 완료').length;
+ const src={};S.ps.filter(p=>p.type==='신규').forEach(p=>{const k=p.src||(memById(p.mids[0])||{}).source||'미기재';src[k]=(src[k]||0)+1});const top=Object.entries(src).sort((a,b)=>b[1]-a[1])[0];
+ const unL=D.members.filter(m=>unpaid(m)>0),un=D.passes.reduce((a,p)=>a+(+p.unpaid||0),0),due=D.members.filter(m=>m.status==='진행중'&&!xHoldOn(m)&&((e=>e&&e.slice(0,7)===cur)(expiry(m))||(remain(m)<=3&&remain(m)>0)));
+ const nz=k=>/가격/.test(k)?'가격':/시간|거리|이사/.test(k)?'시간·거리':k||'이유 안 적음',W={},add=(k,i)=>{k=nz(k);(W[k]=W[k]||[0,0])[i]++},lim=monShift(mo,-2)+'-01',lm=monEnd(mo);
+ D.leads.forEach(l=>{const d=l.created||l.when||'';if(['거절','보류'].includes(l.status)&&d>=lim&&d<=lm)add(l.reason,(l.type||'신규')==='재등록'?1:0)});D.members.forEach(m=>{const r=m.rn;if(r&&r.s==='거절'&&r.d>=lim&&r.d<=lm)add(r.why,1)});
+ const why=Object.entries(W).sort((a,b)=>b[1][0]+b[1][1]-a[1][0]-a[1][1]);
+ const nw=n(S,'신규'),re=n(S,'재등록'),T=[];
+ if(S.fixed||!S.ex.length)T.push(['비용 기록 채우기',`${+mo.slice(5)}월 월세·관리비가 없어 순이익이 추정값이에요.`,'xev','비용 정하기']);
+ if(un>0)T.push([`미수금 ${won(un)} 받기`,`${unL.length}명이에요. 오래된 것부터 연락하세요.`,'xowngo','미수금 보기','pay']);
+ if(due.length)T.push([`만기 앞둔 회원 ${due.length}명과 다음 계획 이야기하기`,rs.rate!=null&&rs.rate*100<rg?`재등록률이 목표 ${rg}%보다 낮아요. 만기 2주 전에 먼저 이야기해 보세요.`:'이번 달에 만기이거나 잔여 3회 이하예요.','xrc','재등록 센터']);
+ if(nw<ng)T.push(L.length>=ng*2?['상담한 분 등록으로 이어가기',`상담 ${L.length}건 중 ${won_}건이 등록했어요. 멈춘 상담부터 연락하세요.`,'xowngo','상담 보기','lead']:['새 문의 늘리기',`신규 상담 기록이 ${L.length}건이에요. ${top&&top[0]!=='미기재'?`등록이 가장 많았던 ${top[0]}부터 `:''}홍보 글을 꾸준히 올려 보세요.`,'xowngo','상담 보기','lead']);
+ if(why[0]&&why[0][0]==='가격'&&T.length<3)T.push(['가격을 고민하는 분께 횟수·분납 안내 준비하기','등록 안 한 이유 1위가 가격이에요.','xowngo','상담 보기','lead']);
+ if(T.length<3)T.push(['백업 받기','보고서를 본 날 한 번 받아 두면 안전해요.','xowngo','설정 열기','set']);
+ return {mo,pm,cur,S,P,nw,re,pn:n(P,'신규'),pr:n(P,'재등록'),rs,goal,ng,rg,L,w:won_,top,un,why,T:T.slice(0,3),act:D.members.filter(m=>m.status==='진행중').length}}
+(function(){
+const has=mo=>D.passes.some(p=>p.date.slice(0,7)===mo),dw=(a,b)=>a===b?'같음':b?`${a>=b?'▲':'▼'} ${won(Math.abs(a-b))}`:'-',dn=(a,b)=>a===b?'같음':`${a>b?'▲':'▼'} ${Math.abs(a-b)}`,rt=R=>R.rs.rate==null?'집계 전':Math.round(R.rs.rate*100)+'%';
+const head=R=>`${R.goal?`매출은 목표의 ${Math.round(R.S.rev/R.goal*100)}%`:`매출은 ${won(R.S.rev)}`}, ${R.S.profit>=0?`순이익은 ${won(R.S.profit)}`:`${won(-R.S.profit)} 적자`}이에요.`;
+const txt=R=>[`[뉴트럴바디핏 ${R.mo.replace('-','년 ')}월 보고서]`,head(R),'',`· 매출 ${won(R.S.rev)} (지난달 ${won(R.P.rev)})`,`· 실입금 ${won(R.S.cash)}`,`· 비용 ${won(R.S.cost)}${R.S.fixed?' (고정비 추정 포함)':''}`,`· 순이익 ${won(R.S.profit)}`,`· 신규 ${R.nw}명 / 목표 ${R.ng}명`,`· 재등록 ${R.re}건 · 재등록률 ${rt(R)} / 목표 ${R.rg}%`,`· 신규 상담 ${R.L.length}건 중 등록 ${R.w}건`,`· 지금 미수금 ${won(R.un)}`,'','[할 일 3가지]',...R.T.map((x,i)=>`${i+1}. ${x[0]}`)].join('\n');
+function show(mo){const R=xOwnData(mo),S=R.S,P=R.P,row=(k,v,d,w)=>`<tr><td>${k}</td><td class="n ${w?'warn':''}"><b>${v}</b></td><td class="n mute" style="font-size:13px">${d}</td></tr>`,mx=R.why[0]?R.why[0][1][0]+R.why[0][1][1]:1;ui.own=mo;
+ if(mo<R.cur){D.cfg.ownRep=mo>(D.cfg.ownRep||'')?mo:D.cfg.ownRep;save()}
+ openDlg(`<h2>📋 ${mo.replace('-','년 ')}월 보고서${mo===R.cur?' <span class="pill">진행 중</span>':''}</h2><div class="chips"><button type="button" class="chipb" data-act="xown" data-mo="${R.pm}">‹ ${+R.pm.slice(5)}월</button>${mo<R.cur?`<button type="button" class="chipb" data-act="xown" data-mo="${monShift(mo,1)}">${+monShift(mo,1).slice(5)}월 ›</button>`:''}</div>
+ <div class="tg" style="margin:0;padding:12px 16px"><b>${head(R)}</b></div>
+ <table id="xownt"><tr><th></th><th class="n">${+mo.slice(5)}월</th><th class="n">지난달보다</th></tr>${row('매출',won(S.rev),dw(S.rev,P.rev))}${row('실입금',won(S.cash),dw(S.cash,P.cash))}${row('비용',won(S.cost),dw(S.cost,P.cost))}${row('순이익',won(S.profit),S.profit===P.profit?'같음':P.rev||P.ex.length?`${S.profit>=P.profit?'▲':'▼'} ${won(Math.abs(S.profit-P.profit))}`:'-',S.profit<0)}${row('신규',`${R.nw} / ${R.ng}명`,dn(R.nw,R.pn),R.nw<R.ng)}${row('재등록',R.re+'건',dn(R.re,R.pr))}${row('재등록률',rt(R),`목표 ${R.rg}%`,R.rs.rate!=null&&R.rs.rate*100<R.rg)}${row('상담 → 등록',`${R.L.length} → ${R.w}`,R.L.length?Math.round(R.w/R.L.length*100)+'%':'-')}</table>
+ <div class="hint">${S.fixed?'비용에 고정비 추정값이 들어 있어요. ':''}${R.rs.pend?`만기 후 30일이 안 지난 ${R.rs.pend}건은 재등록률에서 빠져 있어요. `:''}지금 진행중 회원 ${R.act}명 · 미수금 ${won(R.un)}${R.top?` · 신규 유입 1위 ${esc(R.top[0])} ${R.top[1]}명`:''}</div>
+ <h3>✅ 할 일 3가지</h3>${R.T.map((x,i)=>`<div class="tg it xowni" style="display:block;margin:8px 0;padding:12px 16px"><b>${i+1}. ${esc(x[0])}</b><div class="mute" style="font-size:14px;margin:4px 0 8px">${esc(x[1])}</div><button class="btn sm" data-act="${x[2]}" data-v="${x[4]||''}" type="button">${x[3]}</button></div>`).join('')}
+ <h3>등록 안 한 이유 (최근 3개월)</h3>${R.why.length?`<div class="rows">${R.why.slice(0,6).map(([k,v])=>`<div class="row"><span>${esc(k)}</span><div class="track"><div style="width:${Math.round((v[0]+v[1])/mx*100)}%"></div></div><span class="n" style="text-align:right">신규 ${v[0]} · 재등록 ${v[1]}</span></div>`).join('')}</div>`:'<div class="empty">거절·보류 기록이 없어요.</div>'}
+ <div class="acts"><button class="btn" data-act="close" type="button">닫기</button><button class="btn pri" data-act="xowncp" type="button">📋 글로 복사</button></div>`)}
+Object.assign(ACT,{xown:b=>show(b.dataset.mo||ui.mon||today().slice(0,7)),
+ xowncp:()=>{const v=txt(xOwnData(ui.own));(navigator.clipboard?navigator.clipboard.writeText(v):Promise.reject()).then(()=>toast('복사했어요.'),()=>openDlg(`<h2>📋 보고서 글</h2><textarea class="f" id="xmt" rows="14" readonly>${esc(v)}</textarea><div class="acts"><button class="btn" data-act="close" type="button">닫기</button><button class="btn pri" data-act="xcopy" type="button">복사</button></div>`))},
+ xowngo:b=>{closeDlg();const v=b.dataset.v;if(v==='pay'){ui.tab='rev';ui.rv='pay';ui.mon=today().slice(0,7)}else ui.tab=v;render();window.scrollTo(0,0)}});
+const _h=xHomeTop;xHomeTop=function(){let r=_h.apply(this,arguments);try{const t=today(),pm=monShift(t.slice(0,7),-1);if(+t.slice(8)<=10&&has(pm)&&(D.cfg.ownRep||'')<pm)r=`<div class="banner" id="xownb" style="display:block;margin:12px 0 0"><b>📋 ${+pm.slice(5)}월 보고서가 준비됐어요</b><div class="acts" style="justify-content:flex-start;margin-top:6px"><button type="button" class="btn pri sm" data-act="xown" data-mo="${pm}">보고서 보기</button></div></div>`+r}catch(e){console.error(e)}return r};
 })();
 /* ===== EXT5: 홈 카드 보이기/숨기기 ===== */
 const HC=[['🔑','라카 현황'],['🧭','이번 주 챙길 회원'],['🎉','횟수 달성 축하'],['💤','복귀 대상'],['🧹','데이터 점검'],['👥','회원 구성·만기 캘린더'],['🔥','연락 우선순위']];
