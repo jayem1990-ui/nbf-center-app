@@ -2104,6 +2104,26 @@ document.addEventListener('change',e=>{const t=e.target;if(!t||(t.id!=='xpprod'&
  if(t.id==='xpprod'){if(KINDS.includes(x.kind))set('product',x.kind);if(x.count)set('count',x.count);if(x.count>0)set('unit',Math.round(x.price/x.count));set('amount',x.price)}
  else{if(x.count)set('count',x.count);set('amount',x.price)}});
 })();
+/* ===== EXT33: 상담 → 등록 흐름 점검 ===== */
+(function(){
+const CN='뉴트럴바디핏 PT&헬스 서산점';
+const OPEN=['연락 전','문의','체험 예약','체험 완료','상담 중'];
+const G=[
+ {k:'a',s:'체험 결과 미입력',t:'체험일이 지났는데 결과가 없어요',h:'체험 예약 상태로 남아 있어요. 왔는지, 안 왔는지 상태를 바꿔 주세요.',f:(l,t)=>l.status==='체험 예약'&&l.when&&l.when<t,age:(l,t)=>diff(l.when,t),msg:l=>`${l.name}님, 안녕하세요 ${CN}입니다 😊\n체험수업 일정이 지나서 연락드려요. 혹시 일정이 어려우셨다면 편한 날로 다시 잡아 드릴게요. 편하신 요일·시간 알려 주세요!`},
+ {k:'b',s:'결정 대기',t:'체험 후 결정을 못 하고 있어요',h:'체험 완료·상담 중인데 3일 넘게 움직임이 없어요.',f:(l,t)=>['체험 완료','상담 중'].includes(l.status)&&(!l.next||l.next<=t)&&diff(l.when||l.created||t,t)>=3,age:(l,t)=>diff(l.when||l.created,t),msg:l=>`${l.name}님, 안녕하세요 ${CN}입니다 😊\n체험 이후 몸은 어떠세요? 궁금하신 점이나 고민되는 부분 있으면 편하게 말씀해 주세요. 부담 갖지 마시고, 필요하시면 횟수·일정도 맞춰서 다시 안내드릴게요.`},
+ {k:'c',s:'연락 멈춤',t:'문의 후 연락이 멈췄어요',h:'문의·연락 전 상태로 2일 넘게 그대로예요.',f:(l,t)=>['연락 전','문의'].includes(l.status)&&(!l.next||l.next<=t)&&diff(l.created||t,t)>=2,age:(l,t)=>diff(l.created,t),msg:l=>`${l.name}님, 안녕하세요 ${CN}입니다 😊\n문의 남겨 주셔서 감사해요. 처음 오시면 자세·움직임 체크와 체험수업으로 지금 몸 상태부터 확인해요. 편하신 요일·시간 알려 주시면 체험 일정 잡아 드릴게요.`}];
+const hold=l=>(l.type||'신규')==='신규'&&OPEN.includes(l.status)&&!l.fz;
+const items=()=>{const t=today(),o=[];D.leads.filter(hold).forEach(l=>{const g=G.find(x=>x.f(l,t));if(g)o.push({g,l,n:g.age(l,t)})});return o.sort((a,b)=>b.n-a.n)};
+const smsOf=l=>String(l.phone||'').replace(/[^0-9+]/g,'');
+function xFunOpen(){const L=items();
+ const body=!L.length?'<div class="empty">멈춘 상담이 없어요 👍</div>':G.map(g=>{const A=L.filter(x=>x.g===g);if(!A.length)return '';return `<h3>${g.t} <span class="pill">${A.length}</span></h3><p class="sub" style="margin:0 0 6px">${g.h}</p><div class="tg" style="margin:0">${A.map(x=>xit(x.l.name,`${esc(x.l.status)} · ${x.n}일째${x.l.src?' · '+esc(x.l.src):''}`,`${smsOf(x.l)?`<a class="btn sm pri" href="sms:${smsOf(x.l)}?body=${encodeURIComponent(g.msg(x.l))}" data-act="xfunsms" data-id="${x.l.id}">💬 문자</a>`:''}<button class="btn sm" data-act="xfun3" data-id="${x.l.id}" type="button">3일 뒤</button><button class="btn sm" data-act="lead" data-id="${x.l.id}" type="button">상태</button>`)).join('')}</div>`}).join('');
+ openDlg(`<h2>🧭 상담 → 등록 흐름 점검</h2><p class="sub">멈춘 상담을 단계별로 모았어요. 문자는 눌러서 내용을 확인한 뒤 직접 보내세요.</p>${body}<div class="hint">「3일 뒤」는 다음 연락일을 3일 뒤로 미뤄요. 상담 상태가 바뀌면 이 목록에서 빠져요. 연락을 원하지 않는 분은 상태를 「보류」나 「거절」로 바꿔 주세요.</div><div class="acts"><button class="btn" data-act="close" type="button">닫기</button></div>`)}
+Object.assign(ACT,{xfun:xFunOpen,
+ xfun3:b=>{const l=find(D.leads,b.dataset.id);if(!l)return;l.next=addD(today(),3);save();toast('3일 뒤로 연락 예정일을 옮겼어요.');xFunOpen();render()},
+ xfunsms:b=>{const l=find(D.leads,b.dataset.id);if(!l)return;l.log=l.log||[];l.log.push({d:today(),t:'흐름 점검 문자'});l.next=addD(today(),3);save()}});
+const _h=xHomeTop;xHomeTop=function(){let r=_h.apply(this,arguments);try{const L=items();if(L.length)r+=`<div class="banner" style="display:block;margin:8px 0 0"><b>🧭 멈춘 상담 ${L.length}건</b> · ${G.map(g=>{const n=L.filter(x=>x.g===g).length;return n?g.s+' '+n:''}).filter(Boolean).join(' · ')}<div class="acts" style="justify-content:flex-start;margin-top:6px"><button type="button" class="btn sm" data-act="xfun">흐름 점검 열기</button></div></div>`}catch(e){console.error(e)}return r};
+const _lead=vLead;vLead=function(){let h=_lead.apply(this,arguments);const n=items().length;return n?`<div class="acts" style="margin:0 0 8px;justify-content:flex-start"><button class="btn sm" data-act="xfun" type="button">🧭 멈춘 상담 ${n}건 점검</button></div>`+h:h};
+})();
 /* ===== EXT5: 홈 카드 보이기/숨기기 ===== */
 const HC=[['🧭','이번 주 챙길 회원'],['🎉','횟수 달성 축하'],['💤','복귀 대상'],['🧹','데이터 점검'],['📆','예약 없는 회원'],['⏳','멈춰 있는 상담'],['🗓','이번 주 요일별 수업'],['👥','회원 구성·만기 캘린더'],['🔥','연락 우선순위']];
 function xHideApply(){if(ui.tab!=='home')return;const h=(D.cfg&&D.cfg.hide)||{};$$('#view .tg').forEach(el=>{const t=(el.querySelector('h3,summary')||{}).textContent||'';const k=HC.find(x=>t.trim().startsWith(x[0]));el.style.display=k&&h[k[0]]?'none':''})}
