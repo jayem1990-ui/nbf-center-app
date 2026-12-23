@@ -1,0 +1,10 @@
+const {chromium}=require('playwright');(async()=>{const b=await chromium.launch();const pg=await (await b.newContext({viewport:{width:390,height:844}})).newPage();
+const errs=[];pg.on('pageerror',e=>errs.push(e.message));pg.on('dialog',d=>d.accept());
+await pg.goto('file:///home/user/nbf-center-app/index.html');await pg.waitForTimeout(300);
+let fails=0;const ck=(n,c)=>{if(!c){fails++;console.log('FAIL',n)}else console.log('OK  ',n)};
+await pg.evaluate(()=>{const t=today();D=defaults();D.members=[{id:'a',name:'가나다',phone:'',status:'진행중'}];D.passes=[{id:'p1',mids:['a'],date:addD(t,-30),count:10,unit:1,amount:1,unpaid:0,type:'신규',product:'PT',method:'카드'}];
+D.lessons=[1,2,3].map(i=>({id:'l'+i,date:addD(t,-i),start:'10:00',len:50,kind:'1:1',mids:['a'],state:'done',nbs:1,chk:1}));save();ACT.xnbchk()});
+await pg.waitForTimeout(100);ck('모두 맞아요 버튼',await pg.evaluate(()=>!!document.querySelector('[data-act=xnbokall]')));
+await pg.click('[data-act=xnbokall]');await pg.waitForTimeout(150);
+ck('모두 확인됨',await pg.evaluate(()=>D.lessons.every(l=>!l.chk&&l.nbOk&&l.state==='done')&&/모두 확인했어요/.test(document.querySelector('#dlg .dl').innerText)));
+console.log('errors',JSON.stringify(errs),'fails',fails);await b.close()})();

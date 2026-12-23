@@ -1,0 +1,13 @@
+const {chromium}=require('playwright');(async()=>{const b=await chromium.launch();
+const run=async(label,setup,sz)=>{const ctx=await b.newContext({viewport:sz||{width:390,height:844},colorScheme:label.includes('다크')?'dark':'light'});const pg=await ctx.newPage();const errs=[];pg.on('pageerror',e=>errs.push(e.message));pg.on('dialog',d=>d.accept());
+ await pg.goto('file:///home/user/nbf-center-app/index.html');await pg.waitForTimeout(300);await pg.evaluate(setup);
+ const out=[];for(const tab of ['home','sched','mem','rev','lead','set']){try{await pg.evaluate(t=>{ui.tab=t;ui.more=true;render()},tab);const o=await pg.evaluate(()=>({w:document.documentElement.scrollWidth-innerWidth,t:document.querySelector('#view').innerText.match(/undefined|NaN|\[object|Infinity/g)}));if(o.w>0||o.t)out.push(tab+' 가로넘침'+o.w+' '+JSON.stringify(o.t))}catch(e){out.push(tab+' 오류 '+e.message)}}
+ // 대화상자들
+ for(const [n,fn] of [['회원등록','memberDlg()'],['상담등록','leadDlg()'],['결제','ACT.payAny()'],['기능지도','x3Map()'],['월말','ACT.xown({dataset:{}})'],['매달비용','ACT.xev()'],['유입분석','ACT.xsrcview()'],['홈카드설정','xHcDlg()'],['문자큐','ACT.xq({dataset:{k:"back"}})']]){try{await pg.evaluate(fn);const o=await pg.evaluate(()=>({w:document.querySelector('#dlg .dl').scrollWidth-document.querySelector('#dlg .dl').clientWidth,t:document.querySelector('#dlg').innerText.match(/undefined|NaN|\[object|Infinity/g)}));if(o.w>1||o.t)out.push('대화상자 '+n+' 넘침'+o.w+' '+JSON.stringify(o.t));await pg.evaluate(()=>closeDlg())}catch(e){out.push('대화상자 '+n+' 오류 '+e.message)}}
+ console.log(label,errs.length?'ERR '+errs.join('|'):'오류없음',out.length?out:'이상없음');await ctx.close()};
+await run('빈 데이터',()=>{D=defaults();save();render()});
+await run('옛 백업(필드 누락)',()=>{const t=today();D={members:[{id:'a',name:'옛',status:'진행중'}],passes:[{mids:['a'],date:t,amount:100000}],lessons:[{id:'l',date:t,start:'10:00',mids:['a'],state:'booked'}],leads:[{id:'x',name:'상담',status:'문의'}],expenses:[],cfg:{}};D.cfg=Object.assign(defaults().cfg,D.cfg);render()});
+await run('삭제된 회원 참조',()=>{const t=today();D=defaults();D.lessons=[{id:'l',date:t,start:'10:00',len:50,kind:'1:1',mids:['없음'],state:'done'}];D.passes=[{mids:['없음'],date:t,count:10,amount:100,type:'신규'}];render()});
+await run('긴 이름·다크',()=>{const t=today();D=defaults();D.members=[{id:'a',name:'아주아주긴이름의회원님이름테스트',phone:'01012345678',status:'진행중',source:'네이버·블로그',baseRemain:2,baseDate:'2020-01-01',memo:'가'.repeat(400)}];D.passes=[{mids:['a'],date:t,count:10,amount:12345678,unpaid:1234567,type:'신규',src:'내 지인'}];render()});
+await run('태블릿',()=>{D=defaults();render()},{width:820,height:1180});
+await b.close()})()

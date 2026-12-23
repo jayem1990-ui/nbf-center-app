@@ -1,0 +1,21 @@
+const {chromium}=require('playwright');(async()=>{const b=await chromium.launch();const pg=await (await b.newContext({viewport:{width:390,height:844}})).newPage();
+const errs=[];pg.on('pageerror',e=>errs.push(e.message));pg.on('console',m=>m.type()==='error'&&errs.push(m.text()));
+await pg.goto('file:///home/user/nbf-center-app/index.html');await pg.waitForTimeout(300);
+let fails=0;const ck=(n,c)=>{if(!c){fails++;console.log('FAIL',n)}};
+await pg.evaluate(()=>{const t=today();D=defaults();D.members=[{id:'a',name:'가나다',phone:'',status:'진행중'},{id:'b',name:'나둘셋',phone:'',status:'진행중'}];
+D.passes=[{id:'p1',mids:['a'],date:t,count:30,unit:50000,amount:1500000,unpaid:0,type:'신규',product:'PT',method:'카드'}];
+const m=monday(t);D.lessons=[0,1,2,3,4,5,6].map(i=>({id:'l'+i,date:addD(m,i),start:'10:00',len:50,kind:i%2?'2:1':'1:1',mids:i%2?['a','b']:['a'],state:'booked'}));
+save();ui.tab='sched';ui.week=m;render()});
+await pg.waitForTimeout(200);
+await pg.screenshot({path:'/tmp/nbf-shots/cal1.png'});
+let r=await pg.evaluate(()=>{const s=document.querySelector('.scroll');const c=document.querySelector('.cal');return {sw:s.scrollWidth,cw:s.clientWidth,sm:c.classList.contains('sm'),n:document.querySelectorAll('.lb').length}});
+console.log(JSON.stringify(r));ck('nohscroll',r.sw<=r.cw+1);ck('sm',r.sm);ck('7',r.n===7);
+// cell click books at right time
+await pg.evaluate(()=>{const c=document.querySelector('.dc');const rc=c.getBoundingClientRect();window.__r=rc});
+await pg.click('.dc >> nth=2',{position:{x:10,y:200}});await pg.waitForTimeout(200);
+const dl=await pg.evaluate(()=>!!document.querySelector('dialog[open]'));ck('dlg',dl);
+await pg.keyboard.press('Escape');
+await pg.click('[data-act="xcalsz"]');await pg.waitForTimeout(150);
+r=await pg.evaluate(()=>({sm:document.querySelector('.cal').classList.contains('sm'),big:D.cfg.calBig}));ck('big',!r.sm&&r.big);
+await pg.screenshot({path:'/tmp/nbf-shots/cal2.png'});
+console.log('errors',JSON.stringify(errs),'fails',fails);await b.close()})();

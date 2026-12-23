@@ -1,0 +1,10 @@
+const {chromium}=require('playwright');(async()=>{const b=await chromium.launch();const pg=await (await b.newContext({viewport:{width:390,height:844}})).newPage();
+const errs=[];pg.on('pageerror',e=>errs.push(e.stack.slice(0,300)));pg.on('console',m=>m.type()==='error'&&errs.push(m.text()));pg.setDefaultTimeout(5000);
+await pg.clock.setFixedTime(new Date('2026-12-23T12:00:00+09:00'));await pg.goto('file:///home/user/nbf-center-app/index.html');await pg.waitForTimeout(300);let fails=0;const ck=(n,c,x)=>{if(!c){fails++;console.log('FAIL',n,x??'')}else console.log('OK  ',n)};
+await pg.evaluate(()=>{D=defaults();D.members=[{id:'a',name:'가상A',phone:'',status:'진행중'}];const P=(id,date,amount,unpaid,method)=>({id,mids:['a'],date,amount,unpaid,count:10,unit:1,type:'신규',product:'PT',method});D.passes=[P('1','2026-12-02',1000000,300000,'이체'),P('2','2026-11-02',500000,100000,'이체')];save();ui.tab='home';render()});
+let T=await pg.innerText('#xcash');ck('실입금',/실입금\s+700,000원/.test(T),T);ck('미수 전체·지난달 구분',/받을 돈\(미수\)\s+400,000원\s+이번 달 300,000원 · 지난달까지 100,000원/.test(T),T);ck('비용 미입력 경고',/비용이 아직 입력되지/.test(T)&&/순이익\(추정\)\s+0원/.test(T),T);
+await pg.evaluate(()=>{D.expenses=[{id:'e',date:'2026-12-05',cat:'월세·관리비',desc:'',amount:1200000}];save();render()});T=await pg.innerText('#xcash');ck('적자 표시·경고 사라짐',/-200,000원/.test(T)&&!/⚠/.test(T),T);
+ck('매출 탭과 같은 값',await pg.evaluate(()=>xrvD('2026-12').profit===-200000));
+await pg.screenshot({path:'/tmp/nbf-shots/cash.png'});
+await pg.click('[data-act=xcashgo][data-v=exp]');ck('비용 화면 이동',await pg.evaluate(()=>ui.tab==='rev'&&ui.rv==='exp'));
+console.log('errors',JSON.stringify(errs),'fails',fails);await b.close()})().catch(e=>{console.log('CRASH',e.message.slice(0,300));process.exit(1)});

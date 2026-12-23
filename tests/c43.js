@@ -1,0 +1,28 @@
+const {chromium}=require('playwright');(async()=>{const b=await chromium.launch();const pg=await (await b.newContext({viewport:{width:390,height:844}})).newPage();
+const errs=[];let msg='',yes=true;pg.on('pageerror',e=>errs.push(e.stack.slice(0,300)));pg.on('console',m=>m.type()==='error'&&errs.push(m.text()));pg.on('dialog',d=>{msg=d.message();yes?d.accept():d.dismiss()});pg.setDefaultTimeout(5000);
+await pg.clock.setFixedTime(new Date('2026-12-23T12:00:00+09:00'));await pg.goto('file:///home/user/nbf-center-app/index.html');await pg.waitForTimeout(300);let fails=0;const ck=(n,c,x)=>{if(!c){fails++;console.log('FAIL',n,x??'')}else console.log('OK  ',n)};
+await pg.evaluate(()=>{D=defaults();const M=(id,name,o)=>({id,name,phone:'01000000001',status:'진행중',...o});D.members=[M('a','가상A'),M('b','가상B'),M('c','가상C'),M('d','가상D')];
+const P=(id,mids,date,count,amount,o)=>({id,mids,date,count,amount,unit:1,unpaid:0,type:'신규',product:'PT',method:'이체',...o});
+D.passes=[P('pa',['a'],'2026-11-20',15,1000000),P('pb',['b'],'2026-12-01',10,600000,{end:'2027-05-01'}),P('pc',['c'],'2026-12-01',50,3000000),P('pd',['d'],'2026-12-01',20,1000000,{end:'2027-03-01'})];
+for(let i=0;i<5;i++)D.lessons.push({id:'l'+i,date:addD('2026-12-02',i*4),start:'10:00',len:50,kind:'1:1',mids:['b'],state:'done'});save();ui.tab='home';render()});
+let F=await pg.evaluate(()=>{const f=xFcData();return {n:f.L.map(x=>x.m.id+x.why),all:f.all,exp:f.exp,need:f.need,own:f.own}});
+ck('만기+횟수 소진 대상',F.n.sort().join()==='a만기,b횟수 소진 예상',F);ck('예상액 70%',F.all===1600000&&F.exp===1120000&&!F.own,F);ck('필요 신규',F.need===Math.ceil(3880000/1400000),F);
+await pg.click('#xfc summary');ck('카드 펼침',/1월에 끝날 회원 2명/.test(await pg.innerText('#xfc')));await pg.screenshot({path:'/tmp/nbf-shots/fc.png',fullPage:true});
+const E=id=>pg.evaluate(id=>expiry(memById(id)),id);const e0=await E('a');
+await pg.evaluate(()=>memberDlg('a'));await pg.click('#dlg [data-act=xhold]');await pg.click('[data-act=xhlen][data-n="14"]');const pv=await pg.innerText('#xhp');ck('미리보기 후 원본 불변',/14일/.test(pv)&&await E('a')===e0&&await pg.evaluate(()=>!find(D.passes,'pa').end),pv);
+await pg.screenshot({path:'/tmp/nbf-shots/hold.png'});
+await pg.click('[data-act=xhsave]');ck('만기 14일 연장',await E('a')===await pg.evaluate(e=>addD(e,14),e0),await E('a'));ck('회원창 홀딩 중 표시',/홀딩 중/.test(await pg.innerText('#dlg .sub')));
+ck('쉬는 동안 재등록 알림 숨김',await pg.evaluate(()=>!todoList().find(g=>g.k==='renew').items.some(i=>i.label==='가상A')));
+await pg.click('#dlg [data-act=xhold]');await pg.fill('#xhs','2026-12-30');await pg.fill('#xhe','2027-01-08');await pg.click('[data-act=xhsave]');ck('겹치면 거부',/겹쳐요/.test(await pg.innerText('#err')));
+await pg.fill('#xhe','2026-12-20');await pg.click('[data-act=xhsave]');ck('거꾸로 날짜 거부',/확인해/.test(await pg.innerText('#err')));
+await pg.click('[data-act=xhopen]');await pg.click('[data-act=xhlen][data-n="7"]');await pg.click('[data-act=xhsave]');ck('7일로 줄이면 만기 재계산',await E('a')===await pg.evaluate(e=>addD(e,7),e0),await E('a'));
+await pg.click('#dlg [data-act=xhold]');await pg.click('#dlg details summary');await pg.fill('#xhmd','10');await pg.fill('#xhmn','1');await pg.click('[data-act=xhrule]');
+await pg.fill('#xhs','2027-01-05');await pg.fill('#xhe','2027-01-09');yes=false;msg='';await pg.click('[data-act=xhsave]');ck('규정 초과 확인·취소하면 저장 안 함',/합계 12일.*2번째/s.test(msg)&&await pg.evaluate(()=>memById('a').holds.length===1),msg);yes=true;
+await pg.click('[data-act=xhsave]');ck('두 번째 홀딩 누적',await E('a')===await pg.evaluate(e=>addD(e,12),e0));
+await pg.evaluate(()=>closeDlg());await pg.evaluate(()=>{const h=memById('a').holds[0];ACT.xhopen({dataset:{id:'a',h:h.id}})});await pg.click('[data-act=xhdel]');ck('첫 홀딩만 취소',await E('a')===await pg.evaluate(e=>addD(e,5),e0));
+await pg.evaluate(()=>{ACT.xhopen({dataset:{id:'a',h:memById('a').holds[0].id}})});await pg.click('[data-act=xhdel]');ck('모두 취소하면 원래 만기·자동 상태',await E('a')===e0&&await pg.evaluate(()=>find(D.passes,'pa').endAuto===1));
+await pg.evaluate(()=>{closeDlg();ACT.xhold({dataset:{id:'d'}})});await pg.fill('#xhs','2026-12-18');await pg.fill('#xhe','2026-12-24');await pg.click('[data-act=xhsave]');ck('직접 정한 만기도 연장',await E('d')==='2027-03-08');await pg.evaluate(()=>{closeDlg();render()});
+ck('복귀 안내',/가상D[\s\S]*복귀 · 2일 뒤/.test(await pg.innerText('#xhback')));await pg.click('[data-act=xhok]');ck('연락함 → 사라짐',await pg.evaluate(()=>!document.querySelector('#xhback')));
+const bk=n=>pg.evaluate(n=>{const h=memById('d').holds[0];delete h.ok;h.s=addD(today(),-30);h.e=addD(today(),-n);ui.tab='home';render();return !!document.querySelector('#xhback')},n);ck('끝나고 6일까지만 안내(7일부터 수업노트)',await bk(6)&&!(await bk(7)));
+for(const w of [320]){await pg.setViewportSize({width:w,height:800});await pg.evaluate(()=>ACT.xhold({dataset:{id:'d'}}));ck('320 넘침없음',await pg.evaluate(()=>{const d=document.querySelector('#dlg');return d.scrollWidth<=d.clientWidth+1&&document.documentElement.scrollWidth<=320}))}
+console.log('errors',JSON.stringify(errs),'fails',fails);await b.close()})().catch(e=>{console.log('CRASH',e.message.slice(0,300));process.exit(1)});

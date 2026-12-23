@@ -1,0 +1,36 @@
+const {chromium}=require('playwright');(async()=>{const b=await chromium.launch();const pg=await (await b.newContext({viewport:{width:390,height:844},deviceScaleFactor:2,acceptDownloads:true})).newPage();
+const errs=[];pg.on('pageerror',e=>errs.push(e.message));pg.on('console',m=>m.type()==='error'&&errs.push(m.text()));
+await pg.goto('file:///home/user/nbf-center-app/index.html');await pg.waitForTimeout(300);
+let fails=0;const ck=(n,c)=>{if(!c){fails++;console.log('FAIL',n)}else console.log('OK  ',n)};
+const toastT=()=>pg.evaluate(()=>document.querySelector('#toast').textContent);
+const hasImg=()=>pg.evaluate(()=>{const i=document.querySelector('#dlg img');return !!i&&i.src.startsWith('data:image/png')&&i.naturalWidth>0});
+await pg.evaluate(()=>{const t=today();D=defaults();D.leads=[{id:'x1',name:'체험왕',phone:'',status:'체험 예약',type:'신규',created:t}];save();ui.tab='lead';render()});
+ck('허브 11개',await pg.evaluate(()=>{ACT.xthub();return document.querySelectorAll('#dlg [data-act=xtool]').length===11}));
+await pg.keyboard.press('Escape');
+await pg.evaluate(()=>leadDlg('x1'));await pg.waitForTimeout(100);
+ck('상담창 체험노트 버튼',await pg.evaluate(()=>!!document.querySelector('#dlg [data-act=xtlead]')));
+await pg.click('#dlg [data-act=xtlead]');await pg.waitForTimeout(100);
+ck('이름 미리 채움',await pg.evaluate(()=>document.querySelector('#xtn').value==='체험왕'));
+ck('상담 질문·체험 구성',await pg.evaluate(()=>/상담 때 확인할 것/.test(document.querySelector('#dlg .dl').innerText)&&/체험수업 구성/.test(document.querySelector('#dlg .dl').innerText)));
+await pg.click('#dlg [data-act=xttrimg]');await pg.waitForTimeout(100);
+ck('빈 입력은 거부',!(await hasImg())&&/한 줄 이상/.test(await toastT()));
+await pg.fill('#xtok','스쿼트 자세가 안정적이에요');await pg.fill('#xtfix','발목 가동성');
+await pg.click('#dlg [data-act=xtfr][data-n="3"]');await pg.waitForTimeout(100);
+ck('빈도 선택해도 입력 유지',await pg.evaluate(()=>document.querySelector('#xtok').value==='스쿼트 자세가 안정적이에요'&&document.querySelector('#dlg [data-act=xtfr][data-n="3"]').getAttribute('aria-pressed')==='true'));
+await pg.click('#dlg [data-act=xttrimg]');await pg.waitForTimeout(300);
+ck('체험 결과 카드 이미지',await hasImg());
+ck('이미지 크기',await pg.evaluate(()=>{const i=document.querySelector('#dlg img');return i.naturalWidth===1080&&i.naturalHeight>600}));
+const dl=pg.waitForEvent('download');await pg.click('#dlg [data-act=xtimgsave]');const d=await dl;ck('이미지 저장 파일명',/^체험결과_\d{4}-\d{2}-\d{2}\.png$/.test(d.suggestedFilename()));
+await pg.click('#dlg [data-act=xtool][data-k=trial]');await pg.waitForTimeout(100);
+ck('돌아가면 입력 유지',await pg.evaluate(()=>document.querySelector('#xtok').value==='스쿼트 자세가 안정적이에요'));
+await pg.evaluate(()=>ACT.xthub());
+// 가격표
+await pg.click('#dlg [data-k=pimg]');await pg.fill('#xprt','PT 10회 | 600000 | 첫 체형 평가 포함\nPT 20회 | 1100000 |');await pg.click('#dlg [data-act=xtprimg]');await pg.waitForTimeout(300);
+ck('가격표 이미지',await hasImg());ck('가격표 저장됨',await pg.evaluate(()=>/PT 10회/.test(D.cfg.priceRows)));
+await pg.click('#dlg [data-act=xtool][data-k=pimg]');ck('가격표 입력 복원',await pg.evaluate(()=>/PT 20회/.test(document.querySelector('#xprt').value)));
+await pg.evaluate(()=>ACT.xthub());
+// 후기 카드: 동의 없으면 거부
+await pg.click('#dlg [data-k=rvimg]');await pg.fill('#xrit','허리가 한결 편해졌어요');await pg.fill('#xrin','김이번');
+await pg.click('#dlg [data-act=xtriimg]');await pg.waitForTimeout(100);ck('동의 없으면 거부',!(await hasImg())&&/동의/.test(await toastT()));
+await pg.check('#xric');await pg.click('#dlg [data-act=xtriimg]');await pg.waitForTimeout(300);ck('후기 카드 이미지',await hasImg());
+console.log('errors',JSON.stringify(errs),'fails',fails);await b.close()})();

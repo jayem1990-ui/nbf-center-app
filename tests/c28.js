@@ -1,0 +1,18 @@
+const {chromium}=require('playwright');(async()=>{const b=await chromium.launch();const pg=await (await b.newContext({viewport:{width:390,height:844},deviceScaleFactor:2})).newPage();
+const errs=[];pg.on('pageerror',e=>errs.push(e.message));pg.on('console',m=>m.type()==='error'&&errs.push(m.text()));
+await pg.goto('file:///home/user/nbf-center-app/index.html');await pg.waitForTimeout(300);
+let fails=0;const ck=(n,c)=>{if(!c){fails++;console.log('FAIL',n)}else console.log('OK  ',n)};
+await pg.evaluate(()=>{const t=today();D=defaults();D.cfg.goal=5000000;D.members=[{id:'a',name:'가나다',phone:'010',status:'진행중'}];D.passes=[{id:'p1',mids:['a'],date:addD(t,-20),count:10,unit:50000,amount:500000,unpaid:100000,type:'신규',product:'PT',method:'카드'}];
+D.lessons=[{id:'l1',date:t,start:'23:00',len:50,kind:'1:1',mids:['a'],state:'booked'}];D.leads=[{id:'x1',name:'체험왕',phone:'',status:'체험 예약',type:'신규',when:t,wt:'14:00',created:t}];save();ui.tab='home';render()});
+await pg.waitForTimeout(150);
+const h0=await pg.evaluate(()=>document.querySelector('#view').scrollHeight);
+ck('버튼',await pg.evaluate(()=>!!document.querySelector('[data-act=xtm]')));
+await pg.click('[data-act=xtm]');await pg.waitForTimeout(150);
+const r=await pg.evaluate(()=>{const v=document.querySelector('#view');return {h:[...v.children].filter(c=>c.style.display!=='none').reduce((a,c)=>a+c.getBoundingClientRect().height,0),t:v.innerText,on:D.cfg.todayMode}});
+console.log(h0,Math.round(r.h));
+ck('켜짐',r.on===true);ck('오늘 할 일 유지',/오늘 먼저 할 일/.test(r.t));ck('오늘 수업 목록 없음',!/23:00|오늘 수업/.test(r.t));ck('체험 카드',/오늘 체험·상담 1건/.test(r.t)&&/14:00 체험왕/.test(r.t));
+ck('매출 KPI 숨김',!/이번 달 매출/.test(r.t));ck('높이 감소',r.h<h0);
+await pg.screenshot({path:'/tmp/nbf-shots/tm.png'});
+await pg.click('[data-act=xtm]');await pg.waitForTimeout(150);
+ck('전체 복귀',await pg.evaluate(()=>/이번 달 매출/.test(document.querySelector('#view').innerText)&&D.cfg.todayMode===false));
+console.log('errors',JSON.stringify(errs),'fails',fails);await b.close()})();
