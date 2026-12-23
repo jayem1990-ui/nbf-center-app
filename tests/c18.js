@@ -14,12 +14,12 @@ await pg.evaluate(()=>{const t=today();D=defaults();D.members=[{id:'m1',name:'�
  {id:'l7',name:'등록된분',phone:'010-1111-0007',status:'문의',type:'신규',prob:'높음',src:'지인소개',created:addD(t,-8)}];
  ui.tab='lead';ui.ls='open';render()});
 let T=await pg.innerText('#view');
-ck('오늘 연락 카드',/오늘 연락할 상담/.test(T)&&/오늘연락/.test(T)&&/지난연락/.test(T));
-ck('오늘·내일 체험 카드',/오늘·내일 체험/.test(T)&&/내일체험/.test(T));
-ck('연락 지남 표시',/연락 4일 지남/.test(T));
-ck('마지막 연락·기록 없음 표시',/마지막 연락 6일 전 · 1회/.test(T)&&/연락 기록 없음/.test(T));
+ck('오늘 연락 카드',/지금 챙길 상담 3건/.test(T)&&/오늘 연락할 날/.test(T)&&/지난연락/.test(T));
+ck('내일 체험 안내',/내일 체험 1건/.test(T)&&/내일 체험이에요/.test(T));
+ck('연락 지남 표시',/연락하기로 한 날이 4일 지났어요/.test(T));
+ck('마지막 연락·기록 없음 표시',/마지막 연락 6일 전 · 1회/.test(T));
 ck('30일 넘게 무연락 경고',/30일 넘게 연락 기록이 없는/.test(T));
-ck('목표 역산',/이번 달 신규 목표 역산/.test(T));
+await pg.click('[data-act=xld][data-k=goal]');ck('목표 역산',/이번 달 신규 목표 역산[\s\S]*신규 등록/.test(await pg.innerText('#dlg')));await pg.evaluate(()=>closeDlg());
 await pg.fill('#lq','지난');ck('검색(이름)',(await pg.$$('.lrow')).length===1&&/지난연락/.test(await pg.innerText('.lrow')),(await pg.$$('.lrow')).length);
 ck('검색 후 입력창 포커스 유지',await pg.evaluate(()=>document.activeElement&&document.activeElement.id==='lq'));
 await pg.fill('#lq','0005');ck('검색(전화 끝자리)',(await pg.$$('.lrow')).length===1&&/오래멈춤/.test(await pg.innerText('.lrow')));

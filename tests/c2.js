@@ -38,7 +38,7 @@ await pg.click('[data-act=close]');
 await pg.click('[data-act=xown]');T=await pg.innerText('#dlg');ck('월간 보고서',/보고서/.test(T)&&/할 일 3가지/.test(T));
 await pg.click('[data-act=close]');
 // 상담 탭
-await pg.evaluate(()=>{ui.tab='lead';ui.lp='all';render()});T=await pg.innerText('#view');ck('거절 사유 분포',/거절·보류 사유/.test(T)&&/가격/.test(T));
+await pg.evaluate(()=>{ui.tab='lead';ui.lp='all';render()});await pg.click('[data-act=xld][data-k=conv]');T=await pg.innerText('#dlg');await pg.evaluate(()=>closeDlg());ck('거절 사유 분포',/거절·보류 사유/.test(T)&&/가격/.test(T));
 // 회원 상세
 await pg.evaluate(()=>memberDlg('a'));T=await pg.innerText('#dlg');ck('회원 통계',/최근 12주 출석/.test(T)&&/누적 10회/.test(T),T.match(/최근 12주[^\n]*/)&&T.match(/최근 12주[^\n]*/)[0]);
 await pg.evaluate(()=>memberDlg('c'));T=await pg.innerText('#dlg');ck('소개해 준 분',/소개해 준 분: 김일번/.test(T));

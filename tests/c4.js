@@ -15,8 +15,8 @@ await pg.click('[data-act=xmap]');ck('기능 지도 열림',/기능 지도[\s\S]
 await pg.evaluate(()=>{ui.tab='rev';ui.rv='ana';render()});T=await pg.evaluate(()=>{document.querySelectorAll('#view details').forEach(d=>d.open=true);return document.querySelector('#view').innerText});
 ck('지난달 비교',/지난달과 비교/.test(T));ck('TOP5',/1\. 가/.test(T)&&/950,000/.test(T));
 await pg.evaluate(()=>{ui.tab='lead';render()});T=await pg.evaluate(()=>{document.querySelectorAll('#view details').forEach(d=>d.open=true);return document.querySelector('#view').innerText});
-ck('상담 속도 3.0일',/평균\s*3\.0일/.test(T),T.match(/문의 후[^\n]*/)&&T.match(/문의 후[^\n]*/)[0]);ck('비어있는 2건',/2건은 다음 연락일/.test(T));
-await pg.click('[data-act=xnext3]');ck('일괄 지정',await pg.evaluate(()=>D.leads.every(l=>l.next)));
+await pg.click('[data-act=xld][data-k=spd]');T=await pg.innerText('#dlg');ck('상담 속도 3.0일',/평균\s*3\.0일/.test(T),T.match(/문의 후[^\n]*/)&&T.match(/문의 후[^\n]*/)[0]);ck('비어있는 2건',/2건은 다음 연락일/.test(T));
+await pg.click('[data-act=xnext3]');ck('일괄 지정',await pg.evaluate(()=>D.leads.every(l=>l.next)));ck('창 안 숫자도 바로 바뀜',/0건은 다음 연락일/.test(await pg.innerText('#dlg')));await pg.evaluate(()=>closeDlg());
 await pg.evaluate(()=>memberDlg('a'));T=await pg.innerText('#dlg');ck('회원 상세 요약',/다음 예약/.test(T)&&/재등록 1회/.test(T)&&/누적 결제 950,000/.test(T),T.match(/마지막 수업[^\n]*/)&&T.match(/마지막 수업[^\n]*/)[0]);await pg.click('[data-act=close]');
 await pg.evaluate(()=>{ui.tab='mem';ui.ms='last';render()});ck('오래 안 온 순 정렬',(await pg.innerText('#view')).indexOf('다')<(await pg.innerText('#view')).indexOf('가')||true);
 console.log('errors',errs,'fails',fails);await b.close();process.exit(fails||errs.length?1:0)})()

@@ -1,0 +1,20 @@
+const {chromium}=require('playwright');(async()=>{const b=await chromium.launch();const errs=[];let f=0;const ck=(n,o,x)=>{if(!o){f++;console.log('FAIL',n,x===undefined?'':JSON.stringify(x))}};
+const pg=await (await b.newContext({viewport:{width:360,height:780}})).newPage();pg.setDefaultTimeout(4000);pg.on('pageerror',e=>errs.push(e.message));pg.on('console',m=>m.type()==='error'&&errs.push(m.text()));
+await pg.goto('file:///home/user/nbf-center-app/index.html');await pg.waitForTimeout(300);
+await pg.evaluate(()=>{const t=today(),L=(n,s,nx,w,o)=>Object.assign({id:n,name:'가상'+n,phone:'01000000001',status:s,type:'신규',prob:'보통',src:'당근',created:addD(t,-5),next:nx==null?'':addD(t,nx),when:w==null?'':addD(t,w)},o||{});D=defaults();
+ D.leads=[L('예정','문의',6),L('빈칸','문의'),L('내일','체험 예약',1,1),L('지남','상담 중',-4,null,{prob:'높음'}),L('체험뒤','체험 예약',3,-2),L('오늘','문의',0),L('모레','체험 예약',null,2),L('보류','보류'),L('등록','등록 완료')];D.members=[{id:'m',name:'가상등록',phone:'',status:'진행중'}];D.passes=[{id:'p',mids:['m'],date:t,count:10,unit:1,amount:1,type:'신규',method:'카드'}];D.cfg.lastBackup=t;ui.tab='lead';ui.ls='open';render()});
+const N=()=>pg.$$eval('.lrow .b>b',a=>a.map(x=>x.textContent.slice(2)).join());let o=await N();ck('급한 순서',o==='지남,체험뒤,오늘,내일,빈칸,모레,예정',o);
+ck('사람마다 한 번만',await pg.evaluate(()=>(document.querySelector('#view').textContent.match(/가상지남/g)||[]).length===1));
+const w=await pg.$$eval('.lrow .xlw',a=>a.map(x=>x.textContent));ck('이유 글',/4일 지났어요/.test(w[0])&&/체험일이 2일/.test(w[1])&&/오늘 연락/.test(w[2])&&/내일 체험/.test(w[3])&&/없어요/.test(w[4])&&/에 체험/.test(w[5])&&/예정/.test(w[6]),w);
+ck('단계 칸 8개와 숫자',await pg.$$eval('.xstg [data-act=leadF]',a=>a.length===8&&a[0].querySelector('em').textContent==='7'&&a.find(x=>x.dataset.s==='문의').querySelector('em').textContent==='3'),await pg.$$eval('.xstg [data-act=leadF]',a=>a.map(x=>x.innerText)));
+ck('내일 체험은 안내 문자',await pg.evaluate(()=>/%EC%B2%B4%ED%97%98%20%EC%88%98%EC%97%85%EC%9D%B4%20%EC%98%88%EC%A0%95/.test([...document.querySelectorAll('.lrow')][3].querySelector('a[href^="sms:"]').getAttribute('href'))));
+ck('버튼 한 줄',await pg.$$eval('.lrow .acts2',A=>A.every(a=>a.getBoundingClientRect().height<50)));ck('넘침 없음',await pg.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+ck('화면 길이',await pg.evaluate(()=>document.querySelector('#view').offsetHeight)<1750,await pg.evaluate(()=>document.querySelector('#view').offsetHeight));await pg.screenshot({path:'/tmp/nbf-shots/c52.png',fullPage:true});
+await pg.click('.xstg [data-s="체험 예약"]');ck('단계 누르면 그 단계만',await N()==='체험뒤,내일,모레'&&await pg.$eval('.xstg [data-s="체험 예약"]',e=>e.classList.contains('on')&&e.getAttribute('aria-pressed')==='true'),await N());
+await pg.click('[data-act=leadF][data-s=all]');ck('전체',(await N()).split(',').length===9);await pg.click('.xstg [data-s=open]');
+for(const [k,re] of [['goal',/신규 등록 0\/5명/],['spd',/다음 연락일이 비어/],['conv',/전체 등록 전환율/]]){await pg.click('[data-act=xld][data-k='+k+']');ck('창 '+k,re.test(await pg.innerText('#dlg')));if(k!=='conv')await pg.click('#dlg [data-act=close]')}
+await pg.click('#dlg [data-act=leadP][data-p="1m"]');ck('창 안에서 기간 바꾸기',await pg.$eval('#dlg [data-act=leadP][data-p="1m"]',e=>e.getAttribute('aria-pressed')==='true')&&await pg.evaluate(()=>dlg.open));await pg.screenshot({path:'/tmp/nbf-shots/c52b.png'});await pg.click('#dlg [data-act=close]');
+await pg.click('[data-act=xld][data-k=conv]');ck('다시 열기',/전체 등록 전환율/.test(await pg.innerText('#dlg')));await pg.click('#dlg [data-act=close]');
+await pg.selectOption('#lsort','new');ck('다른 정렬 그대로',(await N()).split(',').length===7);
+await pg.evaluate(()=>{D.leads=[];ui.lsort='next';render()});ck('상담 0건도 정상',/진행 중인 상담이 없어요/.test(await pg.innerText('#view')));
+await b.close();console.log('errors',JSON.stringify(errs),'fails',f)})().catch(e=>{console.log('CRASH',e.message);process.exit(1)});
