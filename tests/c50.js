@@ -15,7 +15,7 @@ let s=await st();ck('평소엔 보관본 그대로',s.k.length===7&&!s.bar,s);
 await pg.evaluate(()=>{let n=0;for(let i=0;i<localStorage.length;i++)n+=localStorage.getItem(localStorage.key(i)).length;LIM=n;D.members[0].memo='z'.repeat(1000);save()});s=await st();
 ck('차면 가장 오래된 보관본 1개만 비우고 저장',s.ok.length===1000&&!s.bar&&s.k.length===6&&s.k.includes('nbf_snap_~prev'),[s.k,s.bar]);
 await pg.evaluate(()=>{LIM=100;D.members[0].memo='새 메모';save()});s=await st();ck('그래도 안 되면 크게 알림 + 이전 기록 유지',s.bar&&s.ok.length===1000,s);
-ck('알림에 백업 버튼',await pg.isVisible('#xsvf [data-act=shareBackup]'));ck('넘침 없음',await pg.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));await pg.screenshot({path:'/tmp/nbf-shots/c50.png'});
+ck('백업 글자 잘 보임',await pg.$eval('#xsvf .btn',e=>{const c=getComputedStyle(e);return c.color!==c.backgroundColor&&c.color==='rgb(180, 35, 24)'}));ck('알림에 백업 버튼',await pg.isVisible('#xsvf [data-act=shareBackup]'));ck('넘침 없음',await pg.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));await pg.screenshot({path:'/tmp/nbf-shots/c50.png'});
 await pg.evaluate(()=>{LIM=1e9;save()});s=await st();ck('저장되면 알림 사라짐',!s.bar&&s.ok==='새 메모',s);
 await pg.evaluate(()=>{localStorage.setItem('nbf_snap_2020-01-01','x');const o=Storage.prototype.setItem;Storage.prototype.setItem=()=>{throw new DOMException('no','SecurityError')};save();Storage.prototype.setItem=o});s=await st();ck('공간 문제가 아니면 보관본 안 지움',s.bar&&s.k.includes('nbf_snap_2020-01-01'),s);await pg.evaluate(()=>save());
 // 홍보 도구

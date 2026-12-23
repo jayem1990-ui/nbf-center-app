@@ -208,8 +208,8 @@ const snapKeys=()=>Object.keys(localStorage).filter(x=>x.startsWith('nbf_snap_')
 const putLS=(k,v,keep)=>{for(;;){try{localStorage.setItem(k,v);return}catch(e){const ks=snapKeys().filter(x=>x!==k);if(!isFull(e)||ks.length<=(keep||0))throw e;localStorage.removeItem(ks[0])}}};
 const snap=()=>{try{if(!(D.members.length+D.passes.length))return;const k='nbf_snap_'+today();if(localStorage.getItem(k))return;putLS(k,JSON.stringify(D),1);const ks=snapKeys();while(ks.length>7)localStorage.removeItem(ks.shift())}catch(e){}};
 function saveBar(on){let b=$('#xsvf');if(!on){if(b)b.remove();return}if(b)return;b=document.createElement('div');b.id='xsvf';b.setAttribute('role','alert');b.style.cssText='position:sticky;top:0;z-index:60;background:#b42318;color:#fff;padding:12px 14px;font-size:15px;line-height:1.5;display:flex;gap:10px;align-items:center;justify-content:space-between';
-  b.innerHTML='<span><b>⚠ 방금 내용이 저장되지 않았어요.</b><br>앱을 닫기 전에 백업을 받아 주세요.</span><button class="btn sm" data-act="shareBackup" type="button" style="flex:none">지금 백업</button>';document.body.prepend(b)}
-const save=()=>{try{snap();putLS(KEY,JSON.stringify(D));memOK=true;saveBar(false);$('#note').innerHTML='저장됨 · '+hhmm()+(syncOn()?' · <span id="syncst">'+esc(syncMsg)+'</span>':'')}catch(e){memOK=false;$('#note').textContent='⚠ 저장 실패 — 백업 파일을 내려받으세요';saveBar(true)}try{queuePush()}catch(e){}};
+  b.innerHTML='<span><b>⚠ 방금 내용이 저장되지 않았어요.</b><br>앱을 닫기 전에 백업을 받아 주세요.</span><button class="btn sm" data-act="shareBackup" type="button" style="flex:none;background:#fff;color:#b42318;font-weight:700">지금 백업</button>';document.body.prepend(b)}
+const save=()=>{try{snap();putLS(KEY,JSON.stringify(D));memOK=true;saveBar(false);$('#note').innerHTML='저장됨 · '+hhmm()+(syncOn()?' · <span id="syncst">'+esc(syncMsg)+'</span>':'')}catch(e){memOK=false;$('#note').textContent='⚠ 저장 실패';saveBar(true)}try{queuePush()}catch(e){}};
 const ui={tab:'home',week:monday(today()),mon:today().slice(0,7),memQ:'',memF:'active',ls:'open',ms:'name',lp:'3m'};
 
 /* ---------- 계산 ---------- */
