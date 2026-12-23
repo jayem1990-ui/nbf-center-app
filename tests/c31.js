@@ -7,11 +7,11 @@ D.passes=[{id:'p1',mids:['a'],date:addD(t,-60),count:10,unit:50000,amount:500000
 D.lessons=[...Array(8)].map((_,i)=>({id:'a'+i,date:addD(t,-30+i),start:'10:00',len:50,kind:'1:1',mids:['a'],state:'done'})).concat([...Array(9)].map((_,i)=>({id:'b'+i,date:addD(t,-30+i),start:'11:00',len:50,kind:'1:1',mids:['b'],state:'done'})));
 save();ui.tab='mem';render();xRc()});
 await pg.waitForTimeout(200);
-let r=await pg.evaluate(()=>({t:document.querySelector('#dlg .dl').innerText,n:document.querySelectorAll('[data-act=xrnn]').length}));
-ck('재등록 흐름 카드',/이번 달 재등록 흐름/.test(r.t));ck('메모 버튼',r.n>=2);
+let r=await pg.evaluate(()=>({t:document.querySelector('#dlg .dl').textContent,n:document.querySelectorAll('[data-act=xrnn]').length}));
+ck('재등록 흐름 카드',/만기 도래/.test(r.t));ck('메모 버튼',r.n>=2);
 await pg.click('[data-act=xrnn][data-id=a]');await pg.waitForTimeout(100);
 await pg.fill('#xrnt','가격 고민');await pg.fill('#xrnd',await pg.evaluate(()=>addD(today(),-1)));await pg.click('[data-act=xrnns]');await pg.waitForTimeout(200);
-r=await pg.evaluate(()=>({t:document.querySelector('#dlg .dl').innerText,m:D.members[0].rnn}));
+r=await pg.evaluate(()=>({t:document.querySelector('#dlg .dl').textContent,m:D.members[0].rnn}));
 ck('메모 저장',r.m&&r.m.n==='가격 고민');ck('카드에 메모',/가격 고민/.test(r.t));ck('약속일 지남 표시',/결제 약속일이 지난 회원 1명/.test(r.t));
 ck('예상 매출',/예상 약/.test(r.t));
 await pg.click('[data-act=xrn][data-id=b][data-s="안내함"]');await pg.waitForTimeout(200);

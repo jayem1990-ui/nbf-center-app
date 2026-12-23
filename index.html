@@ -2484,6 +2484,29 @@ Object.assign(ACT,{xlmo:b=>{const o=b.closest('.lrow').classList.toggle('xop');b
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches&&e.target.matches('.lrow .b[data-act]'))e.target.click()});
 const _r=render;render=function(){const o=_r.apply(this,arguments);try{if(ui.tab==='lead')slim()}catch(e){console.error(e)}return o};
 })();
+/* ===== EXT52: 재등록 센터 — 급한 순서와 이유 ===== */
+(function(){
+const st=document.createElement('style');st.textContent=`.xr3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;text-align:center;margin:10px 0 6px}.xr3 b{display:block;font-size:20px;line-height:1.3}.xr3 span{font-size:12px;color:var(--mute)}.xrwhy{font-size:14px;margin-top:6px;line-height:1.5}#dlg details.xrmore>summary{cursor:pointer;font-size:13px;color:var(--mute);padding:6px 0}`;document.head.appendChild(st);
+const prom=m=>{const r=m.rnn;return r&&r.d>=lastPassDate(m)&&r.pd||''};
+const resting=(m,t)=>(m.holds||[]).some(h=>h&&h.s<=t&&(!h.e||h.e>=t));
+/* 최근 4주 출석 속도로 횟수가 끝날 날을 어림잡아요(표시와 순서에만 써요) */
+function look(x){const t=today(),m=x.m,ds=lsDone(m),n=ds.filter(d=>diff(d,t)<28).length,out=x.r<=0?0:n>=2?Math.ceil(x.r/n*28):null,pd=prom(m),s=x.st.s;
+ const fin=Math.min(out==null?999:out,x.dd==null?999:x.dd),tier=s==='거절'?4:pd&&pd<=t?0:pd?3:x.st.f?(x.st.f<=t?1:3):2;
+ const wk=d=>d<=3?'며칠 안에':d<=10?'약 1주 뒤':'약 '+Math.round(d/7)+'주 뒤';
+ let y=tier===0?(pd===t?'오늘이 결제 약속일이에요':`결제 약속일이 ${diff(pd,t)}일 지났어요`):tier===1?'다시 연락할 날이에요':'';
+ if(!y&&tier!==4)y=x.r<0?`등록한 횟수보다 ${-x.r}회 더 했어요`:x.r===0?'횟수를 다 썼어요':x.dd!=null&&x.dd<0?`기간이 끝났는데 ${x.r}회 남았어요`:x.dd!=null&&(out==null||out>x.dd)?(x.r>5?`${x.r}회 남았는데 기간이 먼저 끝나요`:'이용기간이 곧 끝나요'):out!=null?`지금 속도면 ${wk(out)} 횟수가 끝나요`:'남은 횟수가 적어요';
+ const g=ds.length?diff(ds[ds.length-1],t):0;if(tier!==4&&g>=14&&!resting(m,t))y+=` · ${g}일째 출석 없음`;
+ return {tier,fin,y}}
+const _c=xRnCand;xRnCand=function(){return _c().map(x=>Object.assign(x,look(x))).sort((a,b)=>a.tier-b.tier||a.fin-b.fin||a.r-b.r)};
+const _x=xRc;xRc=function(){return ixRun(()=>{_x();try{const d=$('#dlg .dl'),h=d&&d.querySelector('h2');if(!h||!h.textContent.includes('재등록 센터'))return;const C=xRnCand(),W=new Map(C.map(x=>[x.m.id,x]));
+ d.querySelectorAll('button[data-act="xsum"]').forEach(b=>{const x=W.get(b.dataset.id),c=b.closest('.tg');if(!x||!x.y||!c||c.querySelector('.xrwhy'))return;c.firstElementChild.insertAdjacentHTML('afterend',`<div class="xrwhy"${x.tier<2||x.fin<=7?' style="font-weight:700;color:var(--red)"':''}>${esc(x.y)}</div>`);
+  c.querySelectorAll('span.mute').forEach(e=>{if(e.textContent==='메모 없음')e.remove()})});
+ const box=d.querySelector('.tg.xpad'),f2=d.querySelector('#xrnf2');if(!box)return;const t=today(),mo=t.slice(0,7),rs=renewalStats([mo]),dn=D.passes.filter(p=>p.type==='재등록'&&p.date.slice(0,7)===mo).length,D2=document.createElement('details'),h3=box.querySelector('h3');D2.className='xrmore';D2.id='xrnf2';D2.innerHTML='<summary>자세히 보기</summary>';
+ [...box.children].forEach(e=>{if(e!==h3)D2.append(e)});if(f2){f2.querySelectorAll('h3').forEach(e=>e.remove());D2.append(...f2.childNodes);f2.remove()}else D2.removeAttribute('id');
+ const no=C.filter(x=>x.st.s==='미안내').length;box.insertAdjacentHTML('beforeend',`<div class="xr3"><div><b>${rs.rate==null?'집계 전':Math.round(rs.rate*100)+'%'}</b><span>재등록률<br>목표 ${+D.cfg.reGoal||70}%</span></div><div><b>${dn}건</b><span>재등록 결제<br>이번 달</span></div><div><b${no?' style="color:var(--red)"':''}>${no}명</b><span>미안내<br>대상 ${C.length}명</span></div></div>`);box.append(D2);
+ const a=d.querySelector('[data-act=xq][data-k=rn]');if(a&&C.length)a.parentElement.insertAdjacentHTML('afterend','<div class="mute" style="font-size:13px;margin:0 0 4px">급한 분부터 보여요. 끝나는 때는 최근 4주 출석으로 어림잡은 거예요.</div>')
+ }catch(e){console.error(e)}})};
+})();
 /* ===== EXT5: 홈 카드 보이기/숨기기 ===== */
 const HC=[['🔑','라카 현황'],['🧭','이번 주 챙길 회원'],['🎉','횟수 달성 축하'],['💤','복귀 대상'],['🧹','데이터 점검'],['👥','회원 구성·만기 캘린더'],['🔥','연락 우선순위']];
 function xHideApply(){if(ui.tab!=='home')return;const h=(D.cfg&&D.cfg.hide)||{};$$('#view .tg').forEach(el=>{const t=(el.querySelector('h3,summary')||{}).textContent||'';const k=HC.find(x=>t.trim().startsWith(x[0]));el.style.display=k&&h[k[0]]?'none':''})}

@@ -1,0 +1,21 @@
+const {chromium}=require('playwright');(async()=>{const b=await chromium.launch();const errs=[];let f=0;const ck=(n,o,x)=>{if(!o){f++;console.log('FAIL',n,x===undefined?'':JSON.stringify(x))}};
+const pg=await (await b.newContext({viewport:{width:360,height:780}})).newPage();pg.setDefaultTimeout(4000);pg.on('pageerror',e=>errs.push(e.message));pg.on('console',m=>m.type()==='error'&&errs.push(m.text()));
+await pg.goto('file:///home/user/nbf-center-app/index.html');await pg.waitForTimeout(300);
+await pg.evaluate(()=>{const t=today();D=defaults();
+ // [이름, 등록횟수, 만기까지, 최근 4주 출석, 마지막 출석 며칠 전, 덧붙임]
+ const mk=(n,cnt,dd,k,gap,o)=>{const id='m'+n;D.members.push(Object.assign({id,name:'가상'+n,phone:'01000000001',status:'진행중'},o||{}));D.passes.push({id:'p'+n,mids:[id],date:addD(t,-90),end:addD(t,dd),count:cnt,unit:1,amount:1,type:'신규',product:'PT',method:'카드'});for(let i=0;i<k;i++)D.lessons.push({id:'l'+n+i,date:addD(t,-gap-i*2),start:'10:00',len:50,kind:'1:1',mids:[id],state:'done'})};
+ mk('기간',20,5,8,1);mk('소진',8,60,8,1);mk('초과',6,60,8,1);mk('여유',12,60,8,1);mk('결석',4,60,2,20);mk('쉼',4,60,2,20,{holds:[{s:addD(t,-10),e:addD(t,10)}]});
+ mk('약속',10,40,8,1,{rnn:{n:'',pd:addD(t,-2),d:addD(t,-5)}});mk('후속',10,40,8,1,{rn:{s:'안내함',d:addD(t,-4),f:addD(t,-1)}});mk('대기',8,3,8,1,{rn:{s:'고민 중',d:t,f:addD(t,5)}});mk('거절',8,1,8,1,{rn:{s:'거절',d:t,f:'',why:'기타'}});
+ D.cfg.lastBackup=t;ui.tab='home';render();xRc()});
+const L=await pg.$$eval('#dlg .dl [data-act=xsum]',a=>a.map(b=>{const c=b.closest('.tg');return [c.querySelector('b').textContent,(c.querySelector('.xrwhy')||{}).textContent||'']}));const o=L.map(x=>x[0].slice(2)),w=Object.fromEntries(L.map(x=>[x[0].slice(2),x[1]]));
+ck('순서',o.slice(0,2).join()==='약속,후속'&&['소진','초과'].every(n=>[2,3].includes(o.indexOf(n)))&&o.indexOf('기간')===4&&o.slice(-2).join()==='대기,거절',o);
+ck('이유 글',/2일 지났/.test(w.약속)&&/다시 연락/.test(w.후속)&&w.소진==='횟수를 다 썼어요'&&/2회 더/.test(w.초과)&&/12회 남았는데 기간이 먼저/.test(w.기간)&&/약 2주 뒤/.test(w.여유)&&w.거절==='',w);
+ck('안 온 지 알림(쉬는 회원 제외)',/20일째/.test(w.결석)&&!/일째/.test(w.쉼),[w.결석,w.쉼]);
+ck('숫자 3칸, 긴 글은 접힘',await pg.$$eval('#dlg .xr3>div',a=>a.length===3)&&!(await pg.isVisible('#dlg details.xrmore div'))&&(await pg.innerText('#dlg .xr3')).includes('7명'),await pg.innerText('#dlg .xr3'));
+await pg.click('#dlg details.xrmore summary');ck('펼치면 자세한 글',/만기 도래/.test(await pg.innerText('#dlg details.xrmore')));await pg.click('#dlg details.xrmore summary');
+ck('버튼 그대로',await pg.$$eval('#dlg .dl [data-act=xsum]',a=>a.every(b=>{const c=b.closest('.tg');return ['pay','member','xrnsms','xrnn'].every(k=>c.querySelector('[data-act='+k+']'))&&c.querySelectorAll('[data-act=xrn]').length===4})));
+ck('넘침 없음',await pg.$eval('#dlg .dl',e=>e.scrollWidth<=e.clientWidth+1));await pg.screenshot({path:'/tmp/nbf-shots/c51.png'});
+ck('기록은 안 바뀜',await pg.evaluate(()=>D.members.every(m=>!('y' in m)&&!('tier' in m))));
+await pg.click('#dlg [data-act=xrnf][data-f="미안내"]');ck('거르기 뒤에도 이유',await pg.$$eval('#dlg .xrwhy',a=>a.length===7));
+await pg.click('#dlg [data-act=xq][data-k=rn]');ck('차례로 보내기도 급한 분부터',/가상(약속|소진|초과)/.test(await pg.innerText('#dlg')));
+await b.close();console.log('errors',JSON.stringify(errs),'fails',f)})().catch(e=>{console.log('CRASH',e.message);process.exit(1)});
