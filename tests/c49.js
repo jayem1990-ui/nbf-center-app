@@ -1,0 +1,15 @@
+const {chromium}=require('playwright');(async()=>{const b=await chromium.launch();const errs=[];let f=0;const ck=(n,o,x)=>{if(!o){f++;console.log('FAIL',n,x===undefined?'':JSON.stringify(x))}};
+const pg=await (await b.newContext({viewport:{width:360,height:780}})).newPage();pg.setDefaultTimeout(4000);pg.on('pageerror',e=>errs.push(e.message));pg.on('console',m=>m.type()==='error'&&errs.push(m.text()));pg.on('dialog',d=>d.accept());
+await pg.goto('file:///home/user/nbf-center-app/index.html');await pg.waitForTimeout(300);
+await pg.evaluate(()=>{const t=today();D=defaults();D.leads=[['a','문의'],['b','체험 완료'],['c','상담 중'],['d','거절']].map(([i,s])=>({id:i,name:'가상'+i,phone:'01000000001',status:s,type:'신규',created:addD(t,-5)}));D.cfg.lastBackup=t;save();ui.tab='lead';ui.ls='all';render()});
+const vis=()=>pg.$$eval('.lrow',L=>L.map(r=>r.querySelector('.b b').textContent+':'+[...r.querySelectorAll('.acts2>*')].filter(x=>x.checkVisibility()).map(x=>x.dataset.act||x.textContent.trim()).join(',')));
+const L=await vis();ck('줄마다 버튼 5개 이하',L.length===4&&L.every(x=>x.split(',').length<=5),L);
+ck('문의 → 다음 단계가 앞',/xnext/.test(L.find(x=>x.startsWith('가상a')))&&!/leadMem/.test(L.find(x=>x.startsWith('가상a'))),L);
+ck('상담 중 → 등록·결제가 앞',/leadMem/.test(L.find(x=>x.startsWith('가상c')))&&!/xnext/.test(L.find(x=>x.startsWith('가상c'))),L);
+ck('체험 완료 → 등록·결제가 앞',/leadMem/.test(L.find(x=>x.startsWith('가상b'))),L);ck('버튼 한 줄',await pg.$$eval('.lrow .acts2',A=>A.every(a=>a.getBoundingClientRect().height<50)));
+const row=n=>pg.locator('.lrow',{hasText:n});await row('가상a').locator('[data-act=xlmo]').click();ck('⋯ 펼치면 등록·결제와 기록',await row('가상a').locator('[data-act=leadMem]').isVisible()&&await row('가상a').locator('[data-act=xlog]').isVisible());
+ck('기능 빠진 것 없음',await pg.$$eval('.lrow',L=>L.every(r=>r.querySelector('[data-act=lead]')&&r.querySelector('[data-act=xlog]'))));
+await row('가상a').locator('.b').click();ck('이름 누르면 상담 창',await pg.evaluate(()=>dlg.open&&document.querySelector('#dlg [name=name]').value==='가상a'));await pg.evaluate(()=>closeDlg());
+await pg.fill('#lq','가상b');await pg.waitForTimeout(100);const S=await vis();ck('검색 뒤에도 같음',S.length===1&&S[0].split(',').length<=5&&/xlmo/.test(S[0]),S);
+ck('넘침 없음',await pg.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));await pg.fill('#lq','');await pg.waitForTimeout(100);await pg.screenshot({path:'/tmp/nbf-shots/c49.png',fullPage:true});
+await b.close();console.log('errors',JSON.stringify(errs),'fails',f)})().catch(e=>{console.log('CRASH',e.message);process.exit(1)});

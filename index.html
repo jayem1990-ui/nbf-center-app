@@ -2472,6 +2472,20 @@ new MutationObserver(()=>{if(!dlg.open)dirty=false;later()}).observe(dlg,{attrib
 new MutationObserver(()=>{dirty=false}).observe(dlg,{childList:true});
 later();
 })();
+/* ===== EXT50: 상담 줄 버튼 줄이기 (이름=열기, 덜 쓰는 것은 ⋯) ===== */
+(function(){
+const st=document.createElement('style');st.textContent=`.lrow .b[data-act]{cursor:pointer}.lrow .acts2{gap:5px}.lrow .acts2 .btn{padding-left:8px;padding-right:8px}.lrow .b[data-act]>b:first-child::after{content:' ›';color:var(--mute)}.lrow .acts2 .xhd{display:none}.lrow.xop .acts2 .xhd{display:inline-flex}`;document.head.appendChild(st);
+function slim(){document.querySelectorAll('#view .lrow').forEach(r=>{if(r.dataset.x)return;r.dataset.x='1';const a=r.querySelector('.acts2'),n=r.querySelector('.b');if(!a)return;const g=k=>a.querySelector('[data-act='+k+']'),ed=g('lead'),nx=g('xnext'),mm=g('leadMem'),lg=g('xlog');
+ r.querySelectorAll('.pill').forEach(x=>{if(!x.textContent.trim())x.style.display='none'});
+ if(ed&&n){n.dataset.act='lead';n.dataset.id=ed.dataset.id;n.setAttribute('role','button');n.tabIndex=0;ed.style.display='none'}
+ /* 등록 직전이면 「등록·결제」를, 그 전이면 「다음 단계」를 앞에 */
+ const last=nx&&mm&&/등록|상담 중/.test(nx.textContent),sz=a.querySelector('[data-act=snz]'),H=[last?nx:nx&&mm,lg].filter(Boolean);if(!H.length)return;H.forEach(x=>{x.classList.add('xhd');x.classList.remove('pri')});
+ if(sz&&/^연락함/.test(sz.textContent.trim())){sz.setAttribute('aria-label',sz.textContent.trim());sz.textContent='연락함'}
+ const b=document.createElement('button');b.type='button';b.className='btn sm';b.dataset.act='xlmo';b.textContent='⋯';b.setAttribute('aria-label','더보기');b.setAttribute('aria-expanded','false');a.append(b);H.forEach(x=>a.append(x))})}
+Object.assign(ACT,{xlmo:b=>{const o=b.closest('.lrow').classList.toggle('xop');b.setAttribute('aria-expanded',o)}});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches&&e.target.matches('.lrow .b[data-act]'))e.target.click()});
+const _r=render;render=function(){const o=_r.apply(this,arguments);try{if(ui.tab==='lead')slim()}catch(e){console.error(e)}return o};
+})();
 /* ===== EXT5: 홈 카드 보이기/숨기기 ===== */
 const HC=[['🔑','라카 현황'],['🧭','이번 주 챙길 회원'],['🎉','횟수 달성 축하'],['💤','복귀 대상'],['🧹','데이터 점검'],['👥','회원 구성·만기 캘린더'],['🔥','연락 우선순위']];
 function xHideApply(){if(ui.tab!=='home')return;const h=(D.cfg&&D.cfg.hide)||{};$$('#view .tg').forEach(el=>{const t=(el.querySelector('h3,summary')||{}).textContent||'';const k=HC.find(x=>t.trim().startsWith(x[0]));el.style.display=k&&h[k[0]]?'none':''})}
