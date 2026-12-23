@@ -5,7 +5,7 @@ let fails=0;const ck=(n,c)=>{if(!c){fails++;console.log('FAIL',n)}else console.l
 const toastT=()=>pg.evaluate(()=>document.querySelector('#toast').textContent);
 const hasImg=()=>pg.evaluate(()=>{const i=document.querySelector('#dlg img');return !!i&&i.src.startsWith('data:image/png')&&i.naturalWidth>0});
 await pg.evaluate(()=>{const t=today();D=defaults();D.leads=[{id:'x1',name:'체험왕',phone:'',status:'체험 예약',type:'신규',created:t}];save();ui.tab='lead';render()});
-ck('허브 11개',await pg.evaluate(()=>{ACT.xthub();return document.querySelectorAll('#dlg [data-act=xtool]').length===11}));
+ck('허브 8개',await pg.evaluate(()=>{ACT.xthub();return document.querySelectorAll('#dlg [data-act=xtool]').length===8}));
 await pg.keyboard.press('Escape');
 await pg.evaluate(()=>leadDlg('x1'));await pg.waitForTimeout(100);
 ck('상담창 체험노트 버튼',await pg.evaluate(()=>!!document.querySelector('#dlg [data-act=xtlead]')));
@@ -29,8 +29,4 @@ await pg.click('#dlg [data-k=pimg]');await pg.fill('#xprt','PT 10회 | 600000 | 
 ck('가격표 이미지',await hasImg());ck('가격표 저장됨',await pg.evaluate(()=>/PT 10회/.test(D.cfg.priceRows)));
 await pg.click('#dlg [data-act=xtool][data-k=pimg]');ck('가격표 입력 복원',await pg.evaluate(()=>/PT 20회/.test(document.querySelector('#xprt').value)));
 await pg.evaluate(()=>ACT.xthub());
-// 후기 카드: 동의 없으면 거부
-await pg.click('#dlg [data-k=rvimg]');await pg.fill('#xrit','허리가 한결 편해졌어요');await pg.fill('#xrin','김이번');
-await pg.click('#dlg [data-act=xtriimg]');await pg.waitForTimeout(100);ck('동의 없으면 거부',!(await hasImg())&&/동의/.test(await toastT()));
-await pg.check('#xric');await pg.click('#dlg [data-act=xtriimg]');await pg.waitForTimeout(300);ck('후기 카드 이미지',await hasImg());
 console.log('errors',JSON.stringify(errs),'fails',fails);await b.close()})();
