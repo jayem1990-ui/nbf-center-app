@@ -28,7 +28,7 @@ await pg.click('[data-act=xtpostundo]');ck('기록 취소',await pg.evaluate(()=
 await pg.click('#dlg [data-k=rvq]');t=await T();ck('후기 대상 1명',/가나다/.test(t)&&!/나둘셋/.test(t));
 await pg.click('[data-act=xtrvask][data-only="1"]');await pg.waitForTimeout(100);ck('요청 처리 후 목록에서 빠짐',await pg.evaluate(()=>D.members[0].rvAsk&&/대상이 없어요/.test(document.querySelector('#dlg .dl').innerText)));
 // 성과 카드가 센터앱 기록을 합산
-await pg.evaluate(()=>{closeDlg();D.leads=[];ui.tab='rev';ui.rv='ana';ui.mon=today().slice(0,7);render()});await pg.click('[data-act=xan][data-k=post]');
+await pg.evaluate(()=>{closeDlg();D.leads=[];ui.tab='rev';ui.rv='ana';ui.mon=today().slice(0,7);render()});await pg.click('[data-act=xan][data-k=post]');await pg.evaluate(()=>document.querySelectorAll('#xanp details').forEach(d=>d.open=true));
 ck('성과표에 글 반영',await pg.evaluate(()=>{const r=[...document.querySelectorAll('#xmkc tr')].find(x=>x.innerText.startsWith('블로그'));return r&&/1/.test(r.innerText.split('\t')[1])}));
 // 홍보 알림(8일 이상)
 await pg.evaluate(()=>{D.cfg.posts=[{d:addD(today(),-9),c:'블로그'}];ui.tab='home';render()});

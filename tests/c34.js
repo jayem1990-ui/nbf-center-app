@@ -15,8 +15,8 @@ await pg.evaluate(()=>{closeDlg();ui.tab='set';render();document.querySelectorAl
 await pg.click('[data-act=xnbsync]');await pg.waitForTimeout(600);
 const P=await pg.evaluate(()=>JSON.stringify(D.cfg.nbPosts));
 ck('채널·날짜만 저장(제목 없음)',!P.includes('비밀')&&JSON.parse(P).length===4);
-await pg.evaluate(()=>{ui.tab='rev';ui.rv='ana';render()});await pg.click('[data-act=xan][data-k=post]');await pg.waitForTimeout(150);
-const T=await pg.evaluate(()=>document.querySelector('#xmkc').innerText);console.log(T.replace(/\n/g,' | ').slice(0,300));
+await pg.evaluate(()=>{ui.tab='rev';ui.rv='ana';render()});await pg.click('[data-act=xan][data-k=post]');await pg.evaluate(()=>document.querySelectorAll('#xanp details').forEach(d=>d.open=true));await pg.waitForTimeout(150);
+const T=await pg.evaluate(()=>document.querySelector('#xmkc table').innerText);console.log(T.replace(/\n/g,' | ').slice(0,300));
 const row=n=>(T.split('\n').find(l=>l.startsWith(n))||'');
 ck('블로그 글2·문의1',/블로그\s+2\s+1/.test(row('블로그')));
 ck('당근 글1·문의1·등록1·매출',/당근\s+1\s+1\s+1\s+500,000원/.test(row('당근')));
