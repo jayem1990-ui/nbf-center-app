@@ -11,8 +11,8 @@ await pg.evaluate(()=>{const t=today();D=defaults();
 let T=await pg.innerText('#dlg');
 ck('신호 칩(잔여 3회)',/잔여 3회/.test(T),T.slice(0,120));
 ck('수업 이력 줄',/최근 수업/.test(T)&&/✔/.test(T));
-ck('다음 예약 없음 경고',/잡힌 다음 예약이 없어요/.test(T));
-ck('빠른 버튼들',/수업 예약/.test(T)&&/번호 복사/.test(T)&&/\+1회 서비스/.test(T)&&/휴면으로/.test(T));
+ck('예약 얘기는 안 나옴',!/다음 예약|\+ 수업 예약/.test(T)&&!(await pg.$('#dlg [data-act=xmbook]')));
+ck('빠른 버튼들',/번호 복사/.test(T)&&/\+1회 서비스/.test(T)&&/휴면으로/.test(T));
 ck('◀ ▶ 이동',/◀/.test(T)&&/▶/.test(T));
 await pg.click('[data-act=xmadj][data-v="1"]');ck('+1회 서비스 → 잔여 4, 메모 기록',await pg.evaluate(()=>remain(memById('a'))===4&&/잔여 \+1회 보정/.test(memById('a').memo)));
 ck('보정 후 상세 다시 열림',/잔여 4회/.test(await pg.innerText('#dlg')));
@@ -22,7 +22,6 @@ await pg.click('[data-act=xmst][data-s="휴면"]');ck('상태 → 휴면',await 
 await pg.click('[data-act=xmst][data-s="진행중"]');
 await pg.click('[data-act=xmnav]');ck('다음 회원으로 이동',/나소개|다친구/.test(await pg.innerText('#dlg h2')));
 await pg.evaluate(()=>{closeDlg();memberDlg('b')});ck('소개해 준 분 표시',/소개해 준 분 다친구 \(1명\)/.test(await pg.innerText('#dlg')));
-await pg.click('[data-act=xmbook]');ck('+ 수업 예약 → 회원 미리 선택',await pg.evaluate(()=>$('select[name=m1]').value==='b')&&/수업 예약/.test(await pg.innerText('#dlg')));
 // 닫기 경고
 await pg.evaluate(()=>{closeDlg();memberDlg('c')});await pg.fill('[name=goal]','체형교정');ans=false;confirms=[];await pg.click('[data-act=close]');ans=true;
 ck('저장 안 한 채 닫으면 경고 → 취소하면 유지',confirms.some(m=>/저장하지 않은 내용/.test(m))&&await pg.evaluate(()=>dlg.open));

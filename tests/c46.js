@@ -11,7 +11,7 @@ for(const [t,rv] of [['home'],['sched'],['mem'],['rev','sum'],['rev','pay'],['re
  for(let i=0;i<L.length;i++){if(/xrefresh|shareBackup|xcsv/.test(L[i]))continue;await go(t,rv);
   const r=await pg.evaluate(async i=>{const b=document.querySelectorAll('.xtab .xqb')[i];if(!b)return 'none';const s=()=>JSON.stringify([scrollY,document.body.innerText,document.querySelector('#dlg').open,document.activeElement.id]);const a=s();b.click();await new Promise(r=>setTimeout(r,90));return s()!==a},i);
   ck('눌림 '+t+(rv||'')+' '+L[i],r===true,r);await pg.evaluate(()=>{ui.memF='active';D.cfg.memList=false})}}
-await go('mem');await pg.evaluate(()=>memberDlg('m1'));ck('회원창 카드 8개',(await pg.$$('#dlg .xtab .xqb')).length===8);
+await go('mem');await pg.evaluate(()=>memberDlg('m1'));ck('회원창 카드 7개(수업 예약 뺌)',(await pg.$$('#dlg .xtab .xqb')).length===7);
 ck('전화 링크 유지',await pg.evaluate(()=>/^tel:/.test(document.querySelector('#dlg .xtab a').getAttribute('href'))));
 await pg.click('#dlg .xqb[data-act=pay]');ck('재등록 결제 회원 자동 선택',await pg.evaluate(()=>document.querySelector('#dlg [name=mid]').value==='m1'));
 await pg.evaluate(()=>memberDlg('m3'));ck('번호 없으면 전화·문자 없음',(await pg.$$('#dlg .xtab a')).length===0);

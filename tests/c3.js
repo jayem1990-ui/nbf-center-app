@@ -13,7 +13,7 @@ let T=await pg.innerText('#view');
 ck('리마인드·예약없음 목록은 운동앱으로 이관',!/내일 수업 1건|리마인드|다음 수업 예약이 없는 회원/.test(T));ck('멈춘 상담은 흐름 점검 하나로',/멈춘 상담 1건/.test(T)&&!/멈춰 있는 상담/.test(T));
 ck('라카 중복·정리 후보',/라카 번호 중복/.test(T)&&/정리 후보/.test(T));
 let D2;
-await pg.evaluate(()=>{ui.tab='rev';ui.rv='ana';render()});T=await pg.evaluate(()=>{document.querySelectorAll('#view details').forEach(d=>d.open=true);return document.querySelector('#view').innerText});
+await pg.evaluate(()=>{ui.tab='rev';ui.rv='ana';render()});T=await require('./ana.js')(pg);
 ck('미수 경과',/미수금 경과 기간/.test(T)&&/31~60일[\s\S]{0,10}100,000/.test(T));ck('목표 시나리오',/목표까지 필요한 건수/.test(T)&&/신규만으로/.test(T));
 ck('미소진 잔여',/아직 안 쓴 잔여 횟수/.test(T)&&/3명이 24회/.test(T),T.match(/진행중 회원[^\n]*/)&&T.match(/진행중 회원[^\n]*/)[0]);
 ck('수업 운영 카드는 수업노트로',!/요일·시간대 수업 분포|노쇼율/.test(T));ck('회원 유지',/평균 .*개월/.test(T));

@@ -25,7 +25,7 @@ await pg.evaluate(()=>{const v=document.querySelector('#view');const mk=(t,x,y)=
 await pg.waitForTimeout(150);
 ck('오른쪽으로 밀면 이전 달',await pg.evaluate(m=>ui.mon===m,m0));
 await pg.evaluate(()=>{ui.rv='ana';ui.mon=today().slice(0,7);render()});await pg.waitForTimeout(100);
-ck('분석 카드',await pg.evaluate(()=>document.querySelectorAll('.xcolh').length>=4));
+ck('분석 칸 11개',await pg.evaluate(()=>document.querySelectorAll('[data-act=xan]').length===11));
 await pg.evaluate(()=>{ui.rv='pay';render()});ck('결제탭은 접기 없음',await pg.evaluate(()=>document.querySelectorAll('.xcolh').length===0));
 await pg.evaluate(()=>{ui.rv='sum';D.cfg.revCol={};render()});await pg.screenshot({path:'/tmp/nbf-shots/rv23.png'});
 console.log('높이',await pg.evaluate(()=>document.querySelector('#view').scrollHeight));

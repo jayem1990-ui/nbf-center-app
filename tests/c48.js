@@ -7,7 +7,7 @@ D.leads=[{id:'x',name:'가상상담',status:'문의',type:'신규',created:addD(
 const st=()=>pg.evaluate(()=>[ui.tab,dlg.open,history.state&&history.state.x||0].join());const back=async()=>{await pg.evaluate(()=>history.back());await W()};
 // 뒤로 버튼
 await pg.click('nav [data-t=mem], [data-act=tab][data-t=mem]');await W();ck('탭 이동 1단계',await st()==='mem,false,1',await st());
-await pg.click('#cards [data-id=m0]');await W();ck('창 2단계',await st()==='mem,true,2',await st());
+await pg.click('[data-act=xmo][data-f=active]');await pg.click('#cards [data-id=m0]');await W();ck('창 2단계',await st()==='mem,true,2',await st());
 await back();ck('뒤로 → 창만 닫힘',await st()==='mem,false,1',await st());await back();ck('뒤로 → 홈',await st()==='home,false,0',await st());
 await pg.evaluate(()=>memberDlg('m0'));await W();await pg.click('#dlg .xcl');await W();ck('닫기 누르면 기록도 정리',await st()==='home,false,0',await st());
 for(let i=0;i<6;i++){await pg.evaluate(i=>{ui.tab=['mem','rev','lead','home'][i%4];render();if(i%2)memberDlg('m1');else closeDlg()},i);await W(i%3*15+1)}await pg.evaluate(()=>{closeDlg();ui.tab='mem';render()});await W(400);ck('빠르게 눌러도 안 어긋남',await st()==='mem,false,1',await st());await back();ck('그 뒤 뒤로 → 홈',await st()==='home,false,0',await st());

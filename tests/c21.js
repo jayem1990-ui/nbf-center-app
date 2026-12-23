@@ -50,7 +50,7 @@ await pg.click('[data-act=xre][data-c=""]');await pg.fill('#xeq','광고');ck('�
 ck('연간 비용 목록',/연간 비용/.test(await pg.innerText('#view'))&&/월 100,000원/.test(await pg.innerText('#view')));
 ck('고정비·CSV 버튼',!!(await pg.$('.xqb[data-act=xcsvexp]')));
 // 분석
-await pg.click('[data-act=xrv][data-v="ana"]');T=await pg.innerText('#view');
+await pg.click('[data-act=xrv][data-v="ana"]');T=await require('./ana.js')(pg);
 ck('월별 표(12개월)',/월별 표/.test(T)&&/순이익/.test(T));
 ck('상품별·유입별 표',/상품별 \(건수/.test(T)&&/유입경로별 \(건수/.test(T)&&/객단가/.test(T));
 ck('기존 분석 카드 유지·중복 제거',/지난달과 비교/.test(T)&&/년 월별 매출/.test(T)&&!/요일·시간대|운영 지표|재등록·만기 점검/.test(T)&&(T.match(/유입경로별/g)||[]).length===1);

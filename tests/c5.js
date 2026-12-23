@@ -16,6 +16,6 @@ ck('회원 구성',/진행중 2명 · 휴면 1명/.test(T));ck('만기 캘린더
 ck("후속 문자 버튼",!/수업 후 피드백 문자/.test(T)&&/노쇼 안내 문자 \(1건\)/.test(T)&&await pg.getAttribute('#view .xqb[data-act=xq][data-k=unpaid]','aria-label')==='미수 문자 1');
 for(const k of ['noshow','unpaid']){await pg.click(`[data-act=xq][data-k=${k}]`);const d=await pg.innerText('#dlg');ck('큐 '+k,/문자 1\/1/.test(d));await pg.click('[data-act=close]')}
 await pg.evaluate(()=>memberDlg('a'));ck('연속 출석',/3주 연속 출석/.test(await pg.innerText('#dlg')));await pg.click('[data-act=close]');
-await pg.evaluate(()=>{ui.tab='rev';ui.rv='ana';render()});T=await pg.evaluate(()=>{document.querySelectorAll('#view details').forEach(d=>d.open=true);return document.querySelector('#view').innerText});
+await pg.evaluate(()=>{ui.tab='rev';ui.rv='ana';render()});T=await require('./ana.js')(pg);
 ck('마케팅비 효율',/신규 1명당 200,000원/.test(T),T.match(/광고·마케팅 비용[^\n]*/)&&T.match(/광고·마케팅 비용[^\n]*/)[0]);
 console.log('errors',errs,'fails',fails);await b.close();process.exit(fails||errs.length?1:0)})()

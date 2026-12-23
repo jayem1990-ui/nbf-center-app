@@ -8,14 +8,14 @@ await pg.evaluate(mo=>{D=defaults();D.members=[{id:'a',name:'가나다',phone:''
 D.leads=[{id:'x1',name:'문의1',phone:'',status:'문의',type:'신규',src:'당근',created:mo+'-03'},{id:'x2',name:'문의2',phone:'',status:'문의',type:'신규',src:'네이버 블로그',created:mo+'-04'},{id:'x3',name:'문의3',phone:'',status:'문의',type:'신규',src:'지인소개',created:mo+'-04'}];
 D.passes=[{id:'p1',mids:['a'],date:mo+'-06',count:10,unit:50000,amount:500000,unpaid:0,type:'신규',product:'PT',method:'카드',src:'당근'}];
 save();ui.tab='rev';ui.rv='ana';render()},mo);
-ck('연결 전 안내',await pg.evaluate(()=>/올린 글 기록/.test(document.querySelector('#xmkc')?.innerText||'')));
+await pg.click('[data-act=xan][data-k=post]');ck('연결 전 안내',await pg.evaluate(()=>/올린 글 기록/.test(document.querySelector('#xmkc')?.innerText||'')));
 const code=await pg.evaluate(()=>'NBC1.'+btoa(unescape(encodeURIComponent(JSON.stringify({u:'https://script.google.com/macros/s/FAKE/exec',t:'TOK'})))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''));
 await pg.evaluate(c=>{localStorage.setItem('nbf_nb_conn',JSON.stringify({u:'https://script.google.com/macros/s/FAKE/exec',t:'TOK'}))},code);
-await pg.evaluate(()=>{ui.tab='set';render();document.querySelectorAll('details.xsec').forEach(d=>d.open=true)});
+await pg.evaluate(()=>{closeDlg();ui.tab='set';render();document.querySelectorAll('details.xsec').forEach(d=>d.open=true)});
 await pg.click('[data-act=xnbsync]');await pg.waitForTimeout(600);
 const P=await pg.evaluate(()=>JSON.stringify(D.cfg.nbPosts));
 ck('채널·날짜만 저장(제목 없음)',!P.includes('비밀')&&JSON.parse(P).length===4);
-await pg.evaluate(()=>{ui.tab='rev';ui.rv='ana';render()});await pg.waitForTimeout(150);
+await pg.evaluate(()=>{ui.tab='rev';ui.rv='ana';render()});await pg.click('[data-act=xan][data-k=post]');await pg.waitForTimeout(150);
 const T=await pg.evaluate(()=>document.querySelector('#xmkc').innerText);console.log(T.replace(/\n/g,' | ').slice(0,300));
 const row=n=>(T.split('\n').find(l=>l.startsWith(n))||'');
 ck('블로그 글2·문의1',/블로그\s+2\s+1/.test(row('블로그')));

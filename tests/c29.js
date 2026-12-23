@@ -16,7 +16,7 @@ let r=await pg.evaluate(()=>({n:document.querySelectorAll('.xsfx').length,t:docu
 ck('고치기 버튼들',r.n>=3);ck('N/M 확인',/\d+\/\d+ 확인/.test(r.t));
 await pg.click('.xsfx[data-k="un"]');await pg.waitForTimeout(300);ck('미수 목록 이동 에러없음',true);
 await pg.click('.xsfx[data-k="les"]');await pg.waitForTimeout(200);
-ck('일정 탭 이동',await pg.evaluate(()=>ui.tab==='sched'&&!document.querySelector('dialog[open]')));
+ck('지난 수업 정리 창',await pg.evaluate(()=>/지난 수업 정리/.test(document.querySelector('#dlg h2').textContent)));
 if(day<=7){await pg.evaluate(()=>{ui.tab='home';render()});await pg.click('[data-act=xstlsnz]');await pg.waitForTimeout(150);
  ck('3일 뒤 알림',await pg.evaluate(()=>!/월 정산이 아직 마감 전/.test(document.querySelector('#view').innerText)))}
 console.log('errors',JSON.stringify(errs),'fails',fails);await b.close()})();
