@@ -9,7 +9,7 @@ await pg.evaluate(()=>{const t=today();D.members=[];D.passes=[];D.lessons=[];D.l
  D.lessons.push({id:'x1',date:addD(t,-70),start:'10:00',len:50,kind:'1:1',mids:['d'],state:'done'},{id:'x2',date:addD(t,-2),start:'10:00',len:50,kind:'1:1',mids:['a'],state:'done'},{id:'x3',date:addD(t,1),start:'09:00',len:50,kind:'1:1',mids:['b'],state:'booked'},{id:'x4',date:addD(t,-1),start:'19:00',len:50,kind:'1:1',mids:['a'],state:'noshow'});
  D.leads.push({id:'s1',name:'멈춤',status:'상담 중',type:'신규',when:addD(t,-20),created:addD(t,-20),next:'',src:'당근',phone:'01099998888'});
  ui.tab='home';render()});
-let T=await pg.innerText('#view');
+let T=await require('./all.js')(pg);
 ck('리마인드·예약없음 목록은 운동앱으로 이관',!/내일 수업 1건|리마인드|다음 수업 예약이 없는 회원/.test(T));ck('멈춘 상담은 흐름 점검 하나로',/멈춘 상담 1건/.test(T)&&!/멈춰 있는 상담/.test(T));
 ck('라카 중복·정리 후보',/라카 번호 중복/.test(T)&&/정리 후보/.test(T));
 let D2;

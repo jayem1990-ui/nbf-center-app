@@ -1,12 +1,12 @@
 const {chromium}=require('playwright');(async()=>{const b=await chromium.launch();const pg=await (await b.newContext({viewport:{width:390,height:844},deviceScaleFactor:2})).newPage();
 const errs=[];pg.on('pageerror',e=>errs.push(e.message));pg.on('console',m=>m.type()==='error'&&errs.push(m.text()));
-await pg.goto('file:///home/user/nbf-center-app/index.html');await pg.waitForTimeout(300);
+await pg.goto('file:///home/user/nbf-center-app/index.html');await pg.evaluate(()=>{ui.hf=true});await pg.waitForTimeout(300);
 let fails=0;const ck=(n,c)=>{if(!c){fails++;console.log('FAIL',n)}else console.log('OK  ',n)};
 const T=()=>pg.evaluate(()=>document.querySelector('#dlg .dl').innerText);
 await pg.evaluate(()=>{const t=today();D=defaults();D.members=[{id:'a',name:'가나다',phone:'010-1111-2222',status:'진행중'},{id:'b',name:'나둘셋',phone:'',status:'진행중'}];
 D.passes=[{id:'p1',mids:['a'],date:addD(t,-60),count:30,unit:50000,amount:1500000,unpaid:0,type:'신규',product:'PT',method:'카드'}];
 D.lessons=[...Array(11)].map((_,i)=>({id:'l'+i,date:addD(t,-30+i*2),start:'10:00',len:50,kind:'1:1',mids:['a'],state:'done'}));
-save();ui.tab='lead';render()});
+save();ui.lo=true;ui.tab='lead';render()});
 ck('상담 탭 도구 버튼',await pg.evaluate(()=>!!document.querySelector('#view [data-act=xthub]')));
 await pg.click('#view [data-act=xthub]');await pg.waitForTimeout(100);
 ck('허브 8개',await pg.evaluate(()=>document.querySelectorAll('#dlg [data-act=xtool]').length===8));

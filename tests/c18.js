@@ -12,7 +12,7 @@ await pg.evaluate(()=>{const t=today();D=defaults();D.members=[{id:'m1',name:'�
  {id:'l5',name:'오래멈춤',phone:'010-1111-0005',status:'문의',type:'신규',prob:'보통',src:'당근',next:addD(t,9),created:addD(t,-60)},
  {id:'l6',name:'보류한분',phone:'010-1111-0006',status:'보류',type:'신규',prob:'보통',src:'당근',reason:'가격',created:addD(t,-30)},
  {id:'l7',name:'등록된분',phone:'010-1111-0007',status:'문의',type:'신규',prob:'높음',src:'지인소개',created:addD(t,-8)}];
- ui.tab='lead';ui.ls='open';render()});
+ ui.lo=true;ui.tab='lead';ui.ls='open';render()});
 let T=await pg.innerText('#view');
 ck('오늘 연락 카드',/지금 챙길 상담 3건/.test(T)&&/오늘 연락할 날/.test(T)&&/지난연락/.test(T));
 ck('내일 체험 안내',/내일 체험 1건/.test(T)&&/내일 체험이에요/.test(T));
@@ -47,15 +47,7 @@ ck('사유 없이 거절 시 확인',confirms.some(m=>/사유를 고르지 않�
 await pg.evaluate(()=>closeDlg());
 await pg.evaluate(()=>leadDlg());await pg.fill('[name=name]','기존회원');ck('같은 이름 힌트',/이미 회원으로 등록된/.test(await pg.innerText('#xnmh')));await pg.evaluate(()=>closeDlg());
 ck('템플릿 3종',await pg.evaluate(()=>['trialbk','trialrm','close'].every(k=>tplText(k,find(D.leads,'l3')).length>20)&&!/치료|완치/.test(tplText('close',find(D.leads,'l3')))));
-await pg.evaluate(()=>{ui.tab='home';ui.more=true;render()});T=await pg.innerText('#view');
-ck('오늘 먼저 할 일',/오늘 먼저 할 일/.test(T)&&!/처리 안 된 지난 수업/.test(T)&&/처리되지 않은 지난 수업/.test(T)&&/오늘 연락할 상담/.test(T));
-ck('상담 탭 열기 버튼',/상담 탭 열기/.test(T));await pg.click('[data-act=xgolead]');ck('바로가기 → 상담 탭',await pg.evaluate(()=>ui.tab==='lead'));
-await pg.evaluate(()=>{ui.tab='home';ui.more=true;render()});
-ck('더 살펴볼 것 요약에 항목별 건수',!/챙길 회원 · 복귀 · 데이터 점검/.test(await pg.innerText('#xmore')));
-await pg.evaluate(()=>{const d=document.getElementById('xmore');d.open=false});await pg.waitForTimeout(100);ck('접힘 상태 저장',await pg.evaluate(()=>D.cfg.moreOpen===false));
-await pg.evaluate(()=>{ui.more=true;render();xHcDlg()});T=await pg.innerText('#dlg');ck('카드 설정: 프리셋·7일 쉬기',/간단히 보기/.test(T)&&/7일 쉬기/.test(T));
-await pg.click('[data-act=xhcp][data-p="simple"]');ck('간단히 보기 프리셋',await pg.evaluate(()=>D.cfg.hide['🎉']===true&&!D.cfg.hide['🧭']));
-await pg.click('[data-act=xhcp][data-p="none"]');ck('전부 끄기',await pg.evaluate(()=>HC.every(([k])=>D.cfg.hide[k])));
-await pg.click('[data-act=xhcp][data-p="all"]');ck('전부 보기',await pg.evaluate(()=>!Object.values(D.cfg.hide).some(Boolean)));
-await pg.click('[data-act=xhcrest][data-k="🎉"]');ck('7일 쉬기',await pg.evaluate(()=>D.cfg.hideUntil['🎉']===addD(today(),7))&&/까지 쉼/.test(await pg.innerText('#dlg')));
+await pg.evaluate(()=>{ui.hf=true;ui.tab='home';render()});T=await pg.innerText('#view');
+ck('챙길 것 묶음',/챙길 것 \d+건/.test(T)&&!/처리 안 된 지난 수업/.test(T)&&/처리되지 않은 지난 수업/.test(T)&&/오늘 연락할 상담/.test(T),T.slice(0,300));
+await pg.evaluate(()=>ACT.xgolead());ck('바로가기 → 상담 탭(목록 펼침)',await pg.evaluate(()=>ui.tab==='lead'&&ui.lo));
 console.log('errors',JSON.stringify(errs),'fails',fails);await b.close()})();

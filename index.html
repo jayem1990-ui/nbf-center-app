@@ -2575,6 +2575,65 @@ function ana(v){if(v.querySelector('.xstg'))return;S={};const kind=e=>(AN.find(a
  const g=box(),un=D.members.filter(m=>unpaid(m)>0).length;AN.forEach(([k,i,t])=>{if(S[k])g.append(tile('xan',{k},i,t,k==='un'&&un?un:null))});v.append(head('눌러서 자세히 보기'),g)}
 const _r=render;render=function(){const o=_r.apply(this,arguments);try{const v=$('#view');if(ui.tab==='mem')mem(v);else if(ui.tab==='rev'&&ui.rv==='ana')ana(v)}catch(e){console.error(e)}return o};
 })();
+/* ===== EXT55: 홈은 돈 숫자만 · 회원 관리는 회원 탭으로 · 상담 목록 접기 ===== */
+(function(){
+const st=document.createElement('style');st.textContent=`#xhsum{display:block;margin:0 0 12px}#xhsum details{margin-top:10px;border-top:1px solid rgba(0,0,0,.1)}#xhsum summary{cursor:pointer;font-weight:700;padding:10px 0 2px}.xhl{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:8px 0;font-size:14.5px;line-height:1.5}.xhl+.xhl{border-top:1px solid rgba(0,0,0,.07)}.xhl .acts{margin:0!important}#xpdp>*{margin:0!important}#xpdp>details>summary{pointer-events:none;list-style:none}#xpdp>details>summary::-webkit-details-marker{display:none}#xpdp>#xtodo>h2{margin-top:0}`;document.head.appendChild(st);
+const MONEY=['pay','exp','un','rn','own','set','rev','ev'],NAME=[[/축하/,'횟수 축하'],[/복귀/,'복귀 연락'],[/데이터 점검/,'정보 점검'],[/회원 구성/,'구성·만기'],[/챙길|이탈/,'이탈 위험']];
+let P={};const _r=render;
+const head=x=>{const h=document.createElement('h3');h.className='xsth';h.textContent=x;return h};
+const tile=(act,d,ic,tx,n)=>{const b=document.createElement('button');b.type='button';b.dataset.act=act;Object.assign(b.dataset,d||{});b.className='xqb'+(n===0?' z':'');b.setAttribute('aria-label',tx+(n==null?'':' '+n));b.innerHTML=`<i>${ic}</i><span>${tx}</span>${n?`<em>${n}</em>`:''}`;return b};
+/* 홈 화면에서 회원 관리 조각을 떼어 와요 */
+function collect(v){const o={},num=e=>+((e&&e.textContent.match(/\d+/))||[0])[0];
+ const td=v.querySelector('#xtodo');if(td)o.todo={e:td,ic:'✅',t:'오늘 할 일',n:[...td.querySelectorAll('h3 .pill')].reduce((a,x)=>a+num(x),0)};
+ const ck=v.querySelector('#xckb');if(ck){const m=ck.textContent.match(/(\d+)\/(\d+)명/);o.ck={act:'xckl',ic:'📋',t:'정보 확인',n:m?m[2]-m[1]:0}}
+ const lk=v.querySelector('#xlk');if(lk)o.lk={e:lk,hide:1};
+ const mo=v.querySelector('#xmore');if(mo){[...mo.querySelectorAll('.tg.xpad,details.tg')].forEach(e=>{if(e.parentElement.closest('.tg')!==mo)return;const h=e.querySelector('h3,summary'),tx=h?h.textContent.trim():'';if(!tx||/상담/.test(tx))return;const ic=tx.split(/\s/)[0],nm=(NAME.find(x=>x[0].test(tx))||[0,tx.replace(ic,'').trim().slice(0,6)])[1];o['m'+ic]={e,ic,t:nm,n:h.querySelector('.pill')?num(h.querySelector('.pill')):null}});
+  const bn=[...mo.querySelectorAll('.banner')].filter(b=>!b.closest('.tg.xpad')&&b.closest('.tg')===mo);if(bn.length){const k=Object.keys(o).find(k=>/점검/.test(o[k].t||''));if(k)o[k].e.append(...bn);else{const w=document.createElement('div');w.append(...bn);o.mfix={e:w,ic:'🧹',t:'정보 점검',n:bn.length}}}
+  o.btns=[...mo.querySelectorAll('.xqb,button.btn')].filter(b=>b.closest('.tg')===mo&&!/xmap|xhcdlg/.test(b.dataset.act))}
+ return o}
+function grab(){const k=ui.tab,tm=D.cfg.todayMode;ui.tab='home';D.cfg.todayMode=false;try{_r();P=collect($('#view'))}finally{ui.tab=k;D.cfg.todayMode=tm}}
+function revLine(){const k=[ui.tab,ui.rv,ui.mon];ui.tab='rev';ui.rv='sum';ui.mon=today().slice(0,7);try{_r();return [...$('#view').children].find(c=>c.classList.contains('banner')&&/월 매출/.test(c.textContent))}finally{[ui.tab,ui.rv,ui.mon]=k}}
+function fill(){const h=$('#xpdp');if(!h||!dlg.open)return;const p=P[h.dataset.k];if(!p||!p.e){h.innerHTML='<div class="empty">지금은 볼 내용이 없어요. 👏</div>';return}p.e.style.display='';if(p.e.tagName==='DETAILS')p.e.open=true;h.replaceChildren(p.e)}
+function home(v,rb){P=collect(v);['#xtodo','#xtmb','#xlk','#xmore','#xckb','#xhq','#xhqr'].forEach(q=>{const e=v.querySelector(q);if(e)e.remove()});
+ const kp=[...v.querySelectorAll('.kpi')].find(k=>/관리 누락/.test(k.textContent));if(kp)kp.remove();const hm=v.querySelector('.hello .mute');if(hm&&rb)hm.remove();
+ const g=v.querySelector('#xquick .xqg'),n={rn:xRnDue(),un:D.members.filter(m=>unpaid(m)>0).length};
+ if(g)g.innerHTML=MONEY.map(k=>{const b=XQB[k];return `<button type="button" class="xqb${k==='pay'?' on':''}" data-act="${b[2]}" ${b[3]||''}><i>${b[0]}</i><span>${b[1]}</span>${n[k]?`<em>${n[k]}</em>`:''}</button>`}).join('');
+ const L=[];[...v.querySelectorAll('.banner')].forEach(b=>{if(b.closest('details'))return;const tx=b.textContent;if(/급한 일은 없어요/.test(tx))return b.remove();
+  if(/오늘 먼저 할 일/.test(tx)){[...b.children].forEach(c=>{if(c.tagName==='DIV'){c.className='xhl';c.removeAttribute('style');L.push(c)}});return b.remove()}
+  b.className='xhl';b.removeAttribute('style');L.push(b)});
+ [...v.children].forEach(c=>{if(c.tagName==='DIV'&&!c.id&&!c.children.length&&!c.textContent.trim())c.remove()});
+ if(!rb&&!L.length)return;const x=document.createElement('div');x.id='xhsum';x.className='banner';if(rb)x.innerHTML=rb.innerHTML;
+ if(L.length){const d=document.createElement('details');d.open=!!ui.hf;d.ontoggle=()=>{ui.hf=d.open};d.innerHTML=`<summary>👉 챙길 것 ${L.length}건</summary>`;d.append(...L);x.append(d)}
+ const hl=v.querySelector('.hello');hl?hl.after(x):v.prepend(x)}
+function memx(v){if(v.querySelector('#xmg'))return;const at=[...v.querySelectorAll('.xsth')].find(h=>h.textContent==='회원 보기');if(!at)return;const g=document.createElement('div');g.className='xqg xstg';g.id='xmg';
+ Object.entries(P).forEach(([k,p])=>{if(k==='btns'||p.hide)return;g.append(p.act?tile(p.act,null,p.ic,p.t,p.n):tile('xpd',{k},p.ic,p.t,p.n))});(P.btns||[]).forEach(b=>g.append(b));
+ if(g.children.length)at.before(head('회원 관리'),g)}
+function leadx(v){const g=v.querySelector('.xstg');if(!g||g.querySelector('[data-act=xlnow]'))return;const q=(ui.lq||'').trim(),nb=v.querySelector('.xldn b'),now=nb&&/건/.test(nb.textContent)&&nb.style.color?parseInt(nb.textContent):0;
+ g.querySelectorAll('[data-act=leadF]').forEach(b=>{const on=!!ui.lo&&!ui.lnow&&ui.ls===b.dataset.s;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);if(on)b.classList.remove('z')});
+ const t=tile('xlnow',null,'⚡','지금 챙길',now);if(ui.lo&&ui.lnow){t.classList.add('on');t.classList.remove('z')}t.setAttribute('aria-pressed',!!(ui.lo&&ui.lnow));g.prepend(t);
+ const so=v.querySelector('#lsort'),al=v.querySelector('[data-act=leadF][data-s=all]');
+ if(!ui.lo&&!q){v.querySelectorAll('.lrow,#view>.empty').forEach(e=>e.remove());if(so)so.style.display='none';if(al&&!al.closest('.xstg'))al.style.display='none';v.querySelectorAll('[data-act=xlsrc]').forEach(b=>{b.parentElement.style.display='none'});return}
+ if(ui.lnow&&!q)v.querySelectorAll('.lrow').forEach(r=>{if(!r.querySelector('.xlw.h'))r.remove()});
+ if(so&&ui.lo){const c=document.createElement('button');c.type='button';c.className='btn sm';c.dataset.act='xlcl';c.textContent='접기';(al&&!al.closest('.xstg')?al:so).after(c)}}
+const _xc=xComeback;let cb=null,cbOn=0;xComeback=function(){if(!cbOn)return _xc.apply(this,arguments);return cb||(cb=_xc.apply(this,arguments))};
+const _r1=function(){let o;
+ if(ui.tab==='home'){D.cfg.todayMode=false;const rb=revLine();o=_r.apply(this,arguments);try{home($('#view'),rb)}catch(e){console.error(e)}}
+ else if(ui.tab==='mem'||(dlg.open&&$('#xpdp'))){try{grab()}catch(e){console.error(e)}o=_r.apply(this,arguments);try{if(ui.tab==='mem')memx($('#view'))}catch(e){console.error(e)}}
+ else o=_r.apply(this,arguments);
+ try{const v=$('#view');if(ui.tab==='rev'&&ui.rv==='sum'){const b=[...v.children].find(c=>c.classList.contains('banner')&&/월 매출/.test(c.textContent));if(b)b.remove()}
+  else if(ui.tab==='lead')leadx(v);else if(ui.tab==='set')v.querySelectorAll('.xtab [data-act=xqed]').forEach(b=>b.replaceWith(tile('xmap',null,'📖','기능 지도')));fill()}catch(e){console.error(e)}return o};
+render=function(){cbOn++;cb=null;try{return _r1.apply(this,arguments)}finally{cbOn--;cb=null}};
+const _tab=ACT.tab,_lf=ACT.leadF,_gl=ACT.xgolead,_hold=ACT.xqhold,ACT0=Object.assign({},ACT);let lkb=false;
+Object.assign(ACT,{tab:function(){ui.lo=false;ui.lnow=false;ui.lq='';return _tab.apply(this,arguments)},
+ leadF:b=>{if(ui.lo&&!ui.lnow&&ui.ls===b.dataset.s){ui.lo=false;return render()}ui.lo=true;ui.lnow=false;_lf(b)},
+ xlnow:()=>{const on=ui.lo&&ui.lnow;ui.lo=!on;ui.lnow=!on;ui.ls='open';render()},xlcl:()=>{ui.lo=false;ui.lnow=false;ui.lq='';render()},
+ xgolead:function(){ui.lo=true;ui.lnow=true;return _gl.apply(this,arguments)},
+ xpd:b=>{openDlg(`<div id="xpdp" data-k="${esc(b.dataset.k)}"></div><div class="acts"><button class="btn" data-act="close" type="button">닫기</button></div>`);render()},
+ xqlk:()=>ACT.xpd({dataset:{k:'lk'}}),
+ ...Object.fromEntries(['xlkno','xlkset'].map(k=>[k,function(){lkb=!!$('#xpdp[data-k=lk]');return ACT0[k].apply(this,arguments)}])),
+ ...Object.fromEntries(['xlkgive','xlkfree','xlksave','close'].map(k=>[k,function(){const was=lkb&&!$('#xpdp'),r=ACT0[k].apply(this,arguments);if(was&&!dlg.open){lkb=false;ACT.xqlk()}else if(!dlg.open)lkb=false;return r}])),
+ xqhold:()=>{openDlg('<h2>⏸ 홀딩</h2><input class="f" id="xhq" type="search" placeholder="회원 이름" aria-label="회원 찾기" autocomplete="off"><div id="xhqr"></div><div class="acts"><button class="btn" data-act="close" type="button">닫기</button></div>');const k=ui.tab;ui.tab='home';try{_hold()}finally{ui.tab=k}}});
+})();
 /* ===== EXT5: 홈 카드 보이기/숨기기 ===== */
 const HC=[['🔑','라카 현황'],['🧭','이번 주 챙길 회원'],['🎉','횟수 달성 축하'],['💤','복귀 대상'],['🧹','데이터 점검'],['👥','회원 구성·만기 캘린더'],['🔥','연락 우선순위']];
 function xHideApply(){if(ui.tab!=='home')return;const h=(D.cfg&&D.cfg.hide)||{};$$('#view .tg').forEach(el=>{const t=(el.querySelector('h3,summary')||{}).textContent||'';const k=HC.find(x=>t.trim().startsWith(x[0]));el.style.display=k&&h[k[0]]?'none':''})}

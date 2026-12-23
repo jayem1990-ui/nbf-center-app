@@ -1,7 +1,7 @@
 const {chromium}=require('playwright');(async()=>{const b=await chromium.launch();const pg=await (await b.newContext({viewport:{width:390,height:844}})).newPage();
 const errs=[];pg.on('pageerror',e=>errs.push(e.stack.slice(0,300)));pg.on('console',m=>m.type()==='error'&&errs.push(m.text()));
 await pg.clock.setFixedTime(new Date('2026-12-23T12:00:00+09:00'));
-await pg.goto('file:///home/user/nbf-center-app/index.html');await pg.waitForTimeout(300);
+await pg.goto('file:///home/user/nbf-center-app/index.html');await pg.evaluate(()=>{ui.hf=true});await pg.waitForTimeout(300);
 let fails=0;const ck=(n,c)=>{if(!c){fails++;console.log('FAIL',n)}else console.log('OK  ',n)};
 await pg.evaluate(()=>{const t=today();D=defaults();D.leads=[
 {id:'a1',name:'가상A',phone:'010-0000-0001',status:'체험 예약',type:'신규',when:addD(t,-2),created:addD(t,-9)},
@@ -20,7 +20,7 @@ await pg.click('#dlg [data-act=xfun3][data-id=b1]');await pg.waitForTimeout(100)
 ck('3일 뒤로 미루면 목록에서 빠짐',await pg.evaluate(()=>!/가상B/.test(document.querySelector('#dlg .dl').innerText)&&find(D.leads,'b1').next===addD(today(),3)));
 await pg.click('#dlg [data-act=xfun3][data-id=a1]');await pg.waitForTimeout(100);
 ck('체험 결과 미입력도 미루면 빠짐',await pg.evaluate(()=>!/가상A/.test(document.querySelector('#dlg .dl').innerText)));
-await pg.evaluate(()=>{ACT.close&&ACT.close();closeDlg();ui.tab='lead';render()});
+await pg.evaluate(()=>{ACT.close&&ACT.close();closeDlg();ui.lo=true;ui.tab='lead';render()});
 ck('상담 탭 버튼',await pg.evaluate(()=>document.querySelector('#view .xqb[data-act=xfun]').getAttribute('aria-label')==='멈춘 상담 2'));
 await pg.evaluate(()=>{D.leads.forEach(l=>l.status='등록 완료');save();ui.tab='home';render()});
 ck('없으면 배너 없음',await pg.evaluate(()=>!/멈춘 상담/.test(document.querySelector('#view').innerText)));

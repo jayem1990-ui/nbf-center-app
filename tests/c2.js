@@ -13,8 +13,8 @@ await pg.evaluate(()=>{const t=today();D.members=[];D.passes=[];D.lessons=[];D.l
  D.lessons.push({id:'N1',date:addD(t,-3),start:'11:00',len:50,kind:'1:1',mids:['d'],state:'noshow'},{id:'N2',date:addD(t,-5),start:'11:00',len:50,kind:'1:1',mids:['d'],state:'noshow'});
  D.leads.push({id:'l1',name:'가격',status:'거절',reason:'가격',src:'당근',type:'신규',when:t,created:t,memo:''},{id:'l2',name:'체험후',status:'체험 완료',src:'내 지인',type:'신규',when:t,created:t,memo:''});
  ui.tab='home';render()});
-let T=await pg.innerText('#view');
-ck('주간 브리핑',/앞으로 7일: 만기/.test(T)&&!/이번 주 수업|비어 있는 시간/.test(T));ck('홈 등록 버튼 한 줄',await pg.evaluate(()=>['payAny','lead','member'].every(k=>document.querySelectorAll('#xquick [data-act='+k+']').length===1)&&!document.querySelector('#xquick [data-act=book]')));ck('신규 페이스',/신규 등록이 목표/.test(T)||/신규 목표/.test(T),T.match(/(⏱|👍|🎯)[^\n]*/)&&T.match(/(⏱|👍|🎯)[^\n]*/)[0]);
+let T=await require('./all.js')(pg);
+ck('주간 브리핑',/앞으로 7일: 만기/.test(T)&&!/이번 주 수업|비어 있는 시간/.test(T));ck('홈 등록 버튼 한 줄',await pg.evaluate(()=>['payAny','expAdd','xrc'].every(k=>document.querySelectorAll('#xquick [data-act='+k+']').length===1)&&!document.querySelector('#xquick [data-act=lead],#xquick [data-act=member]')&&!document.querySelector('#xquick [data-act=book]')));ck('신규 페이스',/신규 등록이 목표/.test(T)||/신규 목표/.test(T),T.match(/(⏱|👍|🎯)[^\n]*/)&&T.match(/(⏱|👍|🎯)[^\n]*/)[0]);
 ck('미처리 수업',/처리되지 않은 지난 수업이\s*1건/.test(T));
 ck('데이터 점검(유입경로 미기재)',/유입경로 미기재/.test(T));
 ck('유입경로 정리 배너',/유입경로 이름 정리가 필요한 기록이\s*5건/.test(T)||/정리가 필요한 기록이\s*\d+건/.test(T),T.match(/정리가 필요한[^\n]*/)&&T.match(/정리가 필요한[^\n]*/)[0]);
@@ -38,7 +38,7 @@ await pg.click('[data-act=close]');
 await pg.click('[data-act=xown]');T=await pg.innerText('#dlg');ck('월간 보고서',/보고서/.test(T)&&/할 일 3가지/.test(T));
 await pg.click('[data-act=close]');
 // 상담 탭
-await pg.evaluate(()=>{ui.tab='lead';ui.lp='all';render()});await pg.click('[data-act=xld][data-k=conv]');T=await pg.innerText('#dlg');await pg.evaluate(()=>closeDlg());ck('거절 사유 분포',/거절·보류 사유/.test(T)&&/가격/.test(T));
+await pg.evaluate(()=>{ui.lo=true;ui.tab='lead';ui.lp='all';render()});await pg.click('[data-act=xld][data-k=conv]');T=await pg.innerText('#dlg');await pg.evaluate(()=>closeDlg());ck('거절 사유 분포',/거절·보류 사유/.test(T)&&/가격/.test(T));
 // 회원 상세
 await pg.evaluate(()=>memberDlg('a'));T=await pg.innerText('#dlg');ck('회원 통계',/최근 12주 출석/.test(T)&&/누적 10회/.test(T),T.match(/최근 12주[^\n]*/)&&T.match(/최근 12주[^\n]*/)[0]);
 await pg.evaluate(()=>memberDlg('c'));T=await pg.innerText('#dlg');ck('소개해 준 분',/소개해 준 분: 김일번/.test(T));

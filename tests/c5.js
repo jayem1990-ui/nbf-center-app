@@ -11,9 +11,9 @@ await pg.evaluate(()=>{const t=today();D.members=[];D.passes=[];D.lessons=[];D.l
  D.expenses.push({id:'e1',date:t,cat:'광고·마케팅',amount:200000,name:'블로그'});
  D.leads.push({id:'s1',name:'높음이',status:'체험 완료',type:'신규',prob:'높음',created:t,next:''},{id:'s2',name:'낮음이',status:'문의',type:'신규',prob:'낮음',created:t,next:''});
  ui.tab='home';render()});
-let T=await pg.evaluate(()=>{document.querySelectorAll('#view details').forEach(d=>d.open=true);return document.querySelector('#view').innerText});
-ck('회원 구성',/진행중 2명 · 휴면 1명/.test(T));ck('만기 캘린더',/1주차/.test(T));ck('연락 우선순위',/오늘 연락 우선순위/.test(T)&&T.indexOf('높음이')<T.indexOf('낮음이'));
-ck("후속 문자 버튼",!/수업 후 피드백 문자/.test(T)&&/노쇼 안내 문자 \(1건\)/.test(T)&&await pg.getAttribute('#view .xqb[data-act=xq][data-k=unpaid]','aria-label')==='미수 문자 1');
+let T=await require('./all.js')(pg);
+ck('회원 구성',/진행중 2명 · 휴면 1명/.test(T));ck('만기 캘린더',/1주차/.test(T));ck('상담 우선순위는 상담 탭에만',!/오늘 연락 우선순위/.test(T));await pg.evaluate(()=>{ui.tab='mem';render()});
+ck("후속 문자 버튼",!/수업 후 피드백 문자/.test(T)&&/노쇼 안내 문자 \(1건\)/.test(T)&&await pg.getAttribute('#xmg .xqb[data-act=xq][data-k=unpaid]','aria-label')==='미수 문자 1');
 for(const k of ['noshow','unpaid']){await pg.click(`[data-act=xq][data-k=${k}]`);const d=await pg.innerText('#dlg');ck('큐 '+k,/문자 1\/1/.test(d));await pg.click('[data-act=close]')}
 await pg.evaluate(()=>memberDlg('a'));ck('연속 출석',/3주 연속 출석/.test(await pg.innerText('#dlg')));await pg.click('[data-act=close]');
 await pg.evaluate(()=>{ui.tab='rev';ui.rv='ana';render()});T=await require('./ana.js')(pg);

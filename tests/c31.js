@@ -1,6 +1,6 @@
 const {chromium}=require('playwright');(async()=>{const b=await chromium.launch();const pg=await (await b.newContext({viewport:{width:390,height:844},deviceScaleFactor:2})).newPage();
 const errs=[];pg.on('pageerror',e=>errs.push(e.message));pg.on('console',m=>m.type()==='error'&&errs.push(m.text()));
-await pg.goto('file:///home/user/nbf-center-app/index.html');await pg.waitForTimeout(300);
+await pg.goto('file:///home/user/nbf-center-app/index.html');await pg.evaluate(()=>{ui.hf=true});await pg.waitForTimeout(300);
 let fails=0;const ck=(n,c)=>{if(!c){fails++;console.log('FAIL',n)}else console.log('OK  ',n)};
 await pg.evaluate(()=>{const t=today();D=defaults();D.members=[{id:'a',name:'가나다',phone:'010-1111-2222',status:'진행중'},{id:'b',name:'나둘셋',phone:'010-3333-4444',status:'진행중'}];
 D.passes=[{id:'p1',mids:['a'],date:addD(t,-60),count:10,unit:50000,amount:500000,unpaid:0,type:'신규',product:'PT',method:'카드'},{id:'p2',mids:['b'],date:addD(t,-50),count:10,unit:60000,amount:600000,unpaid:0,type:'신규',product:'PT',method:'카드'}];
@@ -19,6 +19,6 @@ ck('단계 변경 로그',await pg.evaluate(()=>(D.members[1].rnlog||[]).some(x=
 ck('최근 변경 표시',await pg.evaluate(()=>/최근 변경/.test(document.querySelector('#dlg .dl').innerText)));
 await pg.keyboard.press('Escape');await pg.evaluate(()=>{ui.tab='home';render()});
 ck('홈 약속일 배너',await pg.evaluate(()=>/결제 약속일이 지난 회원 1명/.test(document.querySelector('#view').innerText)));
-await pg.click('.banner [data-act=xrc]');await pg.waitForTimeout(150);ck('배너로 센터 열림',await pg.evaluate(()=>/재등록 센터/.test(document.querySelector('#dlg .dl h2').textContent)));
+await pg.click('#xhsum [data-act=xrc]');await pg.waitForTimeout(150);ck('배너로 센터 열림',await pg.evaluate(()=>/재등록 센터/.test(document.querySelector('#dlg .dl h2').textContent)));
 await pg.screenshot({path:'/tmp/nbf-shots/rn26.png'});
 console.log('errors',JSON.stringify(errs),'fails',fails);await b.close()})();

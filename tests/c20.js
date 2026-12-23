@@ -49,5 +49,5 @@ await pg.click('[data-act=xtedit]');await pg.click('[data-act=xtreset]');ck('기
 await pg.click('[data-act=xtcopy]');ck('복사하면 사용 기록',await pg.evaluate(()=>D.cfg.tplUse.renew===1));
 await pg.click('[data-act=xtcat][data-c="자주 쓰는"]');ck('자주 쓰는 분류',/재등록 안내/.test(await pg.innerText('#dlg')));
 ck('글자 수 안내',/글자 수 \d+자/.test(await pg.innerText('#xtinfo')));
-await pg.evaluate(()=>{closeDlg();ui.tab='home';ui.more=true;render()});ck('홈에서도 열기',!!(await pg.$('#view .xqb[data-act=xtpl]')));
+await pg.evaluate(()=>{closeDlg();ui.tab='mem';render()});ck('회원 탭에서도 열기',!!(await pg.$('#xmg .xqb[data-act=xtpl]')));
 console.log('errors',JSON.stringify(errs),'fails',fails);await b.close()})();

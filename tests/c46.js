@@ -5,7 +5,7 @@ await pg.evaluate(()=>{const t=today();D=defaults();for(let i=0;i<4;i++){D.membe
 D.leads=[{id:'x',name:'가상상담',status:'문의',type:'신규',created:addD(t,-9)}];D.cfg.lastBackup=t;D.cfg.goal=5000000;save();ui.tab='home';render()});
 ck('목표 초과율 160%',/160%/.test(await pg.innerText('#view')));
 const go=async(t,rv)=>{await pg.evaluate(([t,rv])=>{closeDlg();ui.tab=t;if(rv)ui.rv=rv;render();scrollTo(0,0)},[t,rv]);await pg.waitForTimeout(60)};
-for(const [t,rv] of [['home'],['sched'],['mem'],['rev','sum'],['rev','pay'],['rev','exp'],['lead'],['set']]){await go(t,rv);
+for(const [t,rv] of [['sched'],['mem'],['rev','sum'],['rev','pay'],['rev','exp'],['lead'],['set']]){await go(t,rv);
  const L=await pg.$$eval('.xtab .xqb',a=>a.map(x=>x.dataset.act+'|'+x.getAttribute('aria-label')));ck(t+(rv||'')+' 카드 버튼',L.length>=3,L);ck(t+(rv||'')+' 이름 중복 없음',new Set(L).size===L.length,L);
  ck(t+' 두 번 그려도 1개',await pg.evaluate(()=>{render();return document.querySelectorAll('#view .xtab').length===1}));
  for(let i=0;i<L.length;i++){if(/xrefresh|shareBackup|xcsv/.test(L[i]))continue;await go(t,rv);

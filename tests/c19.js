@@ -1,7 +1,7 @@
 const {chromium}=require('playwright');(async()=>{const b=await chromium.launch();const pg=await (await b.newContext({viewport:{width:390,height:844}})).newPage();const errs=[];let fails=0,confirms=[],ans=true
 pg.on('pageerror',e=>errs.push(e.message));pg.on('console',m=>{if(m.type()==='error')errs.push(m.text())});pg.on('dialog',d=>{confirms.push(d.message());ans?d.accept():d.dismiss()});
 const ck=(n,v,x)=>{if(!v)fails++;console.log(v?'OK  ':'FAIL',n,x===undefined?'':JSON.stringify(x))};
-await require('./unfold.js')(pg);await pg.goto('file:///home/user/nbf-center-app/index.html');await pg.waitForTimeout(300);
+await require('./unfold.js')(pg);await pg.goto('file:///home/user/nbf-center-app/index.html');await pg.evaluate(()=>{ui.hf=true});await pg.waitForTimeout(300);
 await pg.evaluate(()=>{const t=today();D=defaults();
  D.members=[{id:'a',name:'가나다',phone:'010-1111-2222',status:'진행중',referrer:''},{id:'b',name:'나소개',phone:'010-3333-4444',status:'진행중'},{id:'c',name:'다친구',phone:'010-5555-6666',status:'진행중',referrer:'나소개'}];
  D.passes=[{id:'p1',mids:['a'],date:addD(t,-30),count:10,unit:50000,amount:500000,unpaid:0,type:'신규',product:'PT',method:'카드',start:addD(t,-30)}];

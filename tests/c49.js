@@ -1,7 +1,7 @@
 const {chromium}=require('playwright');(async()=>{const b=await chromium.launch();const errs=[];let f=0;const ck=(n,o,x)=>{if(!o){f++;console.log('FAIL',n,x===undefined?'':JSON.stringify(x))}};
 const pg=await (await b.newContext({viewport:{width:360,height:780}})).newPage();pg.setDefaultTimeout(4000);pg.on('pageerror',e=>errs.push(e.message));pg.on('console',m=>m.type()==='error'&&errs.push(m.text()));pg.on('dialog',d=>d.accept());
 await pg.goto('file:///home/user/nbf-center-app/index.html');await pg.waitForTimeout(300);
-await pg.evaluate(()=>{const t=today();D=defaults();D.leads=[['a','문의'],['b','체험 완료'],['c','상담 중'],['d','거절']].map(([i,s])=>({id:i,name:'가상'+i,phone:'01000000001',status:s,type:'신규',created:addD(t,-5)}));D.cfg.lastBackup=t;save();ui.tab='lead';ui.ls='all';render()});
+await pg.evaluate(()=>{const t=today();D=defaults();D.leads=[['a','문의'],['b','체험 완료'],['c','상담 중'],['d','거절']].map(([i,s])=>({id:i,name:'가상'+i,phone:'01000000001',status:s,type:'신규',created:addD(t,-5)}));D.cfg.lastBackup=t;save();ui.lo=true;ui.tab='lead';ui.ls='all';render()});
 const vis=()=>pg.$$eval('.lrow',L=>L.map(r=>r.querySelector('.b b').textContent+':'+[...r.querySelectorAll('.acts2>*')].filter(x=>x.checkVisibility()).map(x=>x.dataset.act||x.textContent.trim()).join(',')));
 const L=await vis();ck('줄마다 버튼 5개 이하',L.length===4&&L.every(x=>x.split(',').length<=5),L);
 ck('문의 → 다음 단계가 앞',/xnext/.test(L.find(x=>x.startsWith('가상a')))&&!/leadMem/.test(L.find(x=>x.startsWith('가상a'))),L);

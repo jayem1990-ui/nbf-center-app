@@ -1,0 +1,27 @@
+const {chromium}=require('playwright');(async()=>{const b=await chromium.launch();const errs=[];let f=0;const ck=(n,o,x)=>{if(!o){f++;console.log('FAIL',n,x===undefined?'':JSON.stringify(x))}};
+const pg=await (await b.newContext({viewport:{width:360,height:780}})).newPage();pg.setDefaultTimeout(4000);pg.on('pageerror',e=>errs.push(e.message));pg.on('console',m=>m.type()==='error'&&errs.push(m.text()));
+await pg.goto('file:///home/user/nbf-center-app/index.html');await pg.waitForTimeout(300);
+await pg.evaluate(()=>{const t=today();D=defaults();for(let i=0;i<30;i++){const act=i<20,rest=i>=20&&i<23;D.members.push({id:'m'+i,name:'가상'+i,phone:i%2?'0100000'+(1000+i):'',status:act?'진행중':rest?'휴면':'종료',locker:i<3?String(i+1):''});D.passes.push({id:'p'+i,mids:['m'+i],date:addD(t,-(i*3)%40),count:30,unit:5e4,amount:15e5,unpaid:i===5?19e5:0,type:i%3?'재등록':'신규',product:'PT',method:'카드',src:'블로그'});for(let k=0;k<(act?10:28);k++)D.lessons.push({id:'l'+i+'_'+k,date:addD(t,-k*2-(rest?60:1)),start:'10:00',len:50,kind:'1:1',mids:['m'+i],state:'done'})}
+ D.expenses=[{id:'e',date:t,cat:'월세',amount:1e6,memo:''}];for(let i=0;i<6;i++)D.leads.push({id:'x'+i,name:'문의'+i,phone:'',status:['문의','상담 중','연락 전'][i%3],type:'재등록',prob:'높음',src:'블로그',amount:1e6,count:20,created:addD(t,-i*5-3),next:i===0?addD(t,-2):i===1?addD(t,5):''});D.cfg.goal=6e6;ui.tab='home';render()});
+let T=await pg.innerText('#view');
+ck('홈: 매출 한 줄이 맨 위 칸에',/월 매출 [\d,]+원/.test(await pg.innerText('#xhsum'))&&/순이익/.test(await pg.innerText('#xhsum'))&&/이 속도면 월말/.test(await pg.innerText('#xhsum')));
+ck('홈: 노란 칸은 하나',await pg.$$eval('#view .banner',a=>a.filter(x=>x.offsetHeight).length)===1);
+ck('홈: 챙길 것은 접혀 있음',await pg.evaluate(()=>{const d=document.querySelector('#xhsum details');return d&&!d.open&&/챙길 것 \d+건/.test(d.querySelector('summary').textContent)}));
+ck('홈: 회원 관리 내용 없음',!/라카|복귀 대상|데이터 점검|연락처 없음|오늘 할 일|회원 정보 확인|더 살펴볼|관리 누락|회원 등록|상담 등록|문자 문구|연락 우선순위/.test(T)&&!(await pg.$('#view #xhq')),T.match(/라카|복귀 대상|데이터 점검|연락처 없음|오늘 할 일|회원 정보 확인|더 살펴볼|관리 누락|회원 등록|상담 등록|문자 문구|연락 우선순위/));
+ck('홈: 돈 숫자는 유지',/이번 달 매출/.test(T)&&/실입금/.test(T)&&/받을 돈/.test(T)&&/예상 재등록 매출/.test(T)&&/목표까지/.test(T));
+ck('홈 길이',await pg.evaluate(()=>document.querySelector('#view').offsetHeight)<1400,await pg.evaluate(()=>document.querySelector('#view').offsetHeight));
+await pg.click('#xhsum summary');ck('펼치면 미수금 안내',/받을 미수금 1,900,000원/.test(await pg.innerText('#xhsum')));await pg.evaluate(()=>render());ck('다시 그려도 펼친 상태',await pg.evaluate(()=>document.querySelector('#xhsum details').open));
+ck('홈 넘침 없음',await pg.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));await pg.screenshot({path:'/tmp/nbf-shots/c54.png',fullPage:true});
+await pg.click('#nav [data-t=rev]');ck('매출 요약에는 그 줄이 없음',!/이 속도면 월말/.test(await pg.innerText('#view'))&&/매출 \(결제일 기준\)/.test(await pg.innerText('#view')));
+await pg.click('#nav [data-t=mem]');const L=await pg.$$eval('#xmg .xqb',a=>a.map(x=>x.getAttribute('aria-label')));ck('회원 관리 칸',['오늘 할 일','정보 확인','복귀 연락','정보 점검','구성·만기','문자 문구'].every(n=>L.some(x=>x.startsWith(n))),L);ck('회원 탭 한 화면 남짓',await pg.evaluate(()=>document.querySelector('#view').offsetHeight)<760);
+const K=await pg.$$eval('#xmg [data-act=xpd]',a=>a.map(x=>x.dataset.k));for(const k of K){await pg.click(`#xmg [data-act=xpd][data-k="${k}"]`);const o=await pg.$eval('#xpdp',e=>({h:e.offsetHeight,t:e.innerText.length,w:e.closest('.dl').scrollWidth<=e.closest('.dl').clientWidth+1}));ck('창 '+k,o.h>40&&o.t>15&&o.w,o);await pg.click('#dlg [data-act=close]')}
+await pg.click('#xmg [data-act=xpd][data-k=todo]');await pg.click('#dlg [data-act=close]');await pg.click('#xmg [data-act=xpd][data-k=todo]');ck('다시 열어도 나옴',/미수금 확인/.test(await pg.innerText('#xpdp')));await pg.evaluate(()=>closeDlg());
+await pg.click('#view .xtab [data-act=xqlk]');ck('라카 창',await pg.$$eval('#xpdp [data-act=xlkno]',a=>a.length)===50);await pg.click('#xpdp [data-act=xlkno][data-n="9"]');await pg.click('#dlg [data-act=close]');ck('안쪽 창을 닫으면 라카 창으로',!!(await pg.$('#xpdp #xlk')));await pg.click('#dlg [data-act=close]');ck('라카 창 닫힘',await pg.evaluate(()=>!dlg.open));
+ck('회원 넘침 없음',await pg.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+await pg.click('#nav [data-t=lead]');const rows=()=>pg.$$eval('.lrow',a=>a.length);ck('상담: 처음엔 목록 접힘',await rows()===0&&!!(await pg.$('.xstg [data-act=xlnow]')));ck('상담 한 화면 남짓',await pg.evaluate(()=>document.querySelector('#view').offsetHeight)<1000,await pg.evaluate(()=>document.querySelector('#view').offsetHeight));
+await pg.click('.xstg [data-act=xlnow]');ck('지금 챙길 것만',await rows()===1&&/문의0/.test(await pg.innerText('.lrow')),await rows());await pg.click('.xstg [data-act=xlnow]');ck('다시 누르면 접힘',await rows()===0);
+await pg.click('.xstg [data-act=leadF][data-s=open]');ck('진행 중 전체',await rows()===6);await pg.click('[data-act=xlcl]');ck('접기 버튼',await rows()===0);
+await pg.click('.xstg [data-act=leadF][data-s="문의"]');ck('단계 칸',await rows()===2);await pg.click('.xstg [data-act=leadF][data-s="문의"]');ck('단계 칸 다시 → 접힘',await rows()===0);
+await pg.fill('#lq','문의3');await pg.waitForTimeout(250);ck('찾으면 나옴',await rows()===1,await rows());await pg.click('#nav [data-t=home]');await pg.click('#nav [data-t=lead]');ck('탭 다시 오면 접힘',await rows()===0);
+await pg.click('#nav [data-t=set]');ck('설정: 기능 지도 칸',!!(await pg.$('#view .xtab [data-act=xmap]'))&&!(await pg.$('#view [data-act=xqed]')));
+await b.close();console.log('errors',JSON.stringify(errs),'fails',f)})().catch(e=>{console.log('CRASH',e.message);process.exit(1)});

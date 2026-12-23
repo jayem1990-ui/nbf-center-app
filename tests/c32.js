@@ -7,7 +7,7 @@ const d1=day(-3),d2=day(-2),d3=day(-1),d4=day(-4);
 let ATT={};let SES=[];let posts=[];
 await pg.route('https://script.google.com/**',r=>{const body=JSON.parse(r.request().postData());posts.push(body);
  r.fulfill({status:200,contentType:'application/json',body:JSON.stringify({ok:body.token==='TOK',rev:1,data:{data:{fav:{__att:ATT},members:[{id:'n1',name:'가나다',cid:'a'},{id:'n2',name:'나둘셋',cid:'b'},{id:'n9',name:'모르는분',cid:'zzz'}],sessions:SES}}})})});
-await pg.goto('file:///home/user/nbf-center-app/index.html');await pg.waitForTimeout(300);
+await pg.goto('file:///home/user/nbf-center-app/index.html');await pg.evaluate(()=>{ui.hf=true});await pg.waitForTimeout(300);
 const code=await pg.evaluate(()=>'NBC1.'+btoa(unescape(encodeURIComponent(JSON.stringify({u:'https://script.google.com/macros/s/FAKE/exec',t:'TOK'})))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''));
 await pg.evaluate(([d1,d2,d3,d4])=>{D=defaults();D.members=[{id:'a',name:'가나다',phone:'',status:'진행중'},{id:'b',name:'나둘셋',phone:'',status:'진행중'}];
 D.passes=[{id:'p1',mids:['a'],date:d4,count:10,unit:50000,amount:500000,unpaid:0,type:'신규',product:'PT',method:'카드'},{id:'p2',mids:['b'],date:d4,count:10,unit:50000,amount:500000,unpaid:0,type:'신규',product:'PT',method:'카드'}];
@@ -36,7 +36,7 @@ await pg.evaluate(()=>{find(D.lessons,'l1').state='cancel';save()});ATT[d1+'|10:
 ck('직접 바꾼 건 덮지 않음',await pg.evaluate(()=>find(D.lessons,'l1').state==='cancel'));
 // 확인 필요 처리
 await pg.evaluate(()=>{ui.tab='home';render()});ck('홈 확인 필요 배너',await pg.evaluate(()=>/출석 확인 필요 1건/.test(document.querySelector('#view').innerText)));
-await pg.click('.banner [data-act=xnbchk]');await pg.waitForTimeout(100);await pg.click('[data-act=xnbundo]');await pg.waitForTimeout(100);await pg.keyboard.press('Escape');
+await pg.click('#xhsum [data-act=xnbchk]');await pg.waitForTimeout(100);await pg.click('[data-act=xnbundo]');await pg.waitForTimeout(100);await pg.keyboard.press('Escape');
 ck('되돌리기 → 예정',await pg.evaluate(()=>find(D.lessons,'l3').state==='booked'));
 await pg.evaluate(()=>{ui.tab='set';render();document.querySelectorAll('details.xsec').forEach(d=>d.open=true)});await pg.click('[data-act=xnbsync]');await pg.waitForTimeout(500);
 ck('되돌린 건 다시 안 건드림',await pg.evaluate(()=>find(D.lessons,'l3').state==='booked'));

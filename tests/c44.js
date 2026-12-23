@@ -1,6 +1,6 @@
 const {chromium}=require('playwright');(async()=>{const b=await chromium.launch();const pg=await (await b.newContext({viewport:{width:390,height:844},timezoneId:'Asia/Seoul'})).newPage();
 const errs=[];let msg='',yes=true;pg.on('pageerror',e=>errs.push(e.stack.slice(0,300)));pg.on('console',m=>m.type()==='error'&&errs.push(m.text()));pg.on('dialog',d=>{msg=d.message();yes?d.accept():d.dismiss()});pg.setDefaultTimeout(5000);
-await pg.clock.setFixedTime(new Date('2026-12-23T12:00:00+09:00'));await pg.goto('file:///home/user/nbf-center-app/index.html');await pg.waitForTimeout(300);let fails=0;const ck=(n,c,x)=>{if(!c){fails++;console.log('FAIL',n,x??'')}else console.log('OK  ',n)};
+await pg.clock.setFixedTime(new Date('2026-12-23T12:00:00+09:00'));await pg.goto('file:///home/user/nbf-center-app/index.html');await pg.evaluate(()=>{ui.hf=true});await pg.waitForTimeout(300);let fails=0;const ck=(n,c,x)=>{if(!c){fails++;console.log('FAIL',n,x??'')}else console.log('OK  ',n)};
 const X=m=>pg.evaluate(m=>xrvD(m).exs,m),shot=f=>pg.screenshot({path:'/tmp/nbf-shots/'+f+'.png'});
 await pg.evaluate(()=>{D=defaults();D.members=[{id:'a',name:'가상A',status:'진행중',source:'당근'}];D.passes=[{id:'p',mids:['a'],date:'2026-11-05',count:10,amount:2000000,unpaid:0,type:'신규',product:'PT',method:'이체'},{id:'q',mids:['a'],date:'2026-12-05',count:10,amount:3000000,unpaid:200000,type:'재등록',product:'PT',method:'이체'}];
 D.leads=[{id:'l',name:'가상L',status:'거절',reason:'가격',type:'신규',created:'2026-12-02'}];

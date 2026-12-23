@@ -5,7 +5,7 @@ await pg.goto('file:///home/user/nbf-center-app/index.html');await pg.waitForTim
 const td=new Date().toISOString().slice(0,10);
 await pg.evaluate(td=>{D.leads=[];const mk=(name,status,src,type)=>D.leads.push({id:name,name,status,src,type:type||'신규',when:td,created:td,next:'',prob:'보통',amount:0,count:0,memo:''});
  mk('가','문의','인스타');mk('나','체험 예약','인스타');mk('다','체험 완료','네이버');mk('라','상담 중','네이버');mk('마','등록 완료','네이버');mk('바','등록 완료','당근');mk('사','거절','인스타');mk('아','보류','');mk('자','등록 완료','네이버','재등록');
- D.leads.push({id:'old',name:'옛날',status:'등록 완료',src:'지인',type:'신규',when:'',next:'',prob:'보통',amount:0,count:0,memo:''});ui.tab='lead';render()},td);
+ D.leads.push({id:'old',name:'옛날',status:'등록 완료',src:'지인',type:'신규',when:'',next:'',prob:'보통',amount:0,count:0,memo:''});ui.lo=true;ui.tab='lead';render()},td);
 await pg.click('[data-act=xld][data-k=conv]');let T=await pg.innerText('#dlg');await pg.evaluate(()=>closeDlg());T+=await pg.innerText('#view');
 ck('전환 현황 카드',/상담 전환 현황/.test(T)&&/신규 상담 8건/.test(T),T.match(/상담 전환 현황[\s\S]{0,120}/)[0].replace(/\n/g,' '));
 ck('체험 이상 비율 5/8=63%',/63%/.test(T)&&/5\/8건/.test(T));

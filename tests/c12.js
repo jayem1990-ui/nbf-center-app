@@ -14,7 +14,7 @@ ck('연락처 형식 자동 정리',await pg.evaluate(()=>D.members.find(m=>m.na
 ck('저장 후 결제 등록 안내',/결제 등록하기/.test(await pg.innerText('#dlg')));await pg.click('[data-act=pay]');ck('결제창으로 이동',/결제 등록 · 박신규/.test(await pg.innerText('#dlg')));
 ck('체험 40,000원 칩',/체험 1회 40,000원/.test(await pg.innerText('#dlg')));await pg.click('[data-act=close]');
 // 상담
-await pg.evaluate(()=>{ui.tab='lead';render();leadDlg()});T=await pg.innerText('#dlg');ck('상담 칩(내일·3일 뒤·오늘)',/3일 뒤/.test(T)&&/모레/.test(T));
+await pg.evaluate(()=>{ui.lo=true;ui.tab='lead';render();leadDlg()});T=await pg.innerText('#dlg');ck('상담 칩(내일·3일 뒤·오늘)',/3일 뒤/.test(T)&&/모레/.test(T));
 await pg.fill('[name=name]','상담자');await pg.click('[data-act=xdate][data-f=next][data-d="3"]');ck('다음 연락일 칩',await pg.evaluate(()=>$('#f').elements.next.value===addD(today(),3)));
 await pg.fill('[name=phone]','01011112222');confirms=[];answer=false;await pg.click('[data-act=saveLead]');ck('이미 회원인 번호 경고',confirms.some(m=>/이미 회원 김일번/.test(m)));
 answer=true;await pg.fill('[name=phone]','01077776666');await pg.click('[data-act=saveLead]');const lid=await pg.evaluate(()=>D.leads[0].id);
@@ -25,6 +25,6 @@ confirms=[];answer=false;await pg.evaluate(()=>ACT.leadMem({dataset:{id:'k'}}));
 ck('동명이인 확인 → 새 회원(4444)',await pg.evaluate(()=>D.members.some(m=>m.name==='김일번(4444)'&&m.source==='지인소개')),await pg.evaluate(()=>D.members.map(m=>m.name)));
 await pg.evaluate(()=>closeDlg());
 // 등록 완료인데 결제 없음
-await pg.evaluate(()=>{D.leads.push({id:'z',name:'유령',status:'등록 완료',type:'신규',created:today()});ui.tab='lead';ui.more=true;render()});
+await pg.evaluate(()=>{D.leads.push({id:'z',name:'유령',status:'등록 완료',type:'신규',created:today()});ui.lo=true;ui.tab='lead';ui.more=true;render()});
 ck('결제 없는 등록 완료 경고',/결제 기록이 없는 상담이\s*1건/.test(await pg.innerText('#view')));
 console.log('errors',errs,'fails',fails);await b.close();process.exit(fails||errs.length?1:0)})()

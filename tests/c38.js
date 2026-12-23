@@ -1,7 +1,7 @@
 const {chromium}=require('playwright');(async()=>{const b=await chromium.launch();const pg=await (await b.newContext({viewport:{width:390,height:844}})).newPage();
 const errs=[];pg.on('pageerror',e=>errs.push(e.stack.slice(0,300)));pg.on('console',m=>m.type()==='error'&&errs.push(m.text()));
 await pg.clock.setFixedTime(new Date('2026-12-23T12:00:00+09:00'));
-await pg.goto('file:///home/user/nbf-center-app/index.html');await pg.waitForTimeout(300);
+await pg.goto('file:///home/user/nbf-center-app/index.html');await pg.evaluate(()=>{ui.hf=true});await pg.waitForTimeout(300);
 let fails=0;const ck=(n,c)=>{if(!c){fails++;console.log('FAIL',n)}else console.log('OK  ',n)};
 await pg.evaluate(()=>{D=defaults();save();ui.tab='home';render();ACT.xtool({dataset:{k:'post'}})});
 ck('계획 없음 안내',await pg.evaluate(()=>/주간 계획 정하기/.test(document.querySelector('#dlg .dl').innerText)));

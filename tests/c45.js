@@ -3,21 +3,14 @@ const errs=[];pg.on('pageerror',e=>errs.push(e.stack.slice(0,300)));pg.on('conso
 await pg.goto('file:///home/user/nbf-center-app/index.html');await pg.waitForTimeout(300);let fails=0;const ck=(n,c,x)=>{if(!c){fails++;console.log('FAIL',n,x??'')}else console.log('OK  ',n)};
 await pg.evaluate(()=>{const t=today();D=defaults();for(let i=0;i<9;i++){D.members.push({id:'m'+i,name:'가상'+i,phone:'010-1234-000'+i,status:i<8?'진행중':'종료'});D.passes.push({id:'p'+i,mids:['m'+i],date:addD(t,-39),count:10,amount:500000,unpaid:i==1?100000:0,type:'신규',product:'PT',method:'카드'})}save();ui.tab='home';render()});
 const T=()=>pg.innerText('#dlg'),home=()=>pg.evaluate(()=>{closeDlg();ui.tab='home';render()});
-ck('기본 8개',await pg.locator('#xquick .xqb').count()===8);ck('첫 화면 안에 버튼',await pg.evaluate(()=>document.querySelector('.xqg').getBoundingClientRect().bottom<500));
-ck('배지',await pg.innerText('[data-act=xqgo] em')==='1'&&+(await pg.innerText('#xquick [data-act=xrc] em'))>0);
-for(const [a,re] of [['payAny',/결제 등록/],['lead',/상담/],['member',/회원/],['xtpl',/문자 템플릿/],['xrc',/재등록 센터/],['expAdd',/비용 등록/]]){await pg.click(`#xquick [data-act=${a}]`);ck('버튼 '+a,re.test(await T()));await home()}
-await pg.click('#xquick [data-act=xqgo]');ck('미수금 이동',await pg.evaluate(()=>ui.tab==='rev'&&ui.rv==='pay'));await home();
-await pg.click('#xquick [data-act=xqlk]');ck('라카 펼침',await pg.evaluate(()=>document.querySelector('#xlk').open));await home();
-await pg.fill('#xhq','가상8');ck('종료 회원도 찾기',/가상8[\s\S]*종료/.test(await pg.innerText('#xhqr')));await pg.fill('#xhq','0003');ck('번호로 찾기',await pg.locator('#xhqr .it').count()===1);await pg.fill('#xhq','없는');ck('없음 안내',/없어요/.test(await pg.innerText('#xhqr')));
-await pg.fill('#xhq','가상');ck('6명까지+외 3명',/외 3명/.test(await pg.innerText('#xhqr')));await pg.fill('#xhq','가상3');await pg.click('#xhqr [data-act=pay]');ck('찾아서 바로 결제',await pg.evaluate(()=>document.querySelector('#dlg [name=mid]').value==='m3'));await home();
-await pg.fill('#xhq','가상3');await pg.press('#xhq','Enter');ck('엔터로 회원 열기',await pg.evaluate(()=>document.querySelector('#dlg').open&&/가상3/.test(document.querySelector('#dlg').innerText)));await home();
-ck('할 일 3건씩',await pg.evaluate(()=>[...document.querySelectorAll('#xtodo .tg')].every(g=>g.querySelectorAll('.it .b').length<=3)));
-await pg.click('[data-act=xtdm]');ck('더 보기',await pg.evaluate(()=>[...document.querySelectorAll('#xtodo .tg')].some(g=>g.querySelectorAll('.it .b').length>3)));
-await pg.click('[data-act=xqed]');await pg.click('[data-act=xqpk][data-k=hold]');ck('8개 제한',/8개까지/.test(await pg.innerText('#err')));await pg.click('[data-act=xqpk][data-k=sms]');await pg.click('[data-act=xqpk][data-k=hold]');await pg.click('[data-act=xqpk][data-k=exp]');await pg.click('[data-act=xqpk][data-k=own]');await pg.click('[data-act=xqsv]');
-ck('바꾼 버튼 저장',await pg.evaluate(()=>D.cfg.quick.join()==='pay,lead,mem,rn,un,lk,hold,own'&&document.querySelectorAll('#xquick .xqb').length===8));
-await pg.click('#xquick [data-act=xqown]');ck('보고서',/보고서/.test(await T()));await home();
-await pg.click('#xquick [data-act=xqhold]');await pg.fill('#xhq','가상2');await pg.click('#xhqr [data-act=xhold]');ck('홀딩',/홀딩/.test(await T()));await home();
-for(const k of ['fun','mkt','set','rev','ev']){await pg.evaluate(k=>{D.cfg.quick=[k];render()},k);await pg.click('#xquick .xqb');ck('나머지 '+k,await pg.evaluate(()=>document.querySelector('#dlg').open||ui.tab==='rev'));await home()}
-await pg.evaluate(()=>{D.cfg.quick=[];D.cfg.todayMode=true;render()});ck('오늘 모드에도 버튼',await pg.isVisible('#xquick'));
+ck('홈 칸은 돈 8개',await pg.$$eval('#xquick .xqb',a=>a.map(x=>x.dataset.act).join())==='payAny,expAdd,xqgo,xrc,xqown,xqset,xqgo,xev'&&!(await pg.$('#view #xhq')));ck('첫 화면 안에 칸',await pg.evaluate(()=>document.querySelector('.xqg').getBoundingClientRect().bottom<700));
+ck('배지',await pg.innerText('#xquick [data-act=xqgo] em')==='1'&&+(await pg.innerText('#xquick [data-act=xrc] em'))>0);
+for(const [a,re] of [['payAny',/결제 등록/],['xrc',/재등록 센터/],['expAdd',/비용 등록/],['xqown',/보고서/],['xqset',/정산/],['xev',/매달/]]){await pg.click(`#xquick [data-act=${a}]`);ck('칸 '+a,re.test(await T()),(await T()).slice(0,40));await home()}
+await pg.click('#xquick [data-act=xqgo][data-v=pay]');ck('미수금 이동',await pg.evaluate(()=>ui.tab==='rev'&&ui.rv==='pay'));await home();await pg.click('#xquick [data-act=xqgo][data-v=sum]');ck('매출 요약 이동',await pg.evaluate(()=>ui.tab==='rev'&&ui.rv==='sum'));
+await pg.evaluate(()=>{D.cfg.quick=['lead','mem','lk'];D.cfg.todayMode=true;ui.tab='home';render()});ck('옛 버튼 설정이 있어도 돈 8개',(await pg.$$('#xquick .xqb')).length===8&&!(await pg.$('#xquick [data-act=lead]')));
+await pg.evaluate(()=>{ui.tab='mem';render()});await pg.click('#view [data-act=xqhold]');await pg.fill('#dlg #xhq','가상2');await pg.click('#xhqr [data-act=xhold]');ck('회원 탭 홀딩',/홀딩/.test(await T())&&/가상2/.test(await T()));await home();
+await pg.evaluate(()=>{ui.tab='mem';render()});await pg.click('#xmg [data-act=xpd][data-k=todo]');ck('오늘 할 일 창 3건씩',await pg.evaluate(()=>[...document.querySelectorAll('#xpdp .tg')].every(g=>g.querySelectorAll('.it .b').length<=3)&&document.querySelectorAll('#xpdp .tg').length>0));
+await pg.click('#xpdp [data-act=xtdm]');ck('더 보기(창 유지)',await pg.evaluate(()=>dlg.open&&[...document.querySelectorAll('#xpdp .tg')].some(g=>g.querySelectorAll('.it .b').length>3)));
+const n0=await pg.getAttribute('#xmg [data-k=todo]','aria-label');await pg.click('#xpdp [data-act=snz]');ck('확인하면 창이 그대로, 숫자 줄어듦',await pg.evaluate(()=>dlg.open&&!!document.querySelector('#xpdp #xtodo'))&&await pg.getAttribute('#xmg [data-k=todo]','aria-label')!==n0,n0);await home();
 await pg.setViewportSize({width:320,height:700});ck('320 넘침없음',await pg.evaluate(()=>document.documentElement.scrollWidth<=320));
 console.log('errors',JSON.stringify(errs),'fails',fails);await b.close()})().catch(e=>{console.log('CRASH',e.message.slice(0,300));process.exit(1)});

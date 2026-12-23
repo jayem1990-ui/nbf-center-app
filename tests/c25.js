@@ -6,7 +6,7 @@ await pg.evaluate(()=>{const t=today();D=defaults();D.members=[{id:'a',name:'가
 D.passes=[{id:'p1',mids:['a'],date:t,count:30,unit:50000,amount:1500000,unpaid:0,type:'신규',product:'PT',method:'카드'}];
 D.lessons=[{id:'l1',date:t,start:'15:00',len:50,kind:'1:1',mids:['a'],state:'booked'}];
 D.leads=[{id:'x1',name:'체험왕',phone:'010-9999-8888',status:'체험 예약',type:'신규',when:t,created:t}];
-save();ui.tab='lead';render()});
+save();ui.lo=true;ui.tab='lead';render()});
 await pg.evaluate(()=>leadDlg('x1'));await pg.waitForTimeout(150);
 ck('시간칸',await pg.evaluate(()=>!!document.querySelector('#f [name=wt]')));
 await pg.fill('#f [name=wt]','15:30');await pg.click('[data-act=saveLead]');await pg.waitForTimeout(200);

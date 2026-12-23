@@ -4,7 +4,7 @@ await pg.goto('file:///home/user/nbf-center-app/index.html');await pg.waitForTim
 let fails=0;const ck=(n,c)=>{if(!c){fails++;console.log('FAIL',n)}else console.log('OK  ',n)};
 const toastT=()=>pg.evaluate(()=>document.querySelector('#toast').textContent);
 const hasImg=()=>pg.evaluate(()=>{const i=document.querySelector('#dlg img');return !!i&&i.src.startsWith('data:image/png')&&i.naturalWidth>0});
-await pg.evaluate(()=>{const t=today();D=defaults();D.leads=[{id:'x1',name:'체험왕',phone:'',status:'체험 예약',type:'신규',created:t}];save();ui.tab='lead';render()});
+await pg.evaluate(()=>{const t=today();D=defaults();D.leads=[{id:'x1',name:'체험왕',phone:'',status:'체험 예약',type:'신규',created:t}];save();ui.lo=true;ui.tab='lead';render()});
 ck('허브 8개',await pg.evaluate(()=>{ACT.xthub();return document.querySelectorAll('#dlg [data-act=xtool]').length===8}));
 await pg.keyboard.press('Escape');
 await pg.evaluate(()=>leadDlg('x1'));await pg.waitForTimeout(100);
