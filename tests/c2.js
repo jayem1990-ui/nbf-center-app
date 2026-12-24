@@ -15,11 +15,11 @@ await pg.evaluate(()=>{const t=today();D.members=[];D.passes=[];D.lessons=[];D.l
  ui.tab='home';render()});
 let T=await require('./all.js')(pg);
 ck('주간 브리핑',/앞으로 7일: 만기/.test(T)&&!/이번 주 수업|비어 있는 시간/.test(T));ck('홈 등록 버튼 한 줄',await pg.evaluate(()=>['payAny','expAdd','xrc'].every(k=>document.querySelectorAll('#xquick [data-act='+k+']').length===1)&&!document.querySelector('#xquick [data-act=lead],#xquick [data-act=member]')&&!document.querySelector('#xquick [data-act=book]')));ck('신규 페이스',/신규 등록이 목표/.test(T)||/신규 목표/.test(T),T.match(/(⏱|👍|🎯)[^\n]*/)&&T.match(/(⏱|👍|🎯)[^\n]*/)[0]);
-ck('미처리 수업',/처리되지 않은 지난 수업이\s*1건/.test(T));
+ck('미처리 수업',/안 정한 지난 수업\s*1건/.test(T));
 ck('데이터 점검(유입경로 미기재)',/유입경로 미기재/.test(T));
 ck('유입경로 정리 배너',/유입경로 이름 정리가 필요한 기록이\s*5건/.test(T)||/정리가 필요한 기록이\s*\d+건/.test(T),T.match(/정리가 필요한[^\n]*/)&&T.match(/정리가 필요한[^\n]*/)[0]);
 ck('마일스톤(10회)',/횟수 달성 축하/.test(T)&&/10회 달성/.test(T));
-await pg.click('[data-act=xls][data-id=U1][data-s=done]');
+await pg.evaluate(()=>{closeDlg();xLesDlg()});await pg.click('#dlg [data-act=xles][data-id=U1][data-s=done]');await pg.evaluate(()=>closeDlg());
 ck('미처리 수업 완료 처리',await pg.evaluate(()=>D.lessons.find(l=>l.id==='U1').state==='done'));
 // 유입 정리
 await pg.evaluate(()=>{ACT.xsrc()});

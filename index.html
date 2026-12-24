@@ -125,7 +125,7 @@ label{display:block;font-size:13px;color:var(--mute);margin:12px 0 4px}
 .hint.g{color:var(--ok);font-weight:700}.hint.r{color:var(--red);font-weight:700}.hint.o{color:var(--hot);font-weight:700}
 .alert{background:light-dark(#fff1ee,#3a1a15);border-left:4px solid var(--red);padding:10px 12px;border-radius:8px;margin-top:10px;font-size:15px}
 .note{background:light-dark(#eef7f6,#14292a);border-left:4px solid var(--pri);padding:10px 12px;border-radius:8px;margin-top:10px;font-size:14px}
-#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;font-size:15px;max-width:calc(100vw - 32px);display:none;z-index:99}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;font-size:15px;max-width:calc(100vw - 32px);display:none;z-index:99;pointer-events:none}
 #lock{position:fixed;inset:0;background:var(--pri);z-index:200;display:grid;place-items:center;color:#fff;text-align:center}
 #lock[hidden]{display:none}
 #lock input{font-size:28px;text-align:center;width:180px;border-radius:12px;border:0;padding:10px;color:#000;letter-spacing:8px}
@@ -2616,7 +2616,8 @@ function home(v,rb){P=collect(v);['#xtodo','#xtmb','#xlk','#xmore','#xckb','#xhq
  const kp=[...v.querySelectorAll('.kpi')].find(k=>/관리 누락/.test(k.textContent));if(kp)kp.remove();const hm=v.querySelector('.hello .mute');if(hm&&rb)hm.remove();
  const g=v.querySelector('#xquick .xqg'),n={rn:xRnDue(),un:D.members.filter(m=>unpaid(m)>0).length};
  if(g)g.innerHTML=MONEY.map(k=>{const b=XQB[k];return `<button type="button" class="xqb${k==='pay'?' on':''}" data-act="${b[2]}" ${b[3]||''}><i>${b[0]}</i><span>${b[1]}</span>${n[k]?`<em>${n[k]}</em>`:''}</button>`}).join('');
- const L=[];[...v.querySelectorAll('.banner')].forEach(b=>{if(b.closest('details'))return;const tx=b.textContent;if(/급한 일은 없어요/.test(tx))return b.remove();
+ const L=[];v.querySelectorAll('.alert').forEach(c=>{if(/지난 수업/.test(c.textContent)){const n=xUnproc().length,d=document.createElement('div');d.className='xhl';d.innerHTML=`<span>⏰ 완료·노쇼를 안 정한 지난 수업 <b>${n}건</b></span><button type="button" class="btn sm" data-act="xlesgo">정리하기</button>`;L.push(d);c.remove()}});
+ [...v.querySelectorAll('.banner')].forEach(b=>{if(b.closest('details'))return;const tx=b.textContent;if(/급한 일은 없어요/.test(tx))return b.remove();
   if(/오늘 먼저 할 일/.test(tx)){[...b.children].forEach(c=>{if(c.tagName==='DIV'){c.className='xhl';c.removeAttribute('style');L.push(c)}});return b.remove()}
   b.className='xhl';b.removeAttribute('style');L.push(b)});
  [...v.children].forEach(c=>{if(c.tagName==='DIV'&&!c.id&&!c.children.length&&!c.textContent.trim())c.remove()});
@@ -2644,6 +2645,7 @@ render=function(){cbOn++;cb=null;try{return _r1.apply(this,arguments)}finally{cb
 const _tab=ACT.tab,_lf=ACT.leadF,_gl=ACT.xgolead,_hold=ACT.xqhold,ACT0=Object.assign({},ACT);let lkb=false;
 Object.assign(ACT,{tab:function(){ui.lo=false;ui.lnow=false;ui.lq='';return _tab.apply(this,arguments)},
  leadF:b=>{if(ui.lo&&!ui.lnow&&ui.ls===b.dataset.s){ui.lo=false;return render()}ui.lo=true;ui.lnow=false;_lf(b)},
+ xlesgo:()=>xLesDlg(),
  xlnow:()=>{const on=ui.lo&&ui.lnow;ui.lo=!on;ui.lnow=!on;ui.ls='open';render()},xlcl:()=>{ui.lo=false;ui.lnow=false;ui.lq='';render()},
  xgolead:function(){ui.lo=true;ui.lnow=true;return _gl.apply(this,arguments)},
  xpd:b=>{openDlg(`<div id="xpdp" data-k="${esc(b.dataset.k)}"></div><div class="acts"><button class="btn" data-act="close" type="button">닫기</button></div>`);render()},

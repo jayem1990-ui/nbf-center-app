@@ -48,6 +48,6 @@ await pg.evaluate(()=>closeDlg());
 await pg.evaluate(()=>leadDlg());await pg.fill('[name=name]','기존회원');ck('같은 이름 힌트',/이미 회원으로 등록된/.test(await pg.innerText('#xnmh')));await pg.evaluate(()=>closeDlg());
 ck('템플릿 3종',await pg.evaluate(()=>['trialbk','trialrm','close'].every(k=>tplText(k,find(D.leads,'l3')).length>20)&&!/치료|완치/.test(tplText('close',find(D.leads,'l3')))));
 await pg.evaluate(()=>{ui.hf=true;ui.tab='home';render()});T=await pg.innerText('#view');
-ck('챙길 것 묶음',/챙길 것 \d+건/.test(T)&&!/처리 안 된 지난 수업/.test(T)&&/처리되지 않은 지난 수업/.test(T)&&/오늘 연락할 상담/.test(T),T.slice(0,300));
+ck('챙길 것 묶음',/챙길 것 \d+건/.test(T)&&!/처리 안 된 지난 수업/.test(T)&&/안 정한 지난 수업/.test(T)&&/오늘 연락할 상담/.test(T),T.slice(0,300));
 await pg.evaluate(()=>ACT.xgolead());ck('바로가기 → 상담 탭(목록 펼침)',await pg.evaluate(()=>ui.tab==='lead'&&ui.lo));
 console.log('errors',JSON.stringify(errs),'fails',fails);await b.close()})();
