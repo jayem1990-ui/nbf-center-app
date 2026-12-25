@@ -2702,6 +2702,15 @@ const _md=memberDlg;memberDlg=function(id){const o=_md.apply(this,arguments);try
   f.insertAdjacentHTML('afterbegin','<div class="hint" id="xnbl" style="margin:0 0 8px">🔒 연락처·상태·라카·홀딩은 수업노트에서 고쳐요. 여기서는 보기만 해요.</div>')}catch(e){console.error(e)}return o};
 const g=(k,get)=>{const f=ACT[k];if(!f)return;ACT[k]=function(b){let m=null;try{m=get(b)}catch(e){}if(xNbLock(m))return toast((k[1]==='h'?'홀딩은 ':'라카는 ')+MSG);return f.apply(this,arguments)}};
 g('xhold',b=>memById(b.dataset.id));g('xhopen',b=>memById(b.dataset.id));g('xlkfree',b=>memById(b.dataset.id));g('xlkgive',b=>memById(($('#xlkm')||{}).value));
+/* 한 앱 껍데기(one.html) 안에서 두 앱이 서로 넘어가기. id만 주고받아요 */
+const inOne=()=>{try{return window.parent!==window&&window.parent.location.origin===location.origin&&/one\.html/.test(window.parent.location.pathname)}catch(e){return false}};
+window.addEventListener('message',e=>{const d=e.data;if(e.origin!==location.origin||e.source!==window.parent||!d||d.nbf!==1||d.go!=='ctr')return;
+ const m=(d.cid&&memById(String(d.cid)))||(d.nbid&&D.members.find(x=>x.nbid===String(d.nbid)));
+ try{closeDlg()}catch(x){}
+ if(d.act==='pay'){if(m)payDlg(m.id);else{ui.tab='home';render();if(ACT.xnbnew&&d.nbid)ACT.xnbnew();else toast('센터앱에 아직 없는 회원이에요. 수업노트 새 회원 불러오기에서 넣어 주세요.')}}
+ else if(d.act==='member'&&m){ui.tab='mem';render();memberDlg(m.id)}});
+Object.assign(ACT,{xgocls:b=>{const m=memById(b.dataset.id);if(m&&m.nbid)window.parent.postMessage({nbf:1,go:'cls',act:'member',cid:m.id,nbid:m.nbid},location.origin)}});
+const _md2=memberDlg;memberDlg=function(id){const o=_md2.apply(this,arguments);try{const h=$('#dlg #xnbl'),m=id&&memById(id);if(h&&m&&inOne()&&!h.querySelector('button'))h.insertAdjacentHTML('beforeend',` <button type="button" class="btn sm" data-act="xgocls" data-id="${m.id}">📓 수업노트에서 열기</button>`)}catch(e){}return o};
 const st=document.createElement('style');st.textContent='.xnbro{background:var(--line,#e5e7eb)!important;opacity:.7}';document.head.appendChild(st);
 })();
 /* ===== EXT5: 홈 카드 보이기/숨기기 ===== */

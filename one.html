@@ -29,6 +29,12 @@ function show(k){if(!SRC[k])k='cls';cur=k;['cls','ctr'].forEach(function(x){var 
  /* 다시 보이는 쪽이 새 정보를 가져오게 알려 줘요 */
  try{var w=document.getElementById('f_'+k).contentWindow;w.document.dispatchEvent(new Event('visibilitychange'))}catch(e){}}
 document.getElementById('sw').addEventListener('click',function(e){var b=e.target.closest('button');if(b&&b.dataset.k!==cur)show(b.dataset.k)});
+/* 두 앱이 서로 넘어가기: {nbf:1, go:'ctr'|'cls', act, cid, nbid} — id만 오가고 이름·연락처·금액은 싣지 않아요. 같은 주소에서 온 것만 받아요 */
+window.addEventListener('message',function(e){var d=e.data;if(e.origin!==location.origin||!d||d.nbf!==1||!SRC[d.go])return;
+ var from=e.source===document.getElementById('f_cls').contentWindow||e.source===document.getElementById('f_ctr').contentWindow;if(!from)return;
+ var f=document.getElementById('f_'+d.go),fresh=!f.getAttribute('src'),m={nbf:1,go:d.go,act:String(d.act||'').slice(0,20),cid:String(d.cid||'').slice(0,60),nbid:String(d.nbid||'').slice(0,60)};
+ show(d.go);var send=function(){try{f.contentWindow.postMessage(m,location.origin)}catch(x){}};
+ if(fresh)f.addEventListener('load',function(){setTimeout(send,600)},{once:true});else send()});
 var h=(location.hash||'').slice(1),s='';try{s=localStorage.getItem(K)||''}catch(e){}
 show(SRC[h]?h:s||'cls');
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){});
