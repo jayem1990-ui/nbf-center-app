@@ -1,26 +1,37 @@
-// 한 앱 껍데기(one.html): 두 앱을 한 화면에서 오가기. 수업노트는 다른 저장소라 여기서는 센터 쪽과 전환만 확인
-const {chromium}=require('playwright');(async()=>{const b=await chromium.launch();const pg=await (await b.newContext({viewport:{width:390,height:844}})).newPage();const errs=[];pg.on('pageerror',e=>errs.push(e.message));let fails=0;const ck=(n,c)=>{if(!c){fails++;console.log('FAIL',n)}};
-await pg.route('**/nbf-class/**',r=>r.fulfill({status:200,contentType:'text/html',body:'<p>수업노트 자리</p><script>window.got=[];addEventListener("message",e=>got.push(e.data))</script>'}));await pg.goto('file:///home/user/nbf-center-app/one.html#ctr');await pg.waitForTimeout(700);const f=pg.frameLocator('#f_ctr');
-ck('매출 쪽이 열림',await pg.getAttribute('#sw [data-k=ctr]','aria-pressed')==='true'&&await f.locator('#nav [data-t=rev]').count()===1);
-ck('수업 쪽은 누르기 전에는 안 불러옴',!(await pg.getAttribute('#f_cls','src')));
-await f.locator('#nav [data-t=rev]').click();await pg.click('#sw [data-k=cls]');ck('수업 쪽으로 전환',await pg.getAttribute('#f_cls','src')==='../nbf-class/'&&await pg.evaluate(()=>document.querySelector('#f_ctr').hidden));
-await pg.click('#sw [data-k=ctr]');ck('돌아와도 보던 화면 그대로',await f.locator('#nav [data-t=rev][aria-selected=true]').count()===1);
-ck('껍데기는 마지막 본 쪽만 기억',await pg.evaluate(()=>localStorage.getItem('nbf_one_tab')==='ctr'));
-// 서로 넘어가기 (file:// 에서는 origin 이 'null' 이라 실제 주소처럼 http 로 확인)
-{const http=require('http'),fs=require('fs');const srv=http.createServer((q,r)=>{const u=q.url.split('?')[0].split('#')[0];if(u.startsWith('/nbf-class/')){r.setHeader('content-type','text/html');return r.end('<p>수업노트 자리</p><script>window.got=[];addEventListener("message",e=>got.push(e.data));window.say=m=>parent.postMessage(m,location.origin)</script>')}
- const f='/home/user/nbf-center-app'+u.replace('/nbf-center-app','');fs.readFile(f,(e,b)=>{if(e){r.statusCode=404;return r.end()}r.setHeader('content-type',/\.html$/.test(f)?'text/html; charset=utf-8':/\.js$/.test(f)?'text/javascript':'application/octet-stream');r.end(b)})}).listen(0);
-const P=srv.address().port,p2=await pg.context().newPage();p2.on('pageerror',e=>errs.push(e.message));await p2.route('https://script.google.com/**',r=>r.fulfill({status:200,contentType:'application/json',body:'{"ok":false}'}));await p2.goto(`http://localhost:${P}/nbf-center-app/one.html#cls`);await p2.waitForTimeout(700);
-const C=()=>p2.frames().find(f=>/index\.html/.test(f.url())),N=()=>p2.frames().find(f=>/nbf-class/.test(f.url()));
-await N().evaluate(()=>say({nbf:1,go:'ctr',act:'pay',nbid:'n1',name:'실리면안됨'}));await p2.waitForTimeout(1800);
-ck('수업 쪽에서 보내면 매출 쪽으로 전환',await p2.getAttribute('#sw [data-k=ctr]','aria-pressed')==='true'&&!!C());
+// 한 앱 껍데기(one.html): 아래 메뉴 하나로 두 앱을 오가기. 수업노트는 다른 저장소라 가짜 화면으로 대신함(실제 주소처럼 http로 확인)
+const {chromium}=require('playwright');(async()=>{const b=await chromium.launch();const ctx=await b.newContext({viewport:{width:390,height:844}});const pg=await ctx.newPage();const errs=[];pg.on('pageerror',e=>errs.push(e.message));let fails=0;const ck=(n,c,x)=>{if(!c){fails++;console.log('FAIL',n,x===undefined?'':JSON.stringify(x))}};
+const http=require('http'),fs=require('fs');const FAKE='<nav id="nav"></nav><p id="scr"></p><script>var tab="cls";function nav(){document.getElementById("nav").innerHTML=[["cls","수업"],["cal","일정"],["mem","회원"],["rt","운동·루틴"],["set","설정"]].map(function(t){return "<button data-t="+t[0]+" class="+(tab===t[0]?"on":"off")+"><i>x</i>"+t[1]+"</button>"}).join("");document.getElementById("scr").textContent=tab}document.addEventListener("click",function(e){var b=e.target.closest("#nav button");if(b){tab=b.dataset.t;nav()}});nav();window.got=[];addEventListener("message",function(e){got.push(e.data)});window.say=function(m){parent.postMessage(m,location.origin)}</script>';
+const srv=http.createServer((q,r)=>{const u=q.url.split('?')[0].split('#')[0];if(u.startsWith('/nbf-class/')){r.setHeader('content-type','text/html; charset=utf-8');return r.end(FAKE)}
+ const f='/home/user/nbf-center-app'+u.replace('/nbf-center-app','');fs.readFile(f,(e,d)=>{if(e){r.statusCode=404;return r.end()}r.setHeader('content-type',/\.html$/.test(f)?'text/html; charset=utf-8':/\.js$/.test(f)?'text/javascript':'application/octet-stream');r.end(d)})}).listen(0);
+const P=srv.address().port;await ctx.route('https://script.google.com/**',r=>r.fulfill({status:200,contentType:'application/json',body:'{"ok":false}'}));
+await pg.goto(`http://localhost:${P}/nbf-center-app/one.html`);await pg.waitForTimeout(900);
+const C=()=>pg.frames().find(f=>/index\.html/.test(f.url())),N=()=>pg.frames().find(f=>/nbf-class/.test(f.url()));
+const on=()=>pg.evaluate(()=>(document.querySelector('#bar [aria-pressed=true]')||{dataset:{}}).dataset.k),shown=()=>pg.evaluate(()=>[...document.querySelectorAll('iframe')].filter(f=>!f.hidden).map(f=>f.id).join());
+const tap=async k=>{await pg.click('#bar [data-k='+k+']');await pg.waitForTimeout(700)};
+ck('처음은 수업, 매출 쪽은 아직 안 불러옴',await on()==='cls'&&await shown()==='f_cls'&&!(await pg.getAttribute('#f_ctr','src')));
+ck('아래 메뉴 6칸(수업·일정·회원·매출·상담·더보기)',(await pg.$$eval('#bar button',a=>a.map(x=>x.textContent).join())).replace(/[^가-힣,]/g,'')==='수업,일정,회원,매출,상담,더보기',await pg.$$eval('#bar button',a=>a.map(x=>x.textContent)));
+await tap('mem');ck('회원 → 수업노트 회원 화면',await on()==='mem'&&await N().evaluate(()=>tab)==='mem');
+ck('수업노트의 원래 아래 메뉴는 가려짐',await N().evaluate(()=>getComputedStyle(document.getElementById('nav')).display)==='none');
+await tap('rev');await pg.waitForTimeout(600);ck('매출 → 센터앱 홈(오늘)과 위 3칸',await on()==='rev'&&await shown()==='f_ctr'&&await pg.evaluate(()=>document.body.classList.contains('sub')&&document.querySelector('#sub [aria-pressed=true]').dataset.s==='home'));
+ck('센터앱의 원래 아래 메뉴는 가려짐',await C().evaluate(()=>getComputedStyle(document.getElementById('nav')).display)==='none');
+await pg.click('#sub [data-s=rev]');await pg.waitForTimeout(600);ck('위 칸 「매출」 → 매출 화면',await C().evaluate(()=>ui.tab)==='rev'&&await on()==='rev');
+await pg.click('#sub [data-s=mem]');await pg.waitForTimeout(600);ck('위 칸 「결제 장부」 → 센터앱 회원',await C().evaluate(()=>ui.tab)==='mem'&&await on()==='rev');
+await tap('lead');ck('상담 → 센터앱 상담, 위 3칸 사라짐',await C().evaluate(()=>ui.tab)==='lead'&&await on()==='lead'&&await pg.evaluate(()=>!document.body.classList.contains('sub')));
+await C().evaluate(()=>{ui.tab='rev';render()});await pg.waitForTimeout(700);ck('앱 안에서 화면이 바뀌면 아래 메뉴 표시도 따라감',await on()==='rev');
+await pg.click('#bar [data-k=more]');const M=await pg.innerText('#more');ck('더보기: 운동·루틴, 설정 2개',/운동·루틴/.test(M)&&/설정 \(수업\)/.test(M)&&/설정 \(매출\)/.test(M),M);
+await pg.click('#more [data-a=ctr][data-t=set]');await pg.waitForTimeout(600);ck('설정(매출)',await C().evaluate(()=>ui.tab)==='set'&&await on()==='more'&&await pg.evaluate(()=>!document.querySelector('#more').classList.contains('on')));
+await pg.click('#bar [data-k=more]');await pg.click('#more [data-a=cls][data-t=rt]');await pg.waitForTimeout(600);ck('운동·루틴',await N().evaluate(()=>tab)==='rt'&&await shown()==='f_cls'&&await on()==='more');
+// 서로 넘어가기
 await C().evaluate(()=>{D=defaults();D.members=[{id:'a',name:'가상하나',phone:'',status:'진행중',nbid:'n1'}];save();localStorage.setItem('nbf_nb_conn',JSON.stringify({u:'https://script.google.com/macros/s/FAKE/exec',t:'TOK'}));render()});
-await p2.click('#sw [data-k=cls]');await N().evaluate(()=>say({nbf:1,go:'ctr',act:'pay',nbid:'n1'}));await p2.waitForTimeout(300);
-ck('그 회원의 결제 창이 열림',await C().evaluate(()=>dlg.open&&/가상하나/.test(dlg.textContent)&&/결제/.test(dlg.querySelector('h2').textContent)));
+await N().evaluate(()=>say({nbf:1,go:'ctr',act:'pay',nbid:'n1',name:'실리면안됨'}));await pg.waitForTimeout(700);
+ck('수업노트에서 결제 → 매출 쪽에서 그 회원 결제 창',await shown()==='f_ctr'&&await C().evaluate(()=>dlg.open&&/가상하나/.test(dlg.textContent)&&/결제/.test(dlg.querySelector('h2').textContent)));
 await C().evaluate(()=>{closeDlg();ui.tab='mem';render();memberDlg('a')});ck('잠금 안내에 수업노트로 가는 버튼',await C().evaluate(()=>!!document.querySelector('#xnbl [data-act=xgocls]')));
-await C().evaluate(()=>document.querySelector('#xnbl [data-act=xgocls]').click());await p2.waitForTimeout(300);
-ck('수업 쪽으로 넘어가고 id만 전달',await p2.getAttribute('#sw [data-k=cls]','aria-pressed')==='true'&&await N().evaluate(()=>{const m=got[got.length-1];return !!m&&m.act==='member'&&m.cid==='a'&&m.nbid==='n1'&&Object.keys(m).sort().join()==='act,cid,go,nbf,nbid'}));
-await p2.evaluate(()=>window.postMessage({nbf:1,go:'ctr',act:'pay'},location.origin));await p2.waitForTimeout(150);ck('두 앱이 아닌 곳에서 온 메시지는 무시',await p2.getAttribute('#sw [data-k=cls]','aria-pressed')==='true');
-srv.close()}
+await C().evaluate(()=>document.querySelector('#xnbl [data-act=xgocls]').click());await pg.waitForTimeout(700);
+ck('수업 쪽 회원으로 넘어가고 id만 전달',await shown()==='f_cls'&&await on()==='mem'&&await N().evaluate(()=>{const m=got[got.length-1];return !!m&&m.act==='member'&&m.cid==='a'&&m.nbid==='n1'&&Object.keys(m).sort().join()==='act,cid,go,nbf,nbid'}));
+await pg.evaluate(()=>window.postMessage({nbf:1,go:'ctr',act:'pay'},location.origin));await pg.waitForTimeout(300);ck('두 앱이 아닌 곳에서 온 메시지는 무시',await shown()==='f_cls');
+await tap('lead');await pg.reload();await pg.waitForTimeout(1200);ck('마지막에 본 칸으로 다시 열림',await on()==='lead'&&await pg.evaluate(()=>localStorage.getItem('nbf_one_tab'))==='lead');
+await pg.setViewportSize({width:320,height:640});ck('작은 폰에서 가로로 안 넘침',await pg.evaluate(()=>document.documentElement.scrollWidth<=320&&document.querySelector('#bar').scrollWidth<=320));
+srv.close();
 // 설정: 그림 칸을 누르면 그 내용만
 {const p3=await pg.context().newPage();p3.on('pageerror',e=>errs.push(e.message));await p3.goto('file:///home/user/nbf-center-app/index.html');await p3.waitForTimeout(300);await p3.evaluate(()=>{D=defaults();save();ui.tab='set';render()});
 const vis=()=>p3.evaluate(()=>[...document.querySelectorAll('#view details.xsec')].filter(d=>d.offsetParent).map(d=>d.dataset.t));
