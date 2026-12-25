@@ -1,0 +1,27 @@
+// 수업노트 회원 정보(연락처·상태·라카·홀딩) 따라가기 — 가상 데이터, 가짜 서버
+const {chromium}=require('playwright');(async()=>{const b=await chromium.launch();const pg=await (await b.newContext({viewport:{width:390,height:844}})).newPage();
+const errs=[];pg.on('pageerror',e=>errs.push(e.message));let fails=0;const ck=(n,c,x)=>{if(!c){fails++;console.log('FAIL',n,x===undefined?'':JSON.stringify(x))}};pg.on('dialog',d=>d.accept());
+let MEM=[];await pg.route('https://script.google.com/**',r=>r.fulfill({status:200,contentType:'application/json',body:JSON.stringify({ok:true,rev:1,data:{data:{fav:{},members:MEM,sessions:[]}}})}));
+await pg.goto('file:///home/user/nbf-center-app/index.html');await pg.waitForTimeout(300);
+await pg.evaluate(()=>{const t=today();D=defaults();D.members=[{id:'a',name:'가상하나',phone:'010-0000-0001',status:'진행중',locker:'7'},{id:'b',name:'가상둘',phone:'010-0000-0002',status:'진행중',locker:'8'},{id:'c',name:'가상셋',phone:'010-0000-0003',status:'진행중'},{id:'d',name:'가상넷',phone:'',status:'진행중'}];
+D.passes=['a','b','c','d'].map(k=>({id:'p'+k,mids:[k],date:addD(t,-10),start:addD(t,-10),end:addD(t,50),count:20,unit:50000,amount:1000000,unpaid:0,type:'신규',product:'PT',method:'카드'}));save();
+localStorage.setItem('nbf_nb_conn',JSON.stringify({u:'https://script.google.com/macros/s/FAKE/exec',t:'TOK'}))});
+const day=o=>pg.evaluate(o=>addD(today(),o),o);const end=k=>pg.evaluate(k=>expiry(memById(k)),k);const e0=await end('a');
+const sync=async()=>{await pg.evaluate(()=>{closeDlg();ui.tab='set';render();document.querySelectorAll('details.xsec').forEach(d=>d.open=true)});await pg.click('[data-act=xnbsync]');await pg.waitForTimeout(250)};
+MEM=[{id:'n1',name:'가상 하나',cid:'a',phone:'010-0000-9999',status:'휴면',locker:'12',holds:[{id:'h1',s:await day(1),e:await day(7),why:'여행·출장'}]},
+ {id:'n2',name:'전혀다른이름',cid:'b',phone:'010-0000-8888',status:'종료',locker:'33',holds:[{id:'h2',s:await day(1),e:await day(7),why:''}]},
+ {id:'n3',name:'가상셋',cid:'c'},{id:'n4',name:'가상넷',phone:'010-0000-7777'}];
+await sync();
+ck('연락처·상태·라카 따라감',await pg.evaluate(()=>{const m=memById('a');return m.phone==='010-0000-9999'&&m.status==='휴면'&&m.locker==='12'}));
+ck('홀딩 7일 → 만기 7일 늘어남',await end('a')===await pg.evaluate(e=>addD(e,7),e0),[e0,await end('a')]);
+ck('이름이 다르면 건너뜀',await pg.evaluate(()=>{const m=memById('b');return m.phone==='010-0000-0002'&&m.status==='진행중'&&m.locker==='8'&&!(m.holds||[]).length}));
+ck('수업노트에 값이 없으면 안 지움',await pg.evaluate(()=>{const m=memById('c');return m.phone==='010-0000-0003'&&m.status==='진행중'}));
+ck('안 이어진 회원은 그대로',await pg.evaluate(()=>memById('d').phone===''));
+ck('결과 표시',/회원 정보 반영 1명\(홀딩 1건\)/.test(await pg.innerText('#view')));
+await sync();ck('다시 가져와도 그대로(두 번 늘어나지 않음)',await end('a')===await pg.evaluate(e=>addD(e,7),e0)&&await pg.evaluate(()=>memById('a').holds.length===1));
+MEM[0].holds=[{id:'h1',s:await day(1),e:await day(14),why:'여행·출장'}];await sync();ck('홀딩 날짜 바뀌면 만기 다시 계산',await end('a')===await pg.evaluate(e=>addD(e,14),e0),await end('a'));
+MEM[0].holds=[];await sync();ck('홀딩 지우면 만기 원래대로',await end('a')===e0&&await pg.evaluate(()=>!memById('a').holds.length),await end('a'));
+ck('센터앱에서 만든 옛 홀딩: 수업노트에 holds가 없으면 유지',await pg.evaluate(()=>{ACT.xhold({dataset:{id:'c'}});return true}));
+await pg.click('#dlg [data-act=xhsave]');await pg.waitForTimeout(100);await pg.evaluate(()=>closeDlg());const ec=await end('c');await sync();ck('옛 홀딩 유지',await end('c')===ec&&await pg.evaluate(()=>memById('c').holds.length===1));
+ck('연결 정보는 백업 데이터에 없음',await pg.evaluate(()=>!/FAKE|TOK"/.test(JSON.stringify(D))));
+console.log('errors',JSON.stringify(errs),'fails',fails);await b.close()})()
