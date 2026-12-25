@@ -2714,10 +2714,10 @@ window.addEventListener('message',e=>{const d=e.data;if(e.origin!==location.orig
  else if(d.act==='member'&&m){ui.tab='mem';render();memberDlg(m.id)}
  else if(/^set:/.test(d.act||'')){const k=d.act.slice(4),R={goal:/운영/,price:/상품/,cal:/캘린더/,sin:/가져오기/,sout:/내보내기/,stat:/현황/,ver:/버전/,sync:/PC·핸드폰|기기/,bak:/백업/,nb:/수업노트/}[k];ui.tab='set';ui.sall=false;render();
   if(k==='txt'){if(ACT.xtpl)ACT.xtpl({dataset:{}});return}
-  const s=R&&[...$$('#view details.xsec')].find(x=>R.test(x.dataset.t));if(s){const b=$('#xsg [data-act=xsk][data-t="'+s.dataset.t.replace(/"/g,'')+'"]');if(b)ACT.xsk(b)}scrollTo(0,0)}});
+  const s=R&&[...$$('#view details.xsec')].find(x=>R.test(x.dataset.t));if(s){const b=$('#xsg [data-act=xsk][data-t="'+s.dataset.t.replace(/"/g,'')+'"]');if(b)ACT.xsk(b)}render();scrollTo(0,0)}});
 const oneSet=()=>{try{return inOne()&&window.parent.NBF_SET===1}catch(e){return false}};
 ACT.xgoset=()=>{try{window.parent.postMessage({nbf:1,go:'cls',act:'tab:set'},location.origin)}catch(e){}};
-const _rs=render;render=function(){const r=_rs.apply(this,arguments);try{const v=$('#view');if(ui.tab==='set'&&v&&oneSet()&&!v.querySelector('#xbackset'))v.insertAdjacentHTML('afterbegin','<div id="xbackset" style="margin:0 0 10px"><button type="button" class="btn sm" data-act="xgoset">‹ 설정으로</button></div>')}catch(e){}return r};
+const _rs=render;render=function(){const r=_rs.apply(this,arguments);try{const v=$('#view');if(v)v.classList.toggle('xone',ui.tab==='set'&&oneSet());if(ui.tab==='set'&&v&&oneSet()&&!v.querySelector('#xbackset'))v.insertAdjacentHTML('afterbegin','<div id="xbackset" style="margin:0 0 10px"><button type="button" class="btn sm" data-act="xgoset">‹ 설정으로</button></div>')}catch(e){}return r};
 Object.assign(ACT,{xgocls:b=>{const m=memById(b.dataset.id);if(m&&m.nbid)window.parent.postMessage({nbf:1,go:'cls',act:'member',cid:m.id,nbid:m.nbid},location.origin)}});
 const _md2=memberDlg;memberDlg=function(id){const o=_md2.apply(this,arguments);try{const h=$('#dlg #xnbl'),m=id&&memById(id);if(h&&m&&inOne()&&!h.querySelector('button'))h.insertAdjacentHTML('beforeend',` <button type="button" class="btn sm" data-act="xgocls" data-id="${m.id}">📓 수업노트에서 열기</button>`)}catch(e){}return o};
 /* 수업노트에 생긴 회원 관리 기능은 회원 탭에서 가려요(수업노트와 연결된 기기에서만, 지우지는 않아요). 2026-12-25 대표님 승인 */
@@ -2728,7 +2728,7 @@ function nbHide(){if(ui.tab!=='mem'||!nbOn())return;const v=$('#view');if(!v)ret
  if(n&&!v.querySelector('#xnbh')){const g=v.querySelector('#xmg')||v.firstElementChild;if(g)g.insertAdjacentHTML('beforeend',`<div class="hint" id="xnbh" style="margin:8px 0 0;grid-column:1/-1;flex-basis:100%;width:100%">라카·홀딩·복귀 연락·횟수 축하·정보 확인·오늘 할 일은 📓 수업·회원에서 해요.${inOne()?' <button type="button" class="btn sm" data-act="xgoclsm">📓 열기</button>':''}</div>`)}}
 ACT.xgoclsm=()=>{try{window.parent.postMessage({nbf:1,go:'cls',act:'mem'},location.origin)}catch(e){}};
 const _rn=render;render=function(){const r=_rn.apply(this,arguments);try{nbHide()}catch(e){console.error(e)}return r};
-const st=document.createElement('style');st.textContent='.xnbro{background:var(--line,#e5e7eb)!important;opacity:.7}';document.head.appendChild(st);
+const st=document.createElement('style');st.textContent='#view.xone #xsg,#view.xone #xsall{display:none!important}.xnbro{background:var(--line,#e5e7eb)!important;opacity:.7}';document.head.appendChild(st);
 })();
 /* ===== EXT57: 설정 화면을 그림 칸으로 — 칸을 누르면 그 내용만 아래에 보여요 (2026-12-25 대표님 요청) ===== */
 (function(){
