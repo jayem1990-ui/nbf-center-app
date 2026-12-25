@@ -1,7 +1,7 @@
 // 수업노트 회원 정보(연락처·상태·라카·홀딩) 따라가기 — 가상 데이터, 가짜 서버
 const {chromium}=require('playwright');(async()=>{const b=await chromium.launch();const pg=await (await b.newContext({viewport:{width:390,height:844}})).newPage();
 const errs=[];pg.on('pageerror',e=>errs.push(e.message));let fails=0;const ck=(n,c,x)=>{if(!c){fails++;console.log('FAIL',n,x===undefined?'':JSON.stringify(x))}};pg.on('dialog',d=>d.accept());
-let MEM=[];await pg.route('https://script.google.com/**',r=>r.fulfill({status:200,contentType:'application/json',body:JSON.stringify({ok:true,rev:1,data:{data:{fav:{},members:MEM,sessions:[]}}})}));
+let MEM=[],SES=[];await pg.route('https://script.google.com/**',r=>r.fulfill({status:200,contentType:'application/json',body:JSON.stringify({ok:true,rev:1,data:{data:{fav:{},members:MEM,sessions:SES}}})}));
 await pg.goto('file:///home/user/nbf-center-app/index.html');await pg.waitForTimeout(300);
 await pg.evaluate(()=>{const t=today();D=defaults();D.members=[{id:'a',name:'가상하나',phone:'010-0000-0001',status:'진행중',locker:'7'},{id:'b',name:'가상둘',phone:'010-0000-0002',status:'진행중',locker:'8'},{id:'c',name:'가상셋',phone:'010-0000-0003',status:'진행중'},{id:'d',name:'가상넷',phone:'',status:'진행중'}];
 D.passes=['a','b','c','d'].map(k=>({id:'p'+k,mids:[k],date:addD(t,-10),start:addD(t,-10),end:addD(t,50),count:20,unit:50000,amount:1000000,unpaid:0,type:'신규',product:'PT',method:'카드'}));save();
@@ -33,4 +33,8 @@ await pg.evaluate(()=>closeDlg());const n0=await pg.evaluate(()=>D.members.lengt
 ck('같은 이름은 새로 안 만들고 이어 줌(연락처 채움)',await pg.evaluate(n=>D.members.length===n&&memById('d').nbid==='n4'&&memById('d').phone==='010-0000-7777',n0));
 MEM.find(m=>m.id==='n5').phone='010-0000-5556';await sync();ck('불러온 회원도 수업노트 값을 따라감',await pg.evaluate(()=>D.members.find(x=>x.nbid==='n5').phone==='010-0000-5556'));
 await pg.evaluate(()=>{ui.tab='home';ui.hf=true;render()});ck('다 불러오면 안내 사라짐',!/수업노트 새 회원/.test(await pg.innerText('#view')));
+// 체험 수업은 완료로 잡지 않음
+await pg.evaluate(()=>{const t=today();D.lessons.push({id:'tr1',date:addD(t,-1),start:'10:00',len:50,kind:'1:1',mids:['a'],state:'booked'},{id:'tr2',date:addD(t,-1),start:'11:00',len:50,kind:'1:1',mids:['c'],state:'booked'});save()});
+SES=[{mid:'n1',date:await day(-1),trial:1},{mid:'n3',date:await day(-1)}];await sync();
+ck('체험 수업 기록은 완료로 안 바꿈, 일반 기록은 확인 필요로',await pg.evaluate(()=>find(D.lessons,'tr1').state==='booked'&&find(D.lessons,'tr2').state==='done'&&find(D.lessons,'tr2').chk===1));
 console.log('errors',JSON.stringify(errs),'fails',fails);await b.close()})()

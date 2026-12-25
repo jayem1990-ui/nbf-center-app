@@ -1900,7 +1900,7 @@ function nbApply(root){
   // 출석을 취소(되돌림)한 경우
   D.lessons.slice().forEach(l=>{if(l.nbs&&!seen.has(l.id)&&!l.chk&&!l.nbOk){if(l.nbNew){D.lessons=D.lessons.filter(x=>x!==l)}else{l.state='booked';delete l.nbs}r.rev++}})}
  // 기록은 했지만 출석 버튼을 안 누른 날
- ses.forEach(s=>{const cid=c2[s.mid];if(!cid||!s.date||s.date>t||!memById(cid))return;
+ ses.forEach(s=>{const cid=c2[s.mid];if(!cid||!s.date||s.date>t||!memById(cid)||s.trial)return;
   if(att&&Object.keys(att).some(k=>k.startsWith(s.date+'|')&&k.endsWith('|'+s.mid)))return;
   const L=lsOf(cid).filter(l=>l.date===s.date&&l.mids.includes(cid)&&l.state==='booked'&&!l.nbNo);
   if(L.length===1){L[0].state='done';L[0].nbs=1;L[0].chk=1;r.chk++}});
