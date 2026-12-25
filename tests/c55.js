@@ -42,6 +42,12 @@ await pg.evaluate(()=>{closeDlg();ACT.xhold({dataset:{id:'a'}})});ck('이어진 
 await pg.evaluate(()=>{closeDlg();memberDlg('b')});ck('이름이 달라 안 이어진 회원은 그대로 고칠 수 있음',await pg.evaluate(()=>{const f=document.querySelector('#dlg #f');return !f.elements.phone.readOnly&&!document.querySelector('#xnbl')}));
 await pg.evaluate(()=>closeDlg());MEM[0].locker='';await sync();ck('수업노트에서 라카를 비우면 센터앱도 비움',await pg.evaluate(()=>memById('a').locker===''));
 ck('옮겨 오지 않은 회원(holds 없음)의 라카는 안 지움',await pg.evaluate(()=>memById('b').locker==='8'));
+// 겹치는 회원 관리 칸 가리기 (연결된 기기에서만)
+await pg.evaluate(()=>{closeDlg();ui.tab='mem';render()});
+{const vis=()=>pg.evaluate(()=>[...document.querySelectorAll('#view button[data-act]')].filter(b=>!b.closest('#cards')&&b.offsetParent).map(b=>b.textContent.trim().replace(/\s+/g,' ')).join('|'));const T=await vis();
+ck('연결되면 겹치는 칸이 안 보임',!/오늘 할 일|정보 확인|복귀 연락|복귀 대상|홀딩|라카/.test(T),T);ck('돈·정리용 칸은 남음',/회원 등록/.test(T)&&/재등록/.test(T)&&/미수/.test(T)&&/정보 점검/.test(T)&&/구성·만기/.test(T)&&/문자 문구/.test(T),T);
+ck('어디서 하는지 안내',/수업·회원에서 해요/.test(await pg.innerText('#view')));
+const k=await pg.evaluate(()=>{const c=localStorage.getItem('nbf_nb_conn');localStorage.removeItem('nbf_nb_conn');render();return c});const T2=await vis();ck('연결 안 된 기기는 그대로 보임',/라카/.test(T2)&&/홀딩/.test(T2)&&/정보 확인/.test(T2),T2);await pg.evaluate(k=>{localStorage.setItem('nbf_nb_conn',k);render()},k)}
 // 체험 수업은 완료로 잡지 않음
 await pg.evaluate(()=>{const t=today();D.lessons.push({id:'tr1',date:addD(t,-1),start:'10:00',len:50,kind:'1:1',mids:['a'],state:'booked'},{id:'tr2',date:addD(t,-1),start:'11:00',len:50,kind:'1:1',mids:['c'],state:'booked'});save()});
 SES=[{mid:'n1',date:await day(-1),trial:1},{mid:'n3',date:await day(-1)}];await sync();
