@@ -15,7 +15,7 @@ D.lessons=[{id:'l1',date:d1,start:'10:00',len:50,kind:'1:1',mids:['a'],state:'bo
 save();ui.tab='set';render()},[d1,d2,d3,d4]);
 ATT[d1+'|10:00|n1']='done';ATT[d2+'|11:00|n1']='noshow';ATT[day(-5)+'|09:00|n2']='done';ATT[d1+'|12:00|n9']='done';
 SES=[{mid:'n2',date:d3}];
-await pg.evaluate(()=>document.querySelectorAll('details.xsec').forEach(d=>d.open=true));
+await pg.evaluate(()=>(ui.sall=true,render(),document.querySelectorAll('details.xsec').forEach(d=>d.open=true)));
 ck('연결 입력칸',await pg.evaluate(()=>!!document.querySelector('#xnbcode')));
 await pg.fill('#xnbcode','엉터리');await pg.click('[data-act=xnbsave]');await pg.waitForTimeout(150);ck('틀린 코드 거부',await pg.evaluate(()=>!localStorage.getItem('nbf_nb_conn')));
 await pg.fill('#xnbcode',code);await pg.click('[data-act=xnbsave]');await pg.waitForTimeout(600);
@@ -38,9 +38,9 @@ ck('직접 바꾼 건 덮지 않음',await pg.evaluate(()=>find(D.lessons,'l1').
 await pg.evaluate(()=>{ui.tab='home';render()});ck('홈 확인 필요 배너',await pg.evaluate(()=>/출석 확인 필요 1건/.test(document.querySelector('#view').innerText)));
 await pg.click('#xhsum [data-act=xnbchk]');await pg.waitForTimeout(100);await pg.click('[data-act=xnbundo]');await pg.waitForTimeout(100);await pg.keyboard.press('Escape');
 ck('되돌리기 → 예정',await pg.evaluate(()=>find(D.lessons,'l3').state==='booked'));
-await pg.evaluate(()=>{ui.tab='set';render();document.querySelectorAll('details.xsec').forEach(d=>d.open=true)});await pg.click('[data-act=xnbsync]');await pg.waitForTimeout(500);
+await pg.evaluate(()=>{ui.tab='set';render();(ui.sall=true,render(),document.querySelectorAll('details.xsec').forEach(d=>d.open=true))});await pg.click('[data-act=xnbsync]');await pg.waitForTimeout(500);
 ck('되돌린 건 다시 안 건드림',await pg.evaluate(()=>find(D.lessons,'l3').state==='booked'));
-{const before=await pg.evaluate(()=>JSON.stringify(D));await pg.evaluate(()=>{ui.tab='set';render();document.querySelectorAll('details.xsec').forEach(d=>d.open=true)});await pg.click('[data-act=xnbmt]');const T=await pg.innerText('#dlg');
+{const before=await pg.evaluate(()=>JSON.stringify(D));await pg.evaluate(()=>{ui.tab='set';render();(ui.sall=true,render(),document.querySelectorAll('details.xsec').forEach(d=>d.open=true))});await pg.click('[data-act=xnbmt]');const T=await pg.innerText('#dlg');
 ck('명단 맞춰 보기: 4명 중 2명 이어짐',/회원 4명 중 2명/.test(T));ck('안 이어진 2명과 같은 이름 안내',/안 이어진 회원 2명/.test(T)&&/모르는분 · 센터앱에 없음/.test(T)&&/가상셋 · 센터앱에 같은 이름 있음/.test(T));
 ck('센터앱에만 있는 회원(종료 제외)',/센터앱에만 있는 진행중·휴면 회원 1명/.test(T)&&!/가상끝/.test(T));ck('띄어쓰기만 다른 이름은 같은 이름',/이름이 다른 회원 0명/.test(T));
 ck('보기만 함(데이터 그대로, 저장 안 함)',before===await pg.evaluate(()=>JSON.stringify(D))&&!/모르는분/.test(await pg.evaluate(()=>JSON.stringify(localStorage))));await pg.evaluate(()=>closeDlg())}

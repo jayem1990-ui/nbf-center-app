@@ -21,5 +21,14 @@ await C().evaluate(()=>document.querySelector('#xnbl [data-act=xgocls]').click()
 ck('수업 쪽으로 넘어가고 id만 전달',await p2.getAttribute('#sw [data-k=cls]','aria-pressed')==='true'&&await N().evaluate(()=>{const m=got[got.length-1];return !!m&&m.act==='member'&&m.cid==='a'&&m.nbid==='n1'&&Object.keys(m).sort().join()==='act,cid,go,nbf,nbid'}));
 await p2.evaluate(()=>window.postMessage({nbf:1,go:'ctr',act:'pay'},location.origin));await p2.waitForTimeout(150);ck('두 앱이 아닌 곳에서 온 메시지는 무시',await p2.getAttribute('#sw [data-k=cls]','aria-pressed')==='true');
 srv.close()}
+// 설정: 그림 칸을 누르면 그 내용만
+{const p3=await pg.context().newPage();p3.on('pageerror',e=>errs.push(e.message));await p3.goto('file:///home/user/nbf-center-app/index.html');await p3.waitForTimeout(300);await p3.evaluate(()=>{D=defaults();save();ui.tab='set';render()});
+const vis=()=>p3.evaluate(()=>[...document.querySelectorAll('#view details.xsec')].filter(d=>d.offsetParent).map(d=>d.dataset.t));
+ck('설정 칸 12개, 처음엔 백업·복원만 보임',await p3.$$eval('#xsg .xqb',a=>a.length)===12&&(await vis()).join()==='백업·복원',await vis());
+await p3.click('#xsg [data-act=xsk][aria-label="목표·운영"]');ck('칸을 누르면 그 내용만',(await vis()).join()==='운영 설정'&&await p3.evaluate(()=>!!document.querySelector('#view details.cur [data-act=saveCfg]')&&document.querySelector('#xsg .on').textContent.includes('목표·운영')),await vis());
+await p3.evaluate(()=>render());ck('다시 그려도 고른 칸 유지',(await vis()).join()==='운영 설정');
+await p3.click('[data-act=xsallt]');ck('전체 펼쳐 보기',(await vis()).length===10&&await p3.evaluate(()=>[...document.querySelectorAll('#view details.xsec')].every(d=>d.open)));
+await p3.click('[data-act=xsallt]');ck('다시 칸으로',(await vis()).length===1);
+await p3.setViewportSize({width:320,height:640});ck('작은 폰에서 가로로 안 넘침',await p3.evaluate(()=>document.documentElement.scrollWidth<=320));await p3.close()}
 const src=require('fs').readFileSync('/home/user/nbf-center-app/one.html','utf8');ck('바깥으로 보내는 코드 없음',!/fetch\(|XMLHttpRequest|https?:\/\//.test(src));
 console.log('errors',JSON.stringify(errs),'fails',fails);await b.close()})()

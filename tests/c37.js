@@ -3,7 +3,7 @@ const errs=[];pg.on('pageerror',e=>errs.push(e.stack.slice(0,300)));pg.on('conso
 pg.on('dialog',d=>d.accept());
 await pg.goto('file:///home/user/nbf-center-app/index.html');await pg.waitForTimeout(300);
 let fails=0;const ck=(n,c)=>{if(!c){fails++;console.log('FAIL',n)}else console.log('OK  ',n)};
-await pg.evaluate(()=>{D=defaults();D.members=[{id:'a',name:'가나다',phone:'',status:'진행중'}];D.leads=[{id:'x1',name:'문의1',phone:'',status:'문의',type:'신규',created:today()}];save();ui.tab='set';render();document.querySelectorAll('details.xsec').forEach(d=>d.open=true)});
+await pg.evaluate(()=>{D=defaults();D.members=[{id:'a',name:'가나다',phone:'',status:'진행중'}];D.leads=[{id:'x1',name:'문의1',phone:'',status:'문의',type:'신규',created:today()}];save();ui.tab='set';render();(ui.sall=true,render(),document.querySelectorAll('details.xsec').forEach(d=>d.open=true))});
 ck('설정에 상품 섹션',await pg.evaluate(()=>!!document.querySelector('[data-act=xprodlist]')));
 await pg.click('#view [data-act=xprodlist]');await pg.waitForTimeout(100);
 ck('빈 목록',await pg.evaluate(()=>/아직 등록한 상품이 없어요/.test(document.querySelector('#dlg .dl').innerText)));

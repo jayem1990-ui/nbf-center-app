@@ -7,7 +7,7 @@ await pg.evaluate(()=>{const t=today();D=defaults();D.members=[{id:'a',name:'가
 D.passes=['a','b','c','d'].map(k=>({id:'p'+k,mids:[k],date:addD(t,-10),start:addD(t,-10),end:addD(t,50),count:20,unit:50000,amount:1000000,unpaid:0,type:'신규',product:'PT',method:'카드'}));save();
 localStorage.setItem('nbf_nb_conn',JSON.stringify({u:'https://script.google.com/macros/s/FAKE/exec',t:'TOK'}))});
 const day=o=>pg.evaluate(o=>addD(today(),o),o);const end=k=>pg.evaluate(k=>expiry(memById(k)),k);const e0=await end('a');
-const sync=async()=>{await pg.evaluate(()=>{closeDlg();ui.tab='set';render();document.querySelectorAll('details.xsec').forEach(d=>d.open=true)});await pg.click('[data-act=xnbsync]');await pg.waitForTimeout(250)};
+const sync=async()=>{await pg.evaluate(()=>{closeDlg();ui.tab='set';render();(ui.sall=true,render(),document.querySelectorAll('details.xsec').forEach(d=>d.open=true))});await pg.click('[data-act=xnbsync]');await pg.waitForTimeout(250)};
 MEM=[{id:'n1',name:'가상 하나',cid:'a',phone:'010-0000-9999',status:'휴면',locker:'12',holds:[{id:'h1',s:await day(1),e:await day(7),why:'여행·출장'}]},
  {id:'n2',name:'전혀다른이름',cid:'b',phone:'010-0000-8888',status:'종료',locker:'33',holds:[{id:'h2',s:await day(1),e:await day(7),why:''}]},
  {id:'n3',name:'가상셋',cid:'c'},{id:'n4',name:'가상넷',phone:'010-0000-7777'}];

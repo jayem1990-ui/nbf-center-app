@@ -2721,6 +2721,24 @@ ACT.xgoclsm=()=>{try{window.parent.postMessage({nbf:1,go:'cls',act:'mem'},locati
 const _rn=render;render=function(){const r=_rn.apply(this,arguments);try{nbHide()}catch(e){console.error(e)}return r};
 const st=document.createElement('style');st.textContent='.xnbro{background:var(--line,#e5e7eb)!important;opacity:.7}';document.head.appendChild(st);
 })();
+/* ===== EXT57: 설정 화면을 그림 칸으로 — 칸을 누르면 그 내용만 아래에 보여요 (2026-12-25 대표님 요청) ===== */
+(function(){
+const IC=[[/PC·핸드폰|기기/,'☁️','기기 연동'],[/캘린더/,'📅','구글 캘린더'],[/수업노트/,'📓','수업노트 연결'],[/상품/,'📦','상품·가격'],[/백업/,'💾','백업·복원'],[/가져오기/,'📥','시트 가져오기'],[/내보내기/,'📤','시트 내보내기'],[/운영/,'🎯','목표·운영'],[/현황/,'📊','데이터 현황'],[/버전/,'🔄','앱 버전']];
+const meta=t=>IC.find(x=>x[0].test(t))||[0,'⚙️',t.replace(/^[^가-힣A-Za-z]+/,'').slice(0,8)];
+const st=document.createElement('style');st.textContent='#view.xs1 details.xsec:not(.cur){display:none}#view.xs1 details.xsec.cur>summary{pointer-events:none;list-style:none}#view.xs1 details.xsec.cur>summary::-webkit-details-marker{display:none}#view.xs1 #xsecbar{display:none}#xsg{margin:0 0 12px}#xsg .xqb{background:var(--card,#fff)}#xsg .xqb.on{background:var(--pri)}#xsall{display:flex;justify-content:center;margin:14px 0 4px}';document.head.appendChild(st);
+function apply(){if(ui.tab!=='set')return;const v=$('#view');if(!v)return;const S=[...v.querySelectorAll('details.xsec')];if(!S.length)return;
+ const old=v.querySelector('.xqg.xtab');if(old&&old.id!=='xsg')old.remove();
+ const all=!!ui.sall;if(!S.some(d=>d.dataset.t===ui.sk))ui.sk=(S.find(d=>/백업/.test(d.dataset.t))||S[0]).dataset.t;
+ let g=v.querySelector('#xsg');if(!g){g=document.createElement('div');g.id='xsg';g.className='xqg xtab';v.prepend(g)}
+ g.innerHTML=S.map(d=>{const m=meta(d.dataset.t);return `<button type="button" class="xqb${!all&&d.dataset.t===ui.sk?' on':''}" data-act="xsk" data-t="${esc(d.dataset.t)}" aria-label="${esc(m[2])}"${!all&&d.dataset.t===ui.sk?' aria-pressed="true"':''}><i>${m[1]}</i>${esc(m[2])}</button>`}).join('')+`<button type="button" class="xqb" data-act="xtpl" aria-label="문자 문구"><i>💬</i>문자 문구</button><button type="button" class="xqb" data-act="xmap" aria-label="기능 지도"><i>📖</i>기능 지도</button>`;
+ v.classList.toggle('xs1',!all);S.forEach(d=>{const c=!all&&d.dataset.t===ui.sk;d.classList.toggle('cur',c);if(c)d.open=true});
+ let b=v.querySelector('#xsall');if(!b){b=document.createElement('div');b.id='xsall';v.appendChild(b)}
+ b.innerHTML=`<button type="button" class="btn sm" data-act="xsallt">${all?'▦ 칸으로 보기':'▤ 전체 펼쳐 보기 (예전 화면)'}</button>`}
+Object.assign(ACT,{xsk:b=>{ui.sall=false;ui.sk=b.dataset.t;apply();const d=$('#view details.xsec.cur');if(d)d.scrollIntoView({block:'nearest',behavior:'smooth'})},
+ xsallt:()=>{ui.sall=!ui.sall;apply();if(ui.sall)$$('#view details.xsec').forEach(d=>d.open=true);scrollTo(0,0)}});
+const _go=ACT.xsgo;ACT.xsgo=function(b){const t=b&&b.dataset&&b.dataset.t;const d=t&&[...$$('#view details.xsec')].find(x=>x.dataset.t===t||x.dataset.t.includes(t));if(ui.tab==='set'&&d){ui.sall=false;ui.sk=d.dataset.t;apply();return}const r=_go&&_go.apply(this,arguments);try{const d2=t&&[...$$('#view details.xsec')].find(x=>x.dataset.t===t||x.dataset.t.includes(t));if(d2){ui.sall=false;ui.sk=d2.dataset.t;apply()}}catch(e){}return r};
+const _r=render;render=function(){const r=_r.apply(this,arguments);try{apply()}catch(e){console.error(e)}return r};
+})();
 /* ===== EXT5: 홈 카드 보이기/숨기기 ===== */
 const HC=[['🔑','라카 현황'],['🧭','이번 주 챙길 회원'],['🎉','횟수 달성 축하'],['💤','복귀 대상'],['🧹','데이터 점검'],['👥','회원 구성·만기 캘린더'],['🔥','연락 우선순위']];
 function xHideApply(){if(ui.tab!=='home')return;const h=(D.cfg&&D.cfg.hide)||{};$$('#view .tg').forEach(el=>{const t=(el.querySelector('h3,summary')||{}).textContent||'';const k=HC.find(x=>t.trim().startsWith(x[0]));el.style.display=k&&h[k[0]]?'none':''})}

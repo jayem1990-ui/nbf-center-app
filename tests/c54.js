@@ -26,5 +26,5 @@ await pg.click('.xstg [data-act=xlnow]');ck('지금 챙길 것만',await rows()=
 await pg.click('.xstg [data-act=leadF][data-s=open]');ck('진행 중 전체',await rows()===6);await pg.click('[data-act=xlcl]');ck('접기 버튼',await rows()===0);
 await pg.click('.xstg [data-act=leadF][data-s="문의"]');ck('단계 칸',await rows()===2);await pg.click('.xstg [data-act=leadF][data-s="문의"]');ck('단계 칸 다시 → 접힘',await rows()===0);
 await pg.fill('#lq','문의3');await pg.waitForTimeout(250);ck('찾으면 나옴',await rows()===1,await rows());await pg.click('#nav [data-t=home]');await pg.click('#nav [data-t=lead]');ck('탭 다시 오면 접힘',await rows()===0);
-await pg.click('#nav [data-t=set]');ck('설정: 기능 지도 칸',!!(await pg.$('#view .xtab [data-act=xmap]'))&&!(await pg.$('#view [data-act=xqed]')));
+await pg.click('#nav [data-t=set]');ck('설정: 기능 지도 칸',!!(await pg.$('#xsg [data-act=xmap]'))&&!(await pg.$('#view [data-act=xqed]')));
 await b.close();console.log('errors',JSON.stringify(errs),'fails',f)})().catch(e=>{console.log('CRASH',e.message);process.exit(1)});

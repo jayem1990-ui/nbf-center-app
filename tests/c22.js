@@ -56,6 +56,6 @@ ck('다시 동기화해도 중복 안 생김',await pg.evaluate(()=>{const g=D.l
 await pg.evaluate(()=>{closeDlg();window.fetch=()=>Promise.resolve({ok:false,status:401,json:()=>Promise.resolve({})});XG.tok=''});await pg.click('[data-act=xgsync]');await pg.waitForTimeout(150);
 ck('로그인 만료 안내',/만료/.test(await pg.innerText('#toast')));
 await pg.evaluate(()=>{D.cfg.gcalId='';render()});ck('연결 전엔 일정 탭에 버튼 없음',!/캘린더 동기화/.test(await pg.innerText('#view')));
-await pg.evaluate(()=>{ui.tab='set';render();document.querySelectorAll('details.xsec').forEach(d=>d.open=true)});T=await pg.innerText('#view');ck('설정에 연동 안내(처음 설정 방법)',/구글 캘린더 연동/.test(T)&&/처음 설정 방법/.test(T)&&/읽기만/.test(T));
+await pg.evaluate(()=>{ui.tab='set';render();(ui.sall=true,render(),document.querySelectorAll('details.xsec').forEach(d=>d.open=true))});T=await pg.innerText('#view');ck('설정에 연동 안내(처음 설정 방법)',/구글 캘린더 연동/.test(T)&&/처음 설정 방법/.test(T)&&/읽기만/.test(T));
 await pg.fill('#xgid','abc.apps.googleusercontent.com');await pg.click('[data-act=xgsave]');ck('클라이언트 ID 저장',await pg.evaluate(()=>D.cfg.gcalId==='abc.apps.googleusercontent.com'));
 console.log('errors',JSON.stringify(errs),'fails',fails);await b.close()})();

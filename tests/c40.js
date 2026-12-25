@@ -21,11 +21,11 @@ await pg.click('#dlg [data-act=savePay]');await W();ck('저장된 만기',await 
 await pg.evaluate(()=>{closeDlg();payDlg('o','p1')});ck('직접 정한 종료일은 유지',await E('end')==='2027-05-05');
 await pg.fill('#dlg [name=end]','2026-01-01');await pg.click('#dlg [data-act=savePay]');ck('시작일보다 빠르면 거부',/빨라요/.test(await pg.innerText('#err')));
 await pg.fill('#dlg [name=end]','2027-06-06');await pg.click('#dlg [data-act=savePay]');await W();ck('수동 종료일 저장',await pg.evaluate(()=>{const p=find(D.passes,'p1');return p.end==='2027-06-06'&&!p.endAuto}));
-await pg.evaluate(()=>{closeDlg();ui.tab='set';render();document.querySelectorAll('details.xsec').forEach(d=>d.open=true)});
+await pg.evaluate(()=>{closeDlg();ui.tab='set';render();(ui.sall=true,render(),document.querySelectorAll('details.xsec').forEach(d=>d.open=true))});
 await pg.click('#view [data-act=xterm]');await pg.fill('#xtper','0');await pg.click('#dlg [data-act=xtermsave]');ck('0일 거부',/1~30/.test(await pg.innerText('#err')));
 await pg.fill('#xtper','6');await pg.check('#xtall');await pg.click('#dlg [data-act=xtermsave]');await W();
 ck('기존에도 적용 체크',await pg.evaluate(()=>find(D.passes,'p0').end===addD('2026-12-01',59)&&find(D.passes,'p1').end==='2027-06-06'&&D.cfg.daysPer===6));
-await pg.evaluate(()=>document.querySelectorAll('details.xsec').forEach(d=>d.open=true));await pg.click('#view [data-act=saveCfg]');await W();ck('운영설정 저장해도 유지',await pg.evaluate(()=>D.cfg.daysPer===6&&D.cfg.daysMap[50]===180));
+await pg.evaluate(()=>(ui.sall=true,render(),document.querySelectorAll('details.xsec').forEach(d=>d.open=true)));await pg.click('#view [data-act=saveCfg]');await W();ck('운영설정 저장해도 유지',await pg.evaluate(()=>D.cfg.daysPer===6&&D.cfg.daysMap[50]===180));
 await pg.evaluate(()=>{ui.tab='home';render();payDlg('o')});await W();ck('재등록 이어붙이기 버튼 유지',await pg.evaluate(()=>!!document.querySelector('#dlg [data-act=xstartafter]')));
 await pg.click('#dlg [data-act=xstartafter]');await W();ck('이어붙이면 종료일도 이동',await E('end')===await pg.evaluate(()=>addD(document.querySelector('#dlg #f').elements.start.value,xDays(10)-1)));
 await pg.locator('#xtinfo').scrollIntoViewIfNeeded();await pg.screenshot({path:'/tmp/nbf-shots/p1.png'});

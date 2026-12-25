@@ -11,7 +11,7 @@ save();ui.tab='rev';ui.rv='ana';render()},mo);
 await pg.click('[data-act=xan][data-k=post]');ck('연결 전 안내',await pg.evaluate(()=>/올린 글 기록/.test(document.querySelector('#xmkc')?.innerText||'')));
 const code=await pg.evaluate(()=>'NBC1.'+btoa(unescape(encodeURIComponent(JSON.stringify({u:'https://script.google.com/macros/s/FAKE/exec',t:'TOK'})))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''));
 await pg.evaluate(c=>{localStorage.setItem('nbf_nb_conn',JSON.stringify({u:'https://script.google.com/macros/s/FAKE/exec',t:'TOK'}))},code);
-await pg.evaluate(()=>{closeDlg();ui.tab='set';render();document.querySelectorAll('details.xsec').forEach(d=>d.open=true)});
+await pg.evaluate(()=>{closeDlg();ui.tab='set';render();(ui.sall=true,render(),document.querySelectorAll('details.xsec').forEach(d=>d.open=true))});
 await pg.click('[data-act=xnbsync]');await pg.waitForTimeout(600);
 const P=await pg.evaluate(()=>JSON.stringify(D.cfg.nbPosts));
 ck('채널·날짜만 저장(제목 없음)',!P.includes('비밀')&&JSON.parse(P).length===4);

@@ -29,7 +29,7 @@ await pg.click('[data-act=close]');ck('확인하면 닫힘',await pg.evaluate(()
 await pg.evaluate(()=>memberDlg('c'));confirms=[];await pg.click('[data-act=close]');ck('수정 없이 닫으면 경고 없음',!confirms.length);await pg.evaluate(()=>memberDlg('c'));
 await pg.fill('[name=goal]','체력');await pg.click('[data-act=saveMem]');ck('저장 후엔 경고 없이 닫힘',await pg.evaluate(()=>!dlg.open&&memById('c').goal==='체력'));
 // 설정
-await pg.evaluate(()=>{ui.tab='set';render()});T=await pg.innerText('#view');
+await pg.evaluate(()=>{ui.sall=true;ui.tab='set';render()});T=await pg.innerText('#view');
 ck('백업 카드(받은 적 없음)',/아직 백업을 받은 적이 없어요/.test(T));
 ck('데이터 현황·용량',/데이터 현황/.test(T)&&/회원 3/.test(T)&&/KB/.test(T));
 ck('보관본 지우기·홈 카드·기능 지도 버튼',/자동 보관본 지우기/.test(T)&&/홈 카드 설정/.test(T)&&/기능 지도/.test(T));

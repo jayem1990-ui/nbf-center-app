@@ -2,7 +2,7 @@ const {chromium}=require('playwright');(async()=>{const b=await chromium.launch(
 const errs=[];pg.on('pageerror',e=>errs.push(e.message));pg.on('console',m=>m.type()==='error'&&errs.push(m.text()));
 await pg.goto('file:///home/user/nbf-center-app/index.html');await pg.waitForTimeout(300);
 let fails=0;const ck=(n,c)=>{if(!c){fails++;console.log('FAIL',n)}else console.log('OK  ',n)};
-await pg.evaluate(()=>{D=defaults();save();ui.tab='set';render()});await pg.waitForTimeout(150);
+await pg.evaluate(()=>{D=defaults();save();ui.sall=true;ui.tab='set';render()});await pg.waitForTimeout(150);
 let r=await pg.evaluate(()=>({n:document.querySelectorAll('details.xsec').length,o:[...document.querySelectorAll('details.xsec')].filter(d=>d.open).map(d=>d.dataset.t),h:document.querySelector('#view').scrollHeight}));
 console.log(JSON.stringify(r));
 ck('섹션 접기',r.n>=8);ck('기본 열림',r.o.includes('운영 설정')&&r.o.includes('백업·복원')&&!r.o.includes('PC·핸드폰 연동'));
