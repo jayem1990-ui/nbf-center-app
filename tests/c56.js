@@ -18,9 +18,14 @@ await pg.click('#sub [data-s=rev]');await pg.waitForTimeout(600);ck('위 칸 「
 await pg.click('#sub [data-s=mem]');await pg.waitForTimeout(600);ck('위 칸 「결제 장부」 → 센터앱 회원',await C().evaluate(()=>ui.tab)==='mem'&&await on()==='rev');
 await tap('lead');ck('상담 → 센터앱 상담, 위 3칸 사라짐',await C().evaluate(()=>ui.tab)==='lead'&&await on()==='lead'&&await pg.evaluate(()=>!document.body.classList.contains('sub')));
 await C().evaluate(()=>{ui.tab='rev';render()});await pg.waitForTimeout(700);ck('앱 안에서 화면이 바뀌면 아래 메뉴 표시도 따라감',await on()==='rev');
-await pg.click('#bar [data-k=more]');const M=await pg.innerText('#more');ck('더보기: 운동·루틴, 설정 2개',/운동·루틴/.test(M)&&/설정 \(수업\)/.test(M)&&/설정 \(매출\)/.test(M),M);
-await pg.click('#more [data-a=ctr][data-t=set]');await pg.waitForTimeout(600);ck('설정(매출)',await C().evaluate(()=>ui.tab)==='set'&&await on()==='more'&&await pg.evaluate(()=>!document.querySelector('#more').classList.contains('on')));
-await pg.click('#bar [data-k=more]');await pg.click('#more [data-a=cls][data-t=rt]');await pg.waitForTimeout(600);ck('운동·루틴',await N().evaluate(()=>tab)==='rt'&&await shown()==='f_cls'&&await on()==='more');
+await pg.click('#bar [data-k=more]');const M=await pg.innerText('#more');ck('더보기: 운동·루틴, 설정 하나',/운동·루틴/.test(M)&&/설정/.test(M)&&!/\(매출\)|\(수업\)/.test(M)&&await pg.$$eval('#more button',a=>a.length)===2,M);
+await pg.click('#more [data-a=cls][data-t=set]');await pg.waitForTimeout(600);ck('설정 → 수업노트 설정 한 곳',await N().evaluate(()=>tab)==='set'&&await shown()==='f_cls'&&await on()==='more'&&await pg.evaluate(()=>window.NBF_SET===1&&!document.querySelector('#more').classList.contains('on')));
+await N().evaluate(()=>say({nbf:1,go:'ctr',act:'set:goal'}));await pg.waitForTimeout(700);ck('수업노트 설정의 매출 칸 → 센터앱 그 설정 칸',await shown()==='f_ctr'&&await on()==='more'&&await C().evaluate(()=>ui.tab==='set'&&document.querySelector('#view details.xsec.cur').dataset.t==='운영 설정'&&!!document.querySelector('#xbackset')));
+await N().evaluate(()=>say({nbf:1,go:'ctr',act:'set:txt'}));await pg.waitForTimeout(500);ck('set:txt → 문자 문구 창',await C().evaluate(()=>dlg.open));await C().evaluate(()=>closeDlg());
+await N().evaluate(()=>{tab='cls';nav();got.length=0});await C().evaluate(()=>document.querySelector('#xbackset button').click());await pg.waitForTimeout(600);
+ck('‹ 설정으로 → 수업 쪽으로 넘기고 tab:set 전달(회원 탭으로 안 돌림)',await shown()==='f_cls'&&await N().evaluate(()=>tab==='cls'&&got.length===1&&got[0].act==='tab:set'));
+await pg.click('#bar [data-k=more]');await pg.waitForTimeout(100);
+await pg.click('#more [data-a=cls][data-t=rt]');await pg.waitForTimeout(600);ck('운동·루틴',await N().evaluate(()=>tab)==='rt'&&await shown()==='f_cls'&&await on()==='more');
 // 서로 넘어가기
 await C().evaluate(()=>{D=defaults();D.members=[{id:'a',name:'가상하나',phone:'',status:'진행중',nbid:'n1'}];save();localStorage.setItem('nbf_nb_conn',JSON.stringify({u:'https://script.google.com/macros/s/FAKE/exec',t:'TOK'}));render()});
 await N().evaluate(()=>say({nbf:1,go:'ctr',act:'pay',nbid:'n1',name:'실리면안됨'}));await pg.waitForTimeout(700);

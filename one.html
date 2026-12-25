@@ -42,6 +42,8 @@ body.sub #sub{display:flex}
 /* 두 앱을 한 앱처럼 쓰는 껍데기. 아래 메뉴 하나로 두 앱의 화면을 오가요.
    데이터는 각 앱이 지금처럼 이 기기에 따로 보관하고, 이 파일은 아무것도 저장·전송하지 않아요(마지막에 본 칸만 기억).
    아래 메뉴 칸 → [어느 앱, 그 앱의 어느 탭]. 각 앱의 원래 아래 메뉴는 이 안에서만 가려요. */
+/* 설정 합치기: 수업노트 설정 한 화면에서 두 앱 설정을 모두 열어요. 수업노트가 이 표시를 보고 화면을 바꿔요 */
+window.NBF_SET=1;
 (function(){
 var SRC={cls:'../nbf-class/',ctr:'./index.html'},K='nbf_one_tab';
 var MAP={cls:['cls','cls'],cal:['cls','cal'],mem:['cls','mem'],rev:['ctr','home'],lead:['ctr','lead']};
@@ -62,9 +64,8 @@ function keyOf(){var t=inner(app);if(app==='cls')return t==='cls'||t==='cal'||t=
 function paint(){dress('cls');dress('ctr');var k=keyOf()||cur;cur=k;[].forEach.call($('bar').children,function(b){b.setAttribute('aria-pressed',b.dataset.k===k?'true':'false')});
  var sub=app==='ctr'&&k==='rev';document.body.classList.toggle('sub',sub);if(sub){var t=inner('ctr');[].forEach.call($('sub').children,function(b){b.setAttribute('aria-pressed',b.dataset.s===t?'true':'false')})}}
 function closeMore(){$('more').classList.remove('on');$('veil').classList.remove('on')}
-function openMore(){var h='',d=doc('cls');if(d)[].forEach.call(d.querySelectorAll(NAVQ.cls),function(b){var t=b.getAttribute('data-t');if(t==='cls'||t==='cal'||t==='mem')return;var n=b.cloneNode(true);[].forEach.call(n.querySelectorAll('i,.bdg,.badge,span'),function(x){x.remove()});var ic=(b.querySelector('i')||{}).textContent||'';h+='<button type="button" data-a="cls" data-t="'+t.replace(/[^a-z0-9_-]/gi,'')+'">'+ic.replace(/[<>&]/g,'')+' '+n.textContent.replace(/[<>&]/g,'').trim()+(t==='set'?' (수업)':'')+'</button>'});
- else h+='<button type="button" data-a="cls" data-t="set">⚙️ 설정 (수업)</button>';
- h+='<button type="button" data-a="ctr" data-t="set">⚙️ 설정 (매출)</button>';$('more').innerHTML=h;$('more').classList.add('on');$('veil').classList.add('on')}
+function openMore(){var h='',d=doc('cls');if(d)[].forEach.call(d.querySelectorAll(NAVQ.cls),function(b){var t=b.getAttribute('data-t');if(t==='cls'||t==='cal'||t==='mem')return;var n=b.cloneNode(true);[].forEach.call(n.querySelectorAll('i,.bdg,.badge,span'),function(x){x.remove()});var ic=(b.querySelector('i')||{}).textContent||'';h+='<button type="button" data-a="cls" data-t="'+t.replace(/[^a-z0-9_-]/gi,'')+'">'+ic.replace(/[<>&]/g,'')+' '+n.textContent.replace(/[<>&]/g,'').trim()+'</button>'});
+ else h+='<button type="button" data-a="cls" data-t="set">⚙️ 설정</button>';$('more').innerHTML=h;$('more').classList.add('on');$('veil').classList.add('on')}
 $('bar').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;if(b.dataset.k==='more'){$('more').classList.contains('on')?closeMore():openMore();return}go(b.dataset.k)});
 $('sub').addEventListener('click',function(e){var b=e.target.closest('button');if(b)goRaw('ctr',b.dataset.s)});
 $('more').addEventListener('click',function(e){var b=e.target.closest('button');if(b)goRaw(b.dataset.a,b.dataset.t)});
@@ -75,7 +76,7 @@ setInterval(paint,400);
 window.addEventListener('message',function(e){var d=e.data;if(e.origin!==location.origin||!d||d.nbf!==1||!SRC[d.go])return;
  if(e.source!==F('cls').contentWindow&&e.source!==F('ctr').contentWindow)return;
  var f=F(d.go),fresh=!f.getAttribute('src'),m={nbf:1,go:d.go,act:String(d.act||'').slice(0,20),cid:String(d.cid||'').slice(0,60),nbid:String(d.nbid||'').slice(0,60)};
- closeMore();showApp(d.go);if(d.go==='cls')tap('cls','mem');paint();var send=function(){try{f.contentWindow.postMessage(m,location.origin)}catch(x){}};
+ closeMore();showApp(d.go);if(d.go==='cls'&&m.act.indexOf('tab:')!==0)tap('cls','mem');paint();var send=function(){try{f.contentWindow.postMessage(m,location.origin)}catch(x){}};
  if(fresh)f.addEventListener('load',function(){setTimeout(send,600)},{once:true});else send()});
 var h=(location.hash||'').slice(1),s='';try{s=localStorage.getItem(K)||''}catch(e){}
 if(h==='ctr')h='rev';go(MAP[h]?h:MAP[s]?s:'cls');
