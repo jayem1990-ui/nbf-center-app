@@ -2716,7 +2716,7 @@ const NBH=/^(?:\S+\s*)?(오늘 할 일|정보 확인|복귀 연락|복귀 대상
 const nbOn=()=>{try{return !!localStorage.getItem('nbf_nb_conn')}catch(e){return false}};
 function nbHide(){if(ui.tab!=='mem'||!nbOn())return;const v=$('#view');if(!v)return;let n=0;
  v.querySelectorAll('button[data-act]').forEach(b=>{if(b.closest('#cards,#dlg'))return;if(['xpd','xckl','xmf','xqhold','xqlk'].includes(b.dataset.act)&&NBH.test(b.textContent.trim().replace(/\s+/g,' '))){b.style.display='none';b.dataset.nbh='1';n++}});
- if(n&&!v.querySelector('#xnbh')){const g=v.querySelector('#xmg')||v.firstElementChild;if(g)g.insertAdjacentHTML('beforeend',`<div class="hint" id="xnbh" style="margin:8px 0 0">라카·홀딩·복귀 연락·횟수 축하·정보 확인·오늘 할 일은 📓 수업·회원에서 해요.${inOne()?' <button type="button" class="btn sm" data-act="xgoclsm">📓 열기</button>':''}</div>`)}}
+ if(n&&!v.querySelector('#xnbh')){const g=v.querySelector('#xmg')||v.firstElementChild;if(g)g.insertAdjacentHTML('beforeend',`<div class="hint" id="xnbh" style="margin:8px 0 0;grid-column:1/-1;flex-basis:100%;width:100%">라카·홀딩·복귀 연락·횟수 축하·정보 확인·오늘 할 일은 📓 수업·회원에서 해요.${inOne()?' <button type="button" class="btn sm" data-act="xgoclsm">📓 열기</button>':''}</div>`)}}
 ACT.xgoclsm=()=>{try{window.parent.postMessage({nbf:1,go:'cls',act:'mem'},location.origin)}catch(e){}};
 const _rn=render;render=function(){const r=_rn.apply(this,arguments);try{nbHide()}catch(e){console.error(e)}return r};
 const st=document.createElement('style');st.textContent='.xnbro{background:var(--line,#e5e7eb)!important;opacity:.7}';document.head.appendChild(st);
