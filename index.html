@@ -1909,7 +1909,8 @@ function nbApply(root){
   mem.forEach(m=>{try{const c=linkOf(m);if(!c||nq(c.name)!==nq(m.name))return;let ch=0;
    if(dg(m.phone).length>=9&&dg(m.phone)!==dg(c.phone)){c.phone=String(m.phone).trim().slice(0,20);ch=1}
    if(['진행중','휴면','종료'].includes(m.status)&&m.status!==c.status){c.status=m.status;ch=1}
-   const lk=String(m.locker==null?'':m.locker).trim().slice(0,10);if(lk&&lk!==String(c.locker||'')){c.locker=lk;ch=1}
+   const lk=String(m.locker==null?'':m.locker).trim().slice(0,10);if((lk||Array.isArray(m.holds))&&lk!==String(c.locker||'')){c.locker=lk;ch=1}
+   if(c.nbid!==m.id)c.nbid=m.id;
    if(Array.isArray(m.holds)){const n=window.xHoldSync(c,m.holds);if(n){r.hold+=n;ch=1}}
    if(ch)r.mem++}catch(e){}})}
  try{const po=fav&&fav.__posts;if(Array.isArray(po)){D.cfg.nbPosts=po.filter(x=>x&&/^\d{4}-\d{2}-\d{2}$/.test(x.date||'')&&x.ch).map(x=>({d:x.date,c:String(x.ch).slice(0,8)})).slice(-400)}}catch(e){}
@@ -2688,6 +2689,20 @@ Object.assign(ACT,{tab:function(){ui.lo=false;ui.lnow=false;ui.lq='';return _tab
  ...Object.fromEntries(['xlkno','xlkset'].map(k=>[k,function(){lkb=!!$('#xpdp[data-k=lk]');return ACT0[k].apply(this,arguments)}])),
  ...Object.fromEntries(['xlkgive','xlkfree','xlksave','close'].map(k=>[k,function(){const was=lkb&&!$('#xpdp'),r=ACT0[k].apply(this,arguments);if(was&&!dlg.open){lkb=false;ACT.xqlk()}else if(!dlg.open)lkb=false;return r}])),
  xqhold:()=>{openDlg('<h2>⏸ 홀딩</h2><input class="f" id="xhq" type="search" placeholder="회원 이름" aria-label="회원 찾기" autocomplete="off"><div id="xhqr"></div><div class="acts"><button class="btn" data-act="close" type="button">닫기</button></div>');const k=ui.tab;ui.tab='home';try{_hold()}finally{ui.tab=k}}});
+})();
+/* ===== EXT56: 수업노트와 이어진 회원은 연락처·상태·라카·홀딩을 센터앱에서 고치지 않기 (보기만) ===== */
+const xNbLock=m=>{try{return !!(m&&m.nbid&&localStorage.getItem('nbf_nb_conn'))}catch(e){return false}};
+(function(){
+const MSG='수업노트에서 고쳐 주세요. 센터앱은 그 값을 따라가요.';
+const ro=e=>{if(!e)return;if(e.tagName==='SELECT'){e.style.pointerEvents='none';e.tabIndex=-1;e.setAttribute('aria-disabled','true')}else e.readOnly=true;e.classList.add('xnbro')};
+const _md=memberDlg;memberDlg=function(id){const o=_md.apply(this,arguments);try{const m=id&&memById(id),W=$('#dlg'),f=W&&W.querySelector('#f');if(!xNbLock(m)||!f||W.querySelector('#xnbl'))return o;
+  ['phone','status','locker'].forEach(k=>ro(f.elements[k]));ro(W.querySelector('#xckp'));ro(W.querySelector('#xckl'));
+  const p=W.querySelector('#xlkpick');if(p)p.style.display='none';
+  W.querySelectorAll('[data-act=xhold]').forEach(b=>b.classList.add('xnbro'));
+  f.insertAdjacentHTML('afterbegin','<div class="hint" id="xnbl" style="margin:0 0 8px">🔒 연락처·상태·라카·홀딩은 수업노트에서 고쳐요. 여기서는 보기만 해요.</div>')}catch(e){console.error(e)}return o};
+const g=(k,get)=>{const f=ACT[k];if(!f)return;ACT[k]=function(b){let m=null;try{m=get(b)}catch(e){}if(xNbLock(m))return toast((k[1]==='h'?'홀딩은 ':'라카는 ')+MSG);return f.apply(this,arguments)}};
+g('xhold',b=>memById(b.dataset.id));g('xhopen',b=>memById(b.dataset.id));g('xlkfree',b=>memById(b.dataset.id));g('xlkgive',b=>memById(($('#xlkm')||{}).value));
+const st=document.createElement('style');st.textContent='.xnbro{background:var(--line,#e5e7eb)!important;opacity:.7}';document.head.appendChild(st);
 })();
 /* ===== EXT5: 홈 카드 보이기/숨기기 ===== */
 const HC=[['🔑','라카 현황'],['🧭','이번 주 챙길 회원'],['🎉','횟수 달성 축하'],['💤','복귀 대상'],['🧹','데이터 점검'],['👥','회원 구성·만기 캘린더'],['🔥','연락 우선순위']];

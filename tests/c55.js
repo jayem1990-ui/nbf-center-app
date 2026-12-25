@@ -21,7 +21,7 @@ ck('결과 표시',/회원 정보 반영 1명\(홀딩 1건\)/.test(await pg.inne
 await sync();ck('다시 가져와도 그대로(두 번 늘어나지 않음)',await end('a')===await pg.evaluate(e=>addD(e,7),e0)&&await pg.evaluate(()=>memById('a').holds.length===1));
 MEM[0].holds=[{id:'h1',s:await day(1),e:await day(14),why:'여행·출장'}];await sync();ck('홀딩 날짜 바뀌면 만기 다시 계산',await end('a')===await pg.evaluate(e=>addD(e,14),e0),await end('a'));
 MEM[0].holds=[];await sync();ck('홀딩 지우면 만기 원래대로',await end('a')===e0&&await pg.evaluate(()=>!memById('a').holds.length),await end('a'));
-ck('센터앱에서 만든 옛 홀딩: 수업노트에 holds가 없으면 유지',await pg.evaluate(()=>{ACT.xhold({dataset:{id:'c'}});return true}));
+ck('센터앱에서 만든 옛 홀딩: 수업노트에 holds가 없으면 유지',await pg.evaluate(()=>{const m=memById('c'),k=m.nbid;delete m.nbid;ACT.xhold({dataset:{id:'c'}});m.nbid=k;return true}));
 await pg.click('#dlg [data-act=xhsave]');await pg.waitForTimeout(100);await pg.evaluate(()=>closeDlg());const ec=await end('c');await sync();ck('옛 홀딩 유지',await end('c')===ec&&await pg.evaluate(()=>memById('c').holds.length===1));
 ck('연결 정보는 백업 데이터에 없음',await pg.evaluate(()=>!/FAKE|TOK"/.test(JSON.stringify(D))));
 // 새 회원 불러와서 결제만 넣기
@@ -33,6 +33,15 @@ await pg.evaluate(()=>closeDlg());const n0=await pg.evaluate(()=>D.members.lengt
 ck('같은 이름은 새로 안 만들고 이어 줌(연락처 채움)',await pg.evaluate(n=>D.members.length===n&&memById('d').nbid==='n4'&&memById('d').phone==='010-0000-7777',n0));
 MEM.find(m=>m.id==='n5').phone='010-0000-5556';await sync();ck('불러온 회원도 수업노트 값을 따라감',await pg.evaluate(()=>D.members.find(x=>x.nbid==='n5').phone==='010-0000-5556'));
 await pg.evaluate(()=>{ui.tab='home';ui.hf=true;render()});ck('다 불러오면 안내 사라짐',!/수업노트 새 회원/.test(await pg.innerText('#view')));
+// 입력 칸 잠그기: 이어진 회원만
+await pg.evaluate(()=>{closeDlg();memberDlg('a')});
+ck('이어진 회원: 연락처·상태·라카 잠김과 안내',await pg.evaluate(()=>{const f=document.querySelector('#dlg #f');return f.elements.phone.readOnly&&f.elements.locker.readOnly&&f.elements.status.style.pointerEvents==='none'&&!!document.querySelector('#xnbl')&&memById('a').nbid==='n1'}));
+{const b=await pg.evaluate(()=>JSON.stringify(memById('a')));await pg.evaluate(()=>{const f=document.querySelector('#dlg #f');const s=[...f.querySelectorAll('button')].find(x=>/저장/.test(x.textContent)&&x.dataset.act);if(s)s.click()});await pg.waitForTimeout(100);
+ck('저장해도 상태 값이 그대로',await pg.evaluate(()=>memById('a').status==='휴면'&&memById('a').phone==='010-0000-9999'),await pg.evaluate(()=>JSON.stringify([memById('a').status,memById('a').phone])))}
+await pg.evaluate(()=>{closeDlg();ACT.xhold({dataset:{id:'a'}})});ck('이어진 회원 홀딩은 안내만',await pg.evaluate(()=>!dlg.open&&/수업노트에서/.test(document.querySelector('#toast').textContent)));
+await pg.evaluate(()=>{closeDlg();memberDlg('b')});ck('이름이 달라 안 이어진 회원은 그대로 고칠 수 있음',await pg.evaluate(()=>{const f=document.querySelector('#dlg #f');return !f.elements.phone.readOnly&&!document.querySelector('#xnbl')}));
+await pg.evaluate(()=>closeDlg());MEM[0].locker='';await sync();ck('수업노트에서 라카를 비우면 센터앱도 비움',await pg.evaluate(()=>memById('a').locker===''));
+ck('옮겨 오지 않은 회원(holds 없음)의 라카는 안 지움',await pg.evaluate(()=>memById('b').locker==='8'));
 // 체험 수업은 완료로 잡지 않음
 await pg.evaluate(()=>{const t=today();D.lessons.push({id:'tr1',date:addD(t,-1),start:'10:00',len:50,kind:'1:1',mids:['a'],state:'booked'},{id:'tr2',date:addD(t,-1),start:'11:00',len:50,kind:'1:1',mids:['c'],state:'booked'});save()});
 SES=[{mid:'n1',date:await day(-1),trial:1},{mid:'n3',date:await day(-1)}];await sync();
