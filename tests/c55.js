@@ -24,4 +24,13 @@ MEM[0].holds=[];await sync();ck('홀딩 지우면 만기 원래대로',await end
 ck('센터앱에서 만든 옛 홀딩: 수업노트에 holds가 없으면 유지',await pg.evaluate(()=>{ACT.xhold({dataset:{id:'c'}});return true}));
 await pg.click('#dlg [data-act=xhsave]');await pg.waitForTimeout(100);await pg.evaluate(()=>closeDlg());const ec=await end('c');await sync();ck('옛 홀딩 유지',await end('c')===ec&&await pg.evaluate(()=>memById('c').holds.length===1));
 ck('연결 정보는 백업 데이터에 없음',await pg.evaluate(()=>!/FAKE|TOK"/.test(JSON.stringify(D))));
+// 새 회원 불러와서 결제만 넣기
+MEM.push({id:'n5',name:'가상신규',phone:'010-0000-5555'},{id:'n6',name:'가상끝남',status:'종료'},{id:'n7',name:'가상둘이,가상짝'});await sync();
+await pg.evaluate(()=>{ui.tab='home';ui.hf=true;render()});ck('홈 챙길 것에 새 회원 2명(종료·2인 제외)',/수업노트 새 회원 2명/.test(await pg.innerText('#view')),(await pg.innerText('#xhsum')).slice(0,300));
+await pg.click('#view [data-act=xnbnew]');let T=await pg.innerText('#dlg');ck('불러오기 창',/가상신규/.test(T)&&/가상넷/.test(T)&&!/가상끝남|가상둘이/.test(T)&&/같은 이름이 있어요/.test(T));
+await pg.click('#dlg [data-act=xnbadd][data-id=n5]');await pg.waitForTimeout(150);ck('새 회원이 만들어지고 결제 창이 열림',await pg.evaluate(()=>{const m=D.members.find(x=>x.nbid==='n5');return !!m&&m.name==='가상신규'&&m.phone==='010-0000-5555'&&m.status==='진행중'&&dlg.open})&&/결제/.test(await pg.innerText('#dlg h2')),await pg.innerText('#dlg h2'));
+await pg.evaluate(()=>closeDlg());const n0=await pg.evaluate(()=>D.members.length);await pg.evaluate(()=>ACT.xnbnew());await pg.click('#dlg [data-act=xnbadd][data-id=n4]');await pg.waitForTimeout(150);
+ck('같은 이름은 새로 안 만들고 이어 줌(연락처 채움)',await pg.evaluate(n=>D.members.length===n&&memById('d').nbid==='n4'&&memById('d').phone==='010-0000-7777',n0));
+MEM.find(m=>m.id==='n5').phone='010-0000-5556';await sync();ck('불러온 회원도 수업노트 값을 따라감',await pg.evaluate(()=>D.members.find(x=>x.nbid==='n5').phone==='010-0000-5556'));
+await pg.evaluate(()=>{ui.tab='home';ui.hf=true;render()});ck('다 불러오면 안내 사라짐',!/수업노트 새 회원/.test(await pg.innerText('#view')));
 console.log('errors',JSON.stringify(errs),'fails',fails);await b.close()})()
