@@ -6,10 +6,10 @@ const day=o=>{const d=new Date();d.setDate(d.getDate()+o);return d.getFullYear()
 const d1=day(-3),d2=day(-2),d3=day(-1),d4=day(-4);
 let ATT={};let SES=[];let posts=[];
 await pg.route('https://script.google.com/**',r=>{const body=JSON.parse(r.request().postData());posts.push(body);
- r.fulfill({status:200,contentType:'application/json',body:JSON.stringify({ok:body.token==='TOK',rev:1,data:{data:{fav:{__att:ATT},members:[{id:'n1',name:'가나다',cid:'a'},{id:'n2',name:'나둘셋',cid:'b'},{id:'n9',name:'모르는분',cid:'zzz'}],sessions:SES}}})})});
+ r.fulfill({status:200,contentType:'application/json',body:JSON.stringify({ok:body.token==='TOK',rev:1,data:{data:{fav:{__att:ATT},members:[{id:'n1',name:'가나다',cid:'a'},{id:'n2',name:'나 둘셋',cid:'b'},{id:'n9',name:'모르는분',cid:'zzz'},{id:'n8',name:'가상셋'},{id:'n7',name:''}],sessions:SES}}})})});
 await pg.goto('file:///home/user/nbf-center-app/index.html');await pg.evaluate(()=>{ui.hf=true});await pg.waitForTimeout(300);
 const code=await pg.evaluate(()=>'NBC1.'+btoa(unescape(encodeURIComponent(JSON.stringify({u:'https://script.google.com/macros/s/FAKE/exec',t:'TOK'})))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''));
-await pg.evaluate(([d1,d2,d3,d4])=>{D=defaults();D.members=[{id:'a',name:'가나다',phone:'',status:'진행중'},{id:'b',name:'나둘셋',phone:'',status:'진행중'}];
+await pg.evaluate(([d1,d2,d3,d4])=>{D=defaults();D.members=[{id:'a',name:'가나다',phone:'',status:'진행중'},{id:'b',name:'나둘셋',phone:'',status:'진행중'},{id:'c',name:'가상셋',phone:'',status:'진행중'},{id:'e',name:'가상끝',phone:'',status:'종료'}];
 D.passes=[{id:'p1',mids:['a'],date:d4,count:10,unit:50000,amount:500000,unpaid:0,type:'신규',product:'PT',method:'카드'},{id:'p2',mids:['b'],date:d4,count:10,unit:50000,amount:500000,unpaid:0,type:'신규',product:'PT',method:'카드'}];
 D.lessons=[{id:'l1',date:d1,start:'10:00',len:50,kind:'1:1',mids:['a'],state:'booked'},{id:'l2',date:d2,start:'11:00',len:50,kind:'1:1',mids:['a'],state:'booked'},{id:'l3',date:d3,start:'15:00',len:50,kind:'1:1',mids:['b'],state:'booked'},{id:'l4',date:d3,start:'16:00',len:50,kind:'1:1',mids:['a'],state:'done'}];
 save();ui.tab='set';render()},[d1,d2,d3,d4]);
@@ -40,5 +40,9 @@ await pg.click('#xhsum [data-act=xnbchk]');await pg.waitForTimeout(100);await pg
 ck('되돌리기 → 예정',await pg.evaluate(()=>find(D.lessons,'l3').state==='booked'));
 await pg.evaluate(()=>{ui.tab='set';render();document.querySelectorAll('details.xsec').forEach(d=>d.open=true)});await pg.click('[data-act=xnbsync]');await pg.waitForTimeout(500);
 ck('되돌린 건 다시 안 건드림',await pg.evaluate(()=>find(D.lessons,'l3').state==='booked'));
+{const before=await pg.evaluate(()=>JSON.stringify(D));await pg.evaluate(()=>{ui.tab='set';render();document.querySelectorAll('details.xsec').forEach(d=>d.open=true)});await pg.click('[data-act=xnbmt]');const T=await pg.innerText('#dlg');
+ck('명단 맞춰 보기: 4명 중 2명 이어짐',/회원 4명 중 2명/.test(T));ck('안 이어진 2명과 같은 이름 안내',/안 이어진 회원 2명/.test(T)&&/모르는분 · 센터앱에 없음/.test(T)&&/가상셋 · 센터앱에 같은 이름 있음/.test(T));
+ck('센터앱에만 있는 회원(종료 제외)',/센터앱에만 있는 진행중·휴면 회원 1명/.test(T)&&!/가상끝/.test(T));ck('띄어쓰기만 다른 이름은 같은 이름',/이름이 다른 회원 0명/.test(T));
+ck('보기만 함(데이터 그대로, 저장 안 함)',before===await pg.evaluate(()=>JSON.stringify(D))&&!/모르는분/.test(await pg.evaluate(()=>JSON.stringify(localStorage))));await pg.evaluate(()=>closeDlg())}
 await pg.click('[data-act=xnbclear]');await pg.waitForTimeout(100);ck('연결 끊기',await pg.evaluate(()=>!localStorage.getItem('nbf_nb_conn')));
 console.log('errors',JSON.stringify(errs),'fails',fails);await b.close()})();
