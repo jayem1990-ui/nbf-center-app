@@ -34,6 +34,13 @@ await C().evaluate(()=>{closeDlg();ui.tab='mem';render();memberDlg('a')});ck('�
 await C().evaluate(()=>document.querySelector('#xnbl [data-act=xgocls]').click());await pg.waitForTimeout(700);
 ck('수업 쪽 회원으로 넘어가고 id만 전달',await shown()==='f_cls'&&await on()==='mem'&&await N().evaluate(()=>{const m=got[got.length-1];return !!m&&m.act==='member'&&m.cid==='a'&&m.nbid==='n1'&&Object.keys(m).sort().join()==='act,cid,go,nbf,nbid'}));
 await pg.evaluate(()=>window.postMessage({nbf:1,go:'ctr',act:'pay'},location.origin));await pg.waitForTimeout(300);ck('두 앱이 아닌 곳에서 온 메시지는 무시',await shown()==='f_cls');
+// 백업 하나로: 화면은 그대로, 내용은 껍데기 변수로만
+await tap('mem');await N().evaluate(()=>{got.length=0;say({nbf:1,go:'ctr',act:'bak:get'})});await pg.waitForTimeout(500);
+ck('bak:get → 화면 안 바뀌고 센터앱 백업이 껍데기에 올라옴',await shown()==='f_cls'&&await on()==='mem'&&await pg.evaluate(()=>{const c=window.NBF_BAK&&window.NBF_BAK.ctr;return !!c&&c.members.length===1&&c.members[0].name==='가상하나'&&!JSON.stringify(c).includes('FAKE')&&c.cfg.syncToken===undefined})&&await N().evaluate(()=>got.some(m=>m.act==='bak:ready')));
+pg.removeAllListeners('dialog');let asked='';pg.on('dialog',d=>{asked=d.message();d.accept()});
+await pg.evaluate(()=>{window.NBF_BAK={ctr:{members:[{id:'z',name:'가상복원',phone:'',status:'진행중'}],passes:[],lessons:[],leads:[],expenses:[],cfg:{goal:1234}}}});await N().evaluate(()=>{got.length=0;say({nbf:1,go:'ctr',act:'bak:put'})});await pg.waitForTimeout(500);
+ck('bak:put → 확인 창을 띄운 뒤 복원',/매출 기록 복원/.test(asked)&&await C().evaluate(()=>D.members.length===1&&D.members[0].name==='가상복원'&&D.cfg.goal===1234&&!!localStorage.getItem('nbf_snap_~rs'))&&await N().evaluate(()=>got.some(m=>m.act==='bak:done'))&&await shown()==='f_cls');
+await pg.evaluate(()=>{window.NBF_BAK={ctr:{nope:1}}});await N().evaluate(()=>{got.length=0;say({nbf:1,go:'ctr',act:'bak:put'})});await pg.waitForTimeout(300);ck('이상한 파일은 거절',await N().evaluate(()=>got.some(m=>m.act==='bak:fail'))&&await C().evaluate(()=>D.members[0].name==='가상복원'));
 await tap('lead');await pg.reload();await pg.waitForTimeout(1200);ck('마지막에 본 칸으로 다시 열림',await on()==='lead'&&await pg.evaluate(()=>localStorage.getItem('nbf_one_tab'))==='lead');
 await pg.setViewportSize({width:320,height:640});ck('작은 폰에서 가로로 안 넘침',await pg.evaluate(()=>document.documentElement.scrollWidth<=320&&document.querySelector('#bar').scrollWidth<=320));
 srv.close();

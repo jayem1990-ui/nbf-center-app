@@ -76,7 +76,8 @@ setInterval(paint,400);
 window.addEventListener('message',function(e){var d=e.data;if(e.origin!==location.origin||!d||d.nbf!==1||!SRC[d.go])return;
  if(e.source!==F('cls').contentWindow&&e.source!==F('ctr').contentWindow)return;
  var f=F(d.go),fresh=!f.getAttribute('src'),m={nbf:1,go:d.go,act:String(d.act||'').slice(0,20),cid:String(d.cid||'').slice(0,60),nbid:String(d.nbid||'').slice(0,60)};
- closeMore();showApp(d.go);if(d.go==='cls'&&m.act.indexOf('tab:')!==0)tap('cls','mem');paint();var send=function(){try{f.contentWindow.postMessage(m,location.origin)}catch(x){}};
+ /* 백업 주고받기(bak:)는 화면을 바꾸지 않고 전달만 해요. 내용은 window.NBF_BAK 로 오가요 */
+ if(m.act.indexOf('bak:')===0){if(fresh)f.setAttribute('src',SRC[d.go])}else{closeMore();showApp(d.go);if(d.go==='cls'&&m.act.indexOf('tab:')!==0)tap('cls','mem');paint()}var send=function(){try{f.contentWindow.postMessage(m,location.origin)}catch(x){}};
  if(fresh)f.addEventListener('load',function(){setTimeout(send,600)},{once:true});else send()});
 var h=(location.hash||'').slice(1),s='';try{s=localStorage.getItem(K)||''}catch(e){}
 if(h==='ctr')h='rev';go(MAP[h]?h:MAP[s]?s:'cls');
