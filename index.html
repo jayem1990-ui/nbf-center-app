@@ -885,7 +885,9 @@ function xSrcView(){const t=today(),from=ui.sp==='all'?'':ui.sp==='3m'?monShift(
   <p class="hint" style="margin-top:8px">상담 열은 상담 탭에 등록한 신규 상담 기준, 회원·결제 열은 회원의 유입경로 기준이에요. “결제 합계”는 선택한 기간의 결제 금액이에요. 값 이름은 네이버플레이스·인스타그램·당근·지인소개·기존회원·지나가다 방문·전단·현수막처럼 통일하면 가장 정확해요.</p>`}
 
 /* --- 17~18. 거절 사유 · 템플릿 --- */
-const REASONS=['가격','시간·거리','다른 센터 선택','나중에 다시','연락 안 됨','기타'];
+const REASONS=['가격','시간·거리','다른 센터 선택','나중에 다시','연락 안 됨','군 입대·학업','기타'];
+/* 적어 둔 말로 사유를 짐작해요. 못 맞히면 '기타'. 저장 알림에 무엇으로 넣었는지 보여 줘서 틀리면 바로 고칠 수 있어요 */
+const rsnGuess=t=>{t=String(t||'');if(!t.trim())return '';return /군대|입대|군 ?복무|학업|학교|수험|시험|유학|개강/.test(t)?'군 입대·학업':/가격|비싸|비용|금액|부담|돈/.test(t)?'가격':/다른 ?(센터|헬스|곳|데)|타 ?센터|필라테스로|옮기/.test(t)?'다른 센터 선택':/멀|거리|시간|야근|바빠|바쁘|이사|출장|교대/.test(t)?'시간·거리':/나중|다음에|추후|보류|생각해|고민/.test(t)?'나중에 다시':/부재|안 받|연락 ?안|무응답|읽씹/.test(t)?'연락 안 됨':'기타'};
 function xReasons(L){const lost=L.filter(l=>['거절','보류'].includes(l.status));if(!lost.length)return '';const c={};lost.forEach(l=>{const k=l.reason||'사유 미기재';c[k]=(c[k]||0)+1});
   return `<h3>거절·보류 사유 (${lost.length}건)</h3><div class="rows">${Object.entries(c).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div class="row"><span>${esc(k)}</span><div class="track"><div style="width:${Math.round(v/lost.length*100)}%"></div></div><span class="n" style="text-align:right">${v}건</span></div>`).join('')}</div>`}
 function xTpl(k,m){const H=m.name+'님, 안녕하세요 뉴트럴바디핏입니다 :)\n';
@@ -1355,18 +1357,22 @@ function xLogDlg(id){const l=find(D.leads,id);if(!l)return;const t=today(),lg=lL
   <label>어떻게 연락했나요</label><div class="chips">${LMETH.map((m,i)=>`<button type="button" class="chipb" data-act="xlm" data-v="${m}" aria-pressed="${i===0}">${m}</button>`).join('')}</div>
   <label>결과 한 줄 (선택)</label><input class="f" name="note" placeholder="예: 이번 주말 체험 원함 / 부재중">
   <label>다음 연락일</label><input class="f" type="date" name="next" value="${l.next&&l.next>t?l.next:addD(t,3)}"><div class="chips" style="margin-top:6px">${[[1,'내일'],[3,'3일 뒤'],[7,'1주 뒤'],[14,'2주 뒤'],[0,'없음']].map(([d,n])=>`<button type="button" class="btn sm" data-act="xln" data-v="${d}">${n}</button>`).join('')}</div>
-  <label>상태</label><select class="f" name="status">${opts(LST,l.status)}</select>
+  <label>상태</label><select class="f" name="status" id="xlst">${opts(LST,l.status)}</select><input type="hidden" name="reason" value="${esc(l.reason||'')}">
+  <div id="xrsn" ${['거절','보류'].includes(l.status)?'':'hidden'}><label>사유 (고르지 않으면 「결과 한 줄」을 보고 넣어요)</label><div class="chips">${REASONS.map(r=>`<button type="button" class="chipb" data-act="xlr" data-v="${r}" aria-pressed="${l.reason===r}">${r}</button>`).join('')}</div></div>
   <p class="err" id="err"></p>${lg.length?`<label>최근 기록</label><div style="font-size:13px;line-height:1.7">${lg.map(x=>`${fmtD(x.d)} · ${esc(x.t)}${x.n?' · '+esc(x.n):''}`).join('<br>')}</div>`:''}
-  <div class="acts"><button class="btn" data-act="close" type="button">닫기</button><button class="btn pri" data-act="xlogsave" type="button">기록 저장</button></div></form>`);try{document.activeElement.blur()}catch(e){}}
+  <div class="acts"><button class="btn" data-act="close" type="button">닫기</button><button class="btn pri" data-act="xlogsave" type="button">기록 저장</button></div></form>`);try{const st=$('#xlst');st.addEventListener('change',()=>{$('#xrsn').hidden=!['거절','보류'].includes(st.value)})}catch(e){}try{document.activeElement.blur()}catch(e){}}
 Object.assign(ACT,{
  xlog:b=>xLogDlg(b.dataset.id),
  xlm:b=>{const f=$('#f');if(!f)return;f.elements.meth.value=b.dataset.v;$$('[data-act=xlm]').forEach(x=>x.setAttribute('aria-pressed',x===b))},
+ xlr:b=>{const f=$('#f');if(!f)return;const on=f.elements.reason.value===b.dataset.v;f.elements.reason.value=on?'':b.dataset.v;$$('[data-act=xlr]').forEach(x=>x.setAttribute('aria-pressed',!on&&x===b))},
  xln:b=>{const f=$('#f');if(!f)return;const v=+b.dataset.v;f.elements.next.value=v?addD(today(),v):''},
  xlogsave:()=>{const f=$('#f');if(!f)return;const E=f.elements,l=find(D.leads,E.id.value);if(!l)return;
-  if(['거절','보류'].includes(E.status.value)&&!l.reason&&!confirm('거절·보류 사유를 아직 안 적었어요. 상담 수정 창에서 사유를 고르면 나중에 분석돼요. 일단 이대로 저장할까요?'))return;
+  const lost=['거절','보류'].includes(E.status.value);let rs=lost?(E.reason.value||''):'',gs=false;
+  if(lost&&!rs){rs=rsnGuess(E.note.value);gs=!!rs}
+  if(lost&&!rs&&!confirm('거절·보류 사유가 비어 있어요. 위의 「사유」에서 고르거나 「결과 한 줄」에 적으면 나중에 분석돼요.\n그래도 사유 없이 저장할까요?'))return;
   if(!['등록 완료','거절','보류'].includes(E.status.value)&&!E.next.value&&!confirm('다음 연락일이 비어 있어요. 이대로 저장할까요?'))return;
-  l.log=lLog(l);l.log.push({d:today(),t:E.meth.value,n:(E.note.value||'').trim()});l.next=E.next.value||'';l.status=E.status.value;
-  save();closeDlg();render();toast(l.name+'님 연락 기록을 저장했어요.'+(l.next?' 다음 연락 '+fmtD(l.next):''))},
+  l.log=lLog(l);l.log.push({d:today(),t:E.meth.value,n:(E.note.value||'').trim()});l.next=E.next.value||'';l.status=E.status.value;if(lost&&rs)l.reason=rs;
+  save();closeDlg();render();toast(l.name+'님 연락 기록을 저장했어요.'+(l.next?' 다음 연락 '+fmtD(l.next):'')+(lost&&rs?' · 사유: '+rs+(gs?'(으)로 넣었어요':''):''))},
  xlns:b=>{const l=find(D.leads,b.dataset.id);if(!l)return;if(!confirm(l.name+'님 체험 불참으로 기록하고 내일 다시 연락하도록 바꿀까요?'))return;l.ns=(l.ns||0)+1;l.log=lLog(l);l.log.push({d:today(),t:'불참',n:'체험 불참'});l.next=addD(today(),1);l.when='';save();render();toast('내일 다시 연락하도록 바꿨어요.')},
  xlre:b=>{const l=find(D.leads,b.dataset.id);if(!l)return;if(!confirm(l.name+'님 상담을 다시 진행 중으로 돌릴까요? (이전 사유는 메모에 남겨요)'))return;
   l.memo=((l.memo?l.memo+' / ':'')+'이전 '+l.status+(l.reason?'('+l.reason+')':'')+' → '+today()+' 재연락').trim();l.status='상담 중';l.reason='';l.next=addD(today(),1);l.log=lLog(l);l.log.push({d:today(),t:'재연락',n:''});save();render();toast('상담 중으로 돌렸어요. 내일 연락 예정이에요.')},
@@ -1377,7 +1383,7 @@ Object.assign(ACT,{
  xgolead:()=>{ui.tab='lead';ui.ls='open';ui.lsort='next';ui.lq='';ui.lsrc='';render();window.scrollTo(0,0)}
 });
 /* 저장 시 사유 확인 */
-const _sl14=ACT.saveLead;ACT.saveLead=()=>{const f=$('#f');if(f&&f.elements.reason&&['거절','보류'].includes(f.elements.status.value)&&!f.elements.reason.value&&!confirm('거절·보류 사유를 고르지 않았어요. 사유를 남기면 어떤 이유로 놓치는지 분석할 수 있어요.\n그래도 사유 없이 저장할까요?'))return;
+const _sl14=ACT.saveLead;ACT.saveLead=()=>{const f=$('#f');if(f&&f.elements.reason&&['거절','보류'].includes(f.elements.status.value)&&!f.elements.reason.value&&f.elements.memo){const g=rsnGuess(f.elements.memo.value);if(g){f.elements.reason.value=g;toast('사유: '+g+'(으)로 넣었어요')}}if(f&&f.elements.reason&&['거절','보류'].includes(f.elements.status.value)&&!f.elements.reason.value&&!confirm('거절·보류 사유를 고르지 않았어요. 사유를 남기면 어떤 이유로 놓치는지 분석할 수 있어요.\n그래도 사유 없이 저장할까요?'))return;
   const n0=D.leads.length;_sl14();const g=D.leads[D.leads.length-1];if(D.leads.length>n0&&g&&!g.created){g.created=today();save()}};
 /* 같은 이름 힌트 */
 const _ld14=leadDlg;leadDlg=function(id){_ld14.apply(this,arguments);try{const f=$('#f');if(!f||id||!f.elements.name)return;f.elements.name.insertAdjacentHTML('afterend','<div class="hint" id="xnmh" style="margin:4px 0 0"></div>');f.elements.name.addEventListener('input',()=>{const v=f.elements.name.value.trim(),h=$('#xnmh');if(!h)return;if(v.length<2){h.textContent='';return}const a=D.members.find(m=>m.name===v),b=D.leads.find(l=>l.name===v&&lOpen(l));h.textContent=a?'이미 회원으로 등록된 이름이에요 ('+a.status+'). 재등록 상담이면 구분을 바꾸세요.':b?'같은 이름의 진행 중 상담이 있어요 ('+b.status+').':''})}catch(e){}};
@@ -2769,7 +2775,8 @@ const _sp56=ACT.savePay;ACT.savePay=function(){const f=$('#dlg #f'),mid=f&&f.ele
    l.status='등록 완료';if(!m.source&&l.src)m.source=srcNorm(l.src);w.splice(w.indexOf(x),1);ch=true});
   if(ch){lwSet(w);save();render()}}}}catch(e){}return r};
 /* 바뀐 내용·사용법 (2026-12-26 대표님 요청). 새로 바뀐 것이 생기면 NEWS 맨 위에 한 줄씩 더해요 */
-const NEWS=[['12/26','새 기기 연결이 한 번으로: 설정 → 기기 연동의 연결 코드 하나로 수업·매출이 같이 이어져요. 코드는 두 기록의 열쇠이니 붙여 넣은 뒤 지워 주세요.'],
+const NEWS=[['12/26','상담 「연락 기록」에서 거절·보류 사유를 바로 고를 수 있어요. 안 골라도 「결과 한 줄」에 적은 말로 사유를 넣어 줘요.'],
+ ['12/26','새 기기 연결이 한 번으로: 설정 → 기기 연동의 연결 코드 하나로 수업·매출이 같이 이어져요. 코드는 두 기록의 열쇠이니 붙여 넣은 뒤 지워 주세요.'],
  ['12/26','매출 화면의 백업 알림이 「두 앱 함께 백업」으로 이어져요.'],
  ['12/26','회원 화면의 「💰 결제」로 넘어와 결제를 저장하거나 닫으면 그 회원 화면으로 돌아가요. 매출 화면의 바깥 테두리를 없애 수업 화면과 같은 모양이 됐어요.'],
  ['12/26','설정에 「🆕 바뀐 내용·사용법」 칸이 생겼어요. 단추·카드 모양을 수업 화면과 맞췄어요.'],
