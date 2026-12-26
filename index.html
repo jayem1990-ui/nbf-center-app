@@ -2754,7 +2754,8 @@ const _sp56=ACT.savePay;ACT.savePay=function(){const f=$('#dlg #f'),mid=f&&f.ele
    l.status='등록 완료';if(!m.source&&l.src)m.source=srcNorm(l.src);w.splice(w.indexOf(x),1);ch=true});
   if(ch){lwSet(w);save();render()}}}}catch(e){}return r};
 /* 바뀐 내용·사용법 (2026-12-26 대표님 요청). 새로 바뀐 것이 생기면 NEWS 맨 위에 한 줄씩 더해요 */
-const NEWS=[['12/26','상담의 「등록·결제」가 수업노트 회원 등록 화면을 거쳐요. 결제를 저장하면 문의가 「등록 완료」로 바뀌어요.'],
+const NEWS=[['12/26','설정에 「🆕 바뀐 내용·사용법」 칸이 생겼어요. 단추·카드 모양을 수업 화면과 맞췄어요.'],
+ ['12/26','상담의 「등록·결제」가 수업노트 회원 등록 화면을 거쳐요. 결제를 저장하면 문의가 「등록 완료」로 바뀌어요.'],
  ['12/26','결제 장부의 「회원 등록」 칸을 가렸어요. 새 회원은 회원 탭(수업노트)에서 등록해요. 가린 자리에서 다시 꺼낼 수 있어요.'],
  ['12/26','수업노트에서 방금 등록한 회원의 「💰 결제」를 누르면 결제 창이 바로 열려요.'],
  ['12/26','회원 화면(수업노트)에 남은 횟수·만기·미수가 같이 보여요.'],
@@ -2765,7 +2766,7 @@ const HOWTO=[['새 회원이 왔을 때','회원 탭 → 회원 등록 → 그 �
  ['상담 문의에서 등록할 때','상담 탭 → 문의 카드의 「등록·결제」 → 회원 등록 → 「💰 결제」'],
  ['재등록·추가 결제','매출 → 결제 장부에서 회원을 눌러 「결제」'],
  ['미수금 받았을 때','매출 → 결제 장부 → 「💰 미수금」 → 회원 → 입금 처리'],
- ['비용 적기','매출 → 오늘 화면의 「비용」 칸'],
+ ['비용 적기','매출 → 오늘 화면의 「🧾 비용 입력」'],
  ['백업','더보기 → 설정 → 백업·복원. 한 달에 한 번, 큰 정리 전에는 꼭 해 두세요.'],
  ['새 폰·PC에서 쓰기','더보기 → 설정 → 기기 연동에서 연결 코드를 붙여 넣어요. 수업 쪽과 매출 쪽을 각각 한 번씩.']];
 ACT.xhelp=()=>{const li=(a,f)=>a.map(f).join('');openDlg(`<h2>🆕 바뀐 내용 · 사용법</h2><div id="xhelp" style="font-size:14px;line-height:1.6"><h3 style="margin:6px 0">자주 하는 일</h3>${li(HOWTO,x=>`<p style="margin:0 0 8px"><b>${esc(x[0])}</b><br><span class="mute">${esc(x[1])}</span></p>`)}<h3 style="margin:14px 0 6px">최근 바뀐 내용</h3>${li(NEWS,x=>`<p style="margin:0 0 8px"><span class="mute">${x[0]}</span> ${esc(x[1])}</p>`)}</div><div class="acts"><button class="btn" data-act="close" type="button">닫기</button></div>`,true)};
@@ -2784,7 +2785,7 @@ function nbHide(){if(ui.tab!=='mem'||!nbOn())return;const v=$('#view');if(!v)ret
  if(n&&!v.querySelector('#xnbh')){const g=v.querySelector('#xmg')||v.firstElementChild;if(g)g.insertAdjacentHTML('beforeend',`<div class="hint" id="xnbh" style="margin:8px 0 0;grid-column:1/-1;flex-basis:100%;width:100%">라카·홀딩·복귀 연락·횟수 축하·정보 확인·오늘 할 일은 📓 수업·회원에서 해요.${inOne()?' <button type="button" class="btn sm" data-act="xgoclsm">📓 열기</button>':''}</div>`)}}
 ACT.xgoclsm=()=>{try{window.parent.postMessage({nbf:1,go:'cls',act:'mem'},location.origin)}catch(e){}};
 const _rn=render;render=function(){const r=_rn.apply(this,arguments);try{nbHide()}catch(e){console.error(e)}return r};
-const st=document.createElement('style');st.textContent='#view.xone #xsg,#view.xone #xsall{display:none!important}.xnbro{background:var(--line,#e5e7eb)!important;opacity:.7}';document.head.appendChild(st);
+const st=document.createElement('style');st.textContent='/* 모양 통일: 수업노트 기준값 */.btn{border-radius:12px;font-weight:700}.btn.sm{border-radius:10px}.card,.xqb{border-radius:16px}.xqb em{background:#d92d20}#view.xone #xsg,#view.xone #xsall{display:none!important}.xnbro{background:var(--line,#e5e7eb)!important;opacity:.7}';document.head.appendChild(st);
 })();
 /* ===== EXT57: 설정 화면을 그림 칸으로 — 칸을 누르면 그 내용만 아래에 보여요 (2026-12-25 대표님 요청) ===== */
 (function(){
