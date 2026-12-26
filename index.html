@@ -1927,6 +1927,7 @@ async function nbSync(quiet){const c=conn();if(!c){if(!quiet)toast('수업노트
   const x=nbApply(root);try{NB.mt=nbMatch(root)}catch(e){NB.mt=null}D.cfg.nbLast=new Date().toISOString();save();NB.res=x;render();
   if(!quiet||x.upd||x.add||x.rev||x.chk||x.mem)toast(`수업노트 출결 반영: 변경 ${x.upd}·추가 ${x.add}${x.rev?'·되돌림 '+x.rev:''}${x.chk?' · 확인 필요 '+x.chk:''}${x.mem?' · 회원 정보 '+x.mem+'명':''}`)}
  catch(e){if(!quiet)toast('수업노트에 연결하지 못했어요. 인터넷을 확인하세요.')}finally{NB.busy=false}}
+window.xNbSync=q=>nbSync(q);window.xNbHas=id=>!!(NB.mt&&NB.mt.un.some(x=>x.id===id&&x.c<=1&&!x.st&&!x.two));
 const chkList=()=>D.lessons.filter(l=>l.chk);
 const newL=()=>NB.mt?NB.mt.un.filter(x=>!x.st&&!x.two):[];
 const _vs=vSet;vSet=function(){const h=_vs.apply(this,arguments),c=conn(),x=NB.res;
@@ -2710,7 +2711,11 @@ const inOne=()=>{try{return window.parent!==window&&window.parent.location.origi
 window.addEventListener('message',e=>{const d=e.data;if(e.origin!==location.origin||e.source!==window.parent||!d||d.nbf!==1||d.go!=='ctr')return;
  const m=(d.cid&&memById(String(d.cid)))||(d.nbid&&D.members.find(x=>x.nbid===String(d.nbid)));
  if(!/^(bak|sum):/.test(d.act||''))try{closeDlg()}catch(x){}
- if(d.act==='pay'){if(m)payDlg(m.id);else{ui.tab='home';render();if(ACT.xnbnew&&d.nbid)ACT.xnbnew();else toast('센터앱에 아직 없는 회원이에요. 수업노트 새 회원 불러오기에서 넣어 주세요.')}}
+ if(d.act==='pay'){if(m)payDlg(m.id);else if(d.nbid&&window.xNbSync){/* 방금 수업노트에서 등록한 회원: 먼저 한 번 가져온 뒤 바로 결제 창까지 */
+   const id=String(d.nbid);ui.tab='home';render();toast('수업노트에서 새 회원을 불러오는 중…');
+   const hit=()=>{const m2=D.members.find(x=>x.nbid===id);if(m2){payDlg(m2.id);return true}if(window.xNbHas(id)){ACT.xnbadd({dataset:{id}});return true}return false};
+   (async()=>{for(let i=0;i<5;i++){try{await window.xNbSync(true)}catch(e){}if(hit())return;await new Promise(r=>setTimeout(r,800))}if(ACT.xnbnew)ACT.xnbnew();toast('이 회원을 바로 찾지 못했어요. 목록에서 골라 주세요.')})()}
+  else{ui.tab='home';render();toast('센터앱에 아직 없는 회원이에요. 수업노트 새 회원 불러오기에서 넣어 주세요.')}}
  else if(d.act==='member'&&m){ui.tab='mem';render();memberDlg(m.id)}
  else if(d.act==='sum:get'){/* 화면은 그대로 두고, 연동이 켜져 있으면 최신 기록을 받은 뒤 요약 값을 고쳐 써요 */const fin=()=>{try{sumPut()}catch(e){}};try{if(syncOn())Promise.resolve(pull()).then(fin,fin);else fin()}catch(e){fin()}return}
  else if(/^bak:/.test(d.act||'')){const P=window.parent,say=a=>{try{P.postMessage({nbf:1,go:'cls',act:a},location.origin)}catch(e){}};
