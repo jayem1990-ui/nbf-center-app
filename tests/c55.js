@@ -50,7 +50,7 @@ ck('어디서 하는지 안내',/수업·회원에서 해요/.test(await pg.inne
 const k=await pg.evaluate(()=>{const c=localStorage.getItem('nbf_nb_conn');localStorage.removeItem('nbf_nb_conn');render();return c});const T2=await vis();ck('연결 안 된 기기는 그대로 보임',/라카/.test(T2)&&/홀딩/.test(T2)&&/정보 확인/.test(T2),T2);await pg.evaluate(k=>{localStorage.setItem('nbf_nb_conn',k);render()},k)}
 // 수업노트 회원 화면용 요약 값(이 기기에만)
 await pg.evaluate(()=>{D.passes.find(p=>p.mids[0]==='a').unpaid=120000;save();render()});await pg.waitForTimeout(1000);
-ck('남은 횟수·만기·미수 요약이 화면 계산과 같고 이름·연락처는 없음',await pg.evaluate(()=>{const o=JSON.parse(localStorage.getItem('nbf_ctr_sum')),x=o.m.a,m=memById('a');return o.v===1&&x.r===remain(m)&&x.e===expiry(m)&&x.u===120000&&x.nb==='n1'&&!/가상|010-/.test(JSON.stringify(o))}),await pg.evaluate(()=>localStorage.getItem('nbf_ctr_sum').slice(0,200)));
+ck('남은 횟수·만기·미수 요약이 화면 계산과 같고 이름·연락처는 없음',await pg.evaluate(()=>{const o=JSON.parse(localStorage.getItem('nbf_ctr_sum')),x=o.m.a,m=memById('a');return o.v===1&&x.r===remain(m)&&x.e===expiry(m)&&x.u===120000&&x.nb==='n1'&&x.l&&x.l.c===20&&x.l.a===1000000&&/^\d{4}-\d\d-\d\d$/.test(x.l.d)&&!/가상|010-/.test(JSON.stringify(o))}),await pg.evaluate(()=>localStorage.getItem('nbf_ctr_sum').slice(0,200)));
 ck('요약 값은 백업 데이터에 안 들어감',await pg.evaluate(()=>!('sum' in D)&&!/nbf_ctr_sum/.test(JSON.stringify(D))));
 // 체험 수업은 완료로 잡지 않음
 await pg.evaluate(()=>{const t=today();D.lessons.push({id:'tr1',date:addD(t,-1),start:'10:00',len:50,kind:'1:1',mids:['a'],state:'booked'},{id:'tr2',date:addD(t,-1),start:'11:00',len:50,kind:'1:1',mids:['c'],state:'booked'});save()});
