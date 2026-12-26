@@ -61,6 +61,12 @@ await N().evaluate(()=>say({nbf:1,go:'ctr',act:'set:help'}));await pg.waitForTim
 ck('set:help → 바뀐 내용·사용법 창',await shown()==='f_ctr'&&await C().evaluate(()=>{const h=document.querySelector('#dlg #xhelp');const ok=dlg.open&&!!h&&/새 회원이 왔을 때/.test(h.textContent)&&/최근 바뀐 내용/.test(h.textContent);closeDlg();return ok}));
 {const J=JSON.parse(require('fs').readFileSync('/home/user/nbf-center-app/news.json','utf8')),src=require('fs').readFileSync('/home/user/nbf-center-app/index.html','utf8');
 ck('news.json 형식·길이, 앱 기본 문구와 같음, 실제 이름·전화·금액 없음',J.v===1&&J.news.length>=8&&J.news.length<=30&&J.how.length>=5&&J.news.every(n=>/^\d{4}-\d\d-\d\d$/.test(n.d)&&n.t&&n.t.length<=60&&n.s.length<=300&&src.includes(n.s))&&J.how.every(h=>h.t&&Array.isArray(h.s)&&h.s.length&&src.includes(h.t))&&!/01\d-?\d{3,4}-?\d{4}|\d{2,3},\d{3}원/.test(JSON.stringify(J)))}
+// 한 앱 안의 백업 알림 → 설정의 두 앱 함께 백업
+await tap('rev');await C().evaluate(()=>{D.cfg.lastBackup=addD(today(),-40);save();ui.tab='home';render()});await pg.waitForTimeout(300);
+{const r=await C().evaluate(()=>{const b=document.querySelector('#view [data-act=xbakone]');return b?[b.textContent,!!document.querySelector('#view [data-act=shareBackup]'),/이 기기에만/.test(b.parentElement.textContent)]:null});
+ck('백업 알림: 문구에서 "이 기기에만" 빠지고 단추는 두 앱 함께 백업',!!r&&r[0]==='두 앱 함께 백업'&&!r[1]&&!r[2],JSON.stringify(r));
+if(r){await N().evaluate(()=>{got.length=0});await C().evaluate(()=>{const d=document.querySelector('#view [data-act=xbakone]').closest('details');if(d)d.open=true;ACT.xbakone()});await pg.waitForTimeout(500);
+ck('누르면 수업노트 설정으로 set:bak',await shown()==='f_cls'&&await N().evaluate(()=>got.some(m=>m.act==='set:bak')&&tab==='set'),await N().evaluate(()=>tab))}}
 // 연결 한 번으로: 값은 껍데기 변수로만, 이미 다른 곳에 연결된 기기는 안 바꿈
 await tap('mem');await N().evaluate(()=>{got.length=0;say({nbf:1,go:'ctr',act:'conn:get'})});await pg.waitForTimeout(400);
 ck('conn:get(연동 안 된 기기) → ctr 는 null, 화면 그대로',await shown()==='f_cls'&&await pg.evaluate(()=>window.NBF_CONN1===1&&window.NBF_CONN&&window.NBF_CONN.ctr===null)&&await N().evaluate(()=>got.some(m=>m.act==='conn:ready'&&Object.keys(m).length<=5)));
