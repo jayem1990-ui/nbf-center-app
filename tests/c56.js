@@ -40,6 +40,11 @@ ck('새 회원 결제 → 가져와서 회원을 만들고 결제 창',await sho
 await C().evaluate(()=>closeDlg());NBM=null;
 await C().evaluate(()=>{ui.tab='mem';render()});await N().evaluate(()=>{got.length=0});await C().evaluate(()=>document.querySelector('#xnbr [data-act=xnewmem]').click());await pg.waitForTimeout(400);
 ck('＋ 새 회원은 회원 탭에서 → 수업노트로 newmem',await shown()==='f_cls'&&await N().evaluate(()=>got.some(m=>m.act==='newmem'&&Object.keys(m).every(k=>['nbf','go','act','cid','nbid'].includes(k)))));
+// 회원 화면의 결제로 넘어온 뒤: 메뉴 불은 매출, 닫으면 그 회원 화면으로
+await tap('lead');await N().evaluate(()=>{got.length=0;say({nbf:1,go:'ctr',act:'pay',cid:'a',nbid:'n1'})});await pg.waitForTimeout(900);
+ck('결제로 넘어오면 아래 메뉴 불이 매출, 제목은 결제 장부, 바깥 카드 없음',await on()==='rev'&&await C().evaluate(()=>dlg.open&&document.querySelector('#ptitle').textContent==='결제 장부'&&getComputedStyle(document.querySelector('#view')).boxShadow==='none'&&!document.querySelector('#note').offsetParent),await on());
+await C().evaluate(()=>closeDlg());await pg.waitForTimeout(900);
+ck('결제 창을 닫으면 그 회원 화면으로(ids 만)',await shown()==='f_cls'&&await N().evaluate(()=>got.some(m=>m.act==='member'&&m.cid==='a'&&m.nbid==='n1'))&&await C().evaluate(()=>!!localStorage.getItem('nbf_ctr_sum')));
 // 상담 → 등록: 수업노트 회원 등록을 거쳐, 결제가 저장되면 문의가 등록 완료
 await C().evaluate(()=>{D.leads.push({id:'L8',name:'가상 문의',phone:'010-0000-8800',status:'상담 중',src:'네이버',date:today()},{id:'L9',name:'가상하나',phone:'',status:'상담 중',date:today()});save()});
 await N().evaluate(()=>{got.length=0});await C().evaluate(()=>ACT.leadMem({dataset:{id:'L8'}}));await pg.waitForTimeout(400);

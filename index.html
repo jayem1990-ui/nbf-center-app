@@ -2711,9 +2711,9 @@ const inOne=()=>{try{return window.parent!==window&&window.parent.location.origi
 window.addEventListener('message',e=>{const d=e.data;if(e.origin!==location.origin||e.source!==window.parent||!d||d.nbf!==1||d.go!=='ctr')return;
  const m=(d.cid&&memById(String(d.cid)))||(d.nbid&&D.members.find(x=>x.nbid===String(d.nbid)));
  if(!/^(bak|sum):/.test(d.act||''))try{closeDlg()}catch(x){}
- if(d.act==='pay'){if(m)payDlg(m.id);else if(d.nbid&&window.xNbSync){/* 방금 수업노트에서 등록한 회원: 먼저 한 번 가져온 뒤 바로 결제 창까지 */
+ if(d.act==='pay'){if(m){ui.tab='mem';render();payDlg(m.id);backArm(m)}else if(d.nbid&&window.xNbSync){/* 방금 수업노트에서 등록한 회원: 먼저 한 번 가져온 뒤 바로 결제 창까지 */
    const id=String(d.nbid);ui.tab='home';render();toast('수업노트에서 새 회원을 불러오는 중…');
-   const hit=()=>{const m2=D.members.find(x=>x.nbid===id);if(m2){payDlg(m2.id);return true}if(window.xNbHas(id)){ACT.xnbadd({dataset:{id}});return true}return false};
+   const hit=()=>{ui.tab='mem';const m2=D.members.find(x=>x.nbid===id);if(m2){render();payDlg(m2.id);backArm(m2);return true}if(window.xNbHas(id)){ACT.xnbadd({dataset:{id}});backArm(D.members.find(x=>x.nbid===id));return true}return false};
    (async()=>{for(let i=0;i<5;i++){try{await window.xNbSync(true)}catch(e){}if(hit())return;await new Promise(r=>setTimeout(r,800))}if(ACT.xnbnew)ACT.xnbnew();toast('이 회원을 바로 찾지 못했어요. 목록에서 골라 주세요.')})()}
   else{ui.tab='home';render();toast('센터앱에 아직 없는 회원이에요. 수업노트 새 회원 불러오기에서 넣어 주세요.')}}
  else if(d.act==='member'&&m){ui.tab='mem';render();memberDlg(m.id)}
@@ -2733,7 +2733,10 @@ window.addEventListener('message',e=>{const d=e.data;if(e.origin!==location.orig
   const s=R&&[...$$('#view details.xsec')].find(x=>R.test(x.dataset.t));if(s){const b=$('#xsg [data-act=xsk][data-t="'+s.dataset.t.replace(/"/g,'')+'"]');if(b)ACT.xsk(b)}render();scrollTo(0,0)}});
 /* 회원 하나로: 수업노트 회원 화면이 읽기 전용으로 보여 줄 값(남은 횟수·만기·미수)을 이 기기에만 적어 둬요.
    센터앱 화면과 같은 계산(remain·expiry·unpaid)이라 두 화면 숫자가 어긋나지 않아요. 이름·연락처는 넣지 않아요. */
-let sumT=0;const sumPut=()=>{clearTimeout(sumT);sumT=setTimeout(()=>{try{const m={};D.members.forEach(x=>{if(x.status==='종료'&&!x.nbid)return;const lp=payOnly(x).slice().sort((a,b)=>String(b.date).localeCompare(String(a.date)))[0];m[x.id]={r:remain(x),e:expiry(x)||'',u:unpaid(x)||0,nb:x.nbid||'',l:lp?{d:lp.date||'',c:+lp.count||0,a:+lp.amount||0}:null}});const j=JSON.stringify({v:1,at:new Date().toISOString(),m});if(localStorage.getItem('nbf_ctr_sum')!==j&&j.length<400000){const o=JSON.parse(localStorage.getItem('nbf_ctr_sum')||'null');if(!o||JSON.stringify(o.m)!==JSON.stringify(m))localStorage.setItem('nbf_ctr_sum',j)}}catch(e){}},700)};
+let sumT=0;const sumNow=()=>{try{const m={};D.members.forEach(x=>{if(x.status==='종료'&&!x.nbid)return;const lp=payOnly(x).slice().sort((a,b)=>String(b.date).localeCompare(String(a.date)))[0];m[x.id]={r:remain(x),e:expiry(x)||'',u:unpaid(x)||0,nb:x.nbid||'',l:lp?{d:lp.date||'',c:+lp.count||0,a:+lp.amount||0}:null}});const j=JSON.stringify({v:1,at:new Date().toISOString(),m});if(localStorage.getItem('nbf_ctr_sum')!==j&&j.length<400000){const o=JSON.parse(localStorage.getItem('nbf_ctr_sum')||'null');if(!o||JSON.stringify(o.m)!==JSON.stringify(m))localStorage.setItem('nbf_ctr_sum',j)}}catch(e){}},sumPut=()=>{clearTimeout(sumT);sumT=setTimeout(sumNow,700)};
+/* 수업노트 회원 화면의 「💰 결제」로 넘어온 경우: 결제 창이 닫히면(저장·닫기) 요약 값을 바로 고쳐 쓰고 그 회원 화면으로 돌려보내요 */
+let backTo=null;const backArm=m=>{backTo=m&&dlg.open?{cid:m.id,nbid:m.nbid||''}:null};
+dlg.addEventListener('close',()=>{if(!backTo)return;const h=dlg.querySelector('h2');if(h&&/^결제/.test(h.textContent.trim()))backTo.seen=1;if(!backTo.seen)return;setTimeout(()=>{if(!backTo||dlg.open)return;const x=backTo;backTo=null;sumNow();if(!inOne()||!x.nbid)return;try{window.parent.postMessage({nbf:1,go:'cls',act:'member',cid:x.cid,nbid:x.nbid},location.origin)}catch(e){}},350)});
 const oneSet=()=>{try{return inOne()&&window.parent.NBF_SET===1}catch(e){return false}};
 ACT.xgoset=()=>{try{window.parent.postMessage({nbf:1,go:'cls',act:'tab:set'},location.origin)}catch(e){}};
 /* 상담 → 등록도 수업노트를 거쳐요(2026-12-26 대표님 승인). 한 앱 화면 + 수업노트 연결이 있을 때만.
@@ -2754,7 +2757,8 @@ const _sp56=ACT.savePay;ACT.savePay=function(){const f=$('#dlg #f'),mid=f&&f.ele
    l.status='등록 완료';if(!m.source&&l.src)m.source=srcNorm(l.src);w.splice(w.indexOf(x),1);ch=true});
   if(ch){lwSet(w);save();render()}}}}catch(e){}return r};
 /* 바뀐 내용·사용법 (2026-12-26 대표님 요청). 새로 바뀐 것이 생기면 NEWS 맨 위에 한 줄씩 더해요 */
-const NEWS=[['12/26','설정에 「🆕 바뀐 내용·사용법」 칸이 생겼어요. 단추·카드 모양을 수업 화면과 맞췄어요.'],
+const NEWS=[['12/26','회원 화면의 「💰 결제」로 넘어와 결제를 저장하거나 닫으면 그 회원 화면으로 돌아가요. 매출 화면의 바깥 테두리를 없애 수업 화면과 같은 모양이 됐어요.'],
+ ['12/26','설정에 「🆕 바뀐 내용·사용법」 칸이 생겼어요. 단추·카드 모양을 수업 화면과 맞췄어요.'],
  ['12/26','상담의 「등록·결제」가 수업노트 회원 등록 화면을 거쳐요. 결제를 저장하면 문의가 「등록 완료」로 바뀌어요.'],
  ['12/26','결제 장부의 「회원 등록」 칸을 가렸어요. 새 회원은 회원 탭(수업노트)에서 등록해요. 가린 자리에서 다시 꺼낼 수 있어요.'],
  ['12/26','수업노트에서 방금 등록한 회원의 「💰 결제」를 누르면 결제 창이 바로 열려요.'],
@@ -2776,7 +2780,8 @@ ACT.xhelp=()=>{helpDraw(NEWS,HOWTO);if(!/^https?:/.test(location.protocol))retur
 function regHide(){if(!nbOn())return;const v=$('#view');if(!v)return;const show=!!D.cfg.regShow;let n=0;v.querySelectorAll('[data-act=member]').forEach(b=>{if(b.dataset.id||b.closest('#cards,#dlg'))return;n++;if(show)return;b.style.display='none';b.dataset.nbh='1'});
  if(n&&ui.tab==='mem'&&!v.querySelector('#xnbr')){const h=v.querySelector('#xnbh');const t=`<div class="hint" id="xnbr" style="margin:8px 0 0;grid-column:1/-1;flex-basis:100%;width:100%">${show?'여기 「회원 등록」 칸을 다시 꺼내 둔 상태예요. 새 회원은 📓 수업노트에서 등록하는 쪽이 두 번 입력이 없어요. <button type="button" class="btn sm" data-act="xregt">다시 가리기</button>':`새 회원은 📓 수업노트에서 등록해요. 등록한 뒤 「💰 결제」를 누르면 여기로 넘어와요. ${inOne()?'<button type="button" class="btn sm" data-act="xnewmem">＋ 새 회원은 회원 탭에서</button> ':''}<button type="button" class="btn sm" data-act="xregt" style="opacity:.75">여기 등록 칸 다시 꺼내기</button>`}</div>`;if(h)h.insertAdjacentHTML('afterend',t);else{const g=v.querySelector('#xmg')||v.firstElementChild;if(g)g.insertAdjacentHTML('beforeend',t)}}}
 Object.assign(ACT,{xnewmem:()=>{try{window.parent.postMessage({nbf:1,go:'cls',act:'newmem'},location.origin)}catch(e){}},xregt:()=>{D.cfg.regShow=!D.cfg.regShow;save();render();toast(D.cfg.regShow?'회원 등록 칸을 다시 꺼냈어요.':'회원 등록 칸을 가렸어요.')}});
-const _rs=render;render=function(){const r=_rs.apply(this,arguments);sumPut();try{regHide()}catch(e){}try{const v=$('#view');if(v)v.classList.toggle('xone',ui.tab==='set'&&oneSet());if(ui.tab==='set'&&v&&oneSet()&&!v.querySelector('#xbackset'))v.insertAdjacentHTML('afterbegin','<div id="xbackset" style="margin:0 0 10px"><button type="button" class="btn sm" data-act="xgoset">‹ 설정으로</button></div>')}catch(e){}return r};
+const noteFix=()=>{const n=$('#note');if(n)n.classList.toggle('xok',!/⚠|실패|오류|안 됨|끊김/.test(n.textContent))};try{new MutationObserver(noteFix).observe($('#note'),{childList:true,characterData:true,subtree:true})}catch(e){}
+const _rs=render;render=function(){const r=_rs.apply(this,arguments);sumPut();try{if(inOne()){document.body.classList.add('xin');const t={home:'오늘',mem:'결제 장부'}[ui.tab];if(t)$('#ptitle').textContent=t;noteFix()}}catch(e){}try{regHide()}catch(e){}try{const v=$('#view');if(v)v.classList.toggle('xone',ui.tab==='set'&&oneSet());if(ui.tab==='set'&&v&&oneSet()&&!v.querySelector('#xbackset'))v.insertAdjacentHTML('afterbegin','<div id="xbackset" style="margin:0 0 10px"><button type="button" class="btn sm" data-act="xgoset">‹ 설정으로</button></div>')}catch(e){}return r};
 Object.assign(ACT,{xgocls:b=>{const m=memById(b.dataset.id);if(m&&m.nbid)window.parent.postMessage({nbf:1,go:'cls',act:'member',cid:m.id,nbid:m.nbid},location.origin)}});
 const _md2=memberDlg;memberDlg=function(id){const o=_md2.apply(this,arguments);try{const h=$('#dlg #xnbl'),m=id&&memById(id);if(h&&m&&inOne()&&!h.querySelector('button'))h.insertAdjacentHTML('beforeend',` <button type="button" class="btn sm" data-act="xgocls" data-id="${m.id}">📓 수업노트에서 열기</button>`)}catch(e){}return o};
 /* 수업노트에 생긴 회원 관리 기능은 회원 탭에서 가려요(수업노트와 연결된 기기에서만, 지우지는 않아요). 2026-12-25 대표님 승인 */
@@ -2787,7 +2792,7 @@ function nbHide(){if(ui.tab!=='mem'||!nbOn())return;const v=$('#view');if(!v)ret
  if(n&&!v.querySelector('#xnbh')){const g=v.querySelector('#xmg')||v.firstElementChild;if(g)g.insertAdjacentHTML('beforeend',`<div class="hint" id="xnbh" style="margin:8px 0 0;grid-column:1/-1;flex-basis:100%;width:100%">라카·홀딩·복귀 연락·횟수 축하·정보 확인·오늘 할 일은 📓 수업·회원에서 해요.${inOne()?' <button type="button" class="btn sm" data-act="xgoclsm">📓 열기</button>':''}</div>`)}}
 ACT.xgoclsm=()=>{try{window.parent.postMessage({nbf:1,go:'cls',act:'mem'},location.origin)}catch(e){}};
 const _rn=render;render=function(){const r=_rn.apply(this,arguments);try{nbHide()}catch(e){console.error(e)}return r};
-const st=document.createElement('style');st.textContent='/* 모양 통일: 수업노트 기준값 */.btn{border-radius:12px;font-weight:700}.btn.sm{border-radius:10px}.card,.xqb{border-radius:16px}.xqb em{background:#d92d20}#view.xone #xsg,#view.xone #xsall{display:none!important}.xnbro{background:var(--line,#e5e7eb)!important;opacity:.7}';document.head.appendChild(st);
+const st=document.createElement('style');st.textContent='/* 한 앱 안: 바깥 큰 카드 없이 바탕에 바로, 좌우 12px */body.xin #top{padding:12px 12px 6px}body.xin #view{margin:4px 12px 40px;padding:0;background:transparent;border:0;box-shadow:none;border-radius:0}body.xin #view .xqb:not(.on),body.xin #view .box,body.xin #view details.tg,body.xin #view .item{background:var(--bg)}body.xin #view .box{border:1px solid var(--line)}body.xin #note.xok{display:none}body.xin #tg{margin-left:auto}body.xin #note{margin-left:auto}body.xin #note:not(.xok)+#tg{margin-left:0}/* 모양 통일: 수업노트 기준값 */.btn{border-radius:12px;font-weight:700}.btn.sm{border-radius:10px}.card,.xqb{border-radius:16px}.xqb em{background:#d92d20}#view.xone #xsg,#view.xone #xsall{display:none!important}.xnbro{background:var(--line,#e5e7eb)!important;opacity:.7}';document.head.appendChild(st);
 })();
 /* ===== EXT57: 설정 화면을 그림 칸으로 — 칸을 누르면 그 내용만 아래에 보여요 (2026-12-25 대표님 요청) ===== */
 (function(){
