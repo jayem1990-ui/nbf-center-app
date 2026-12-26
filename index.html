@@ -2729,12 +2729,46 @@ window.addEventListener('message',e=>{const d=e.data;if(e.origin!==location.orig
   catch(e){try{D=JSON.parse(keep);save();render()}catch(x){}say('bak:fail')}return}
  else if(/^set:/.test(d.act||'')){const k=d.act.slice(4),R={goal:/운영/,price:/상품/,cal:/캘린더/,sin:/가져오기/,sout:/내보내기/,stat:/현황/,ver:/버전/,sync:/PC·핸드폰|기기/,bak:/백업/,nb:/수업노트/}[k];ui.tab='set';ui.sall=false;render();
   if(k==='txt'){if(ACT.xtpl)ACT.xtpl({dataset:{}});return}
+  if(k==='help'){ACT.xhelp();return}
   const s=R&&[...$$('#view details.xsec')].find(x=>R.test(x.dataset.t));if(s){const b=$('#xsg [data-act=xsk][data-t="'+s.dataset.t.replace(/"/g,'')+'"]');if(b)ACT.xsk(b)}render();scrollTo(0,0)}});
 /* 회원 하나로: 수업노트 회원 화면이 읽기 전용으로 보여 줄 값(남은 횟수·만기·미수)을 이 기기에만 적어 둬요.
    센터앱 화면과 같은 계산(remain·expiry·unpaid)이라 두 화면 숫자가 어긋나지 않아요. 이름·연락처는 넣지 않아요. */
 let sumT=0;const sumPut=()=>{clearTimeout(sumT);sumT=setTimeout(()=>{try{const m={};D.members.forEach(x=>{if(x.status==='종료'&&!x.nbid)return;const lp=payOnly(x).slice().sort((a,b)=>String(b.date).localeCompare(String(a.date)))[0];m[x.id]={r:remain(x),e:expiry(x)||'',u:unpaid(x)||0,nb:x.nbid||'',l:lp?{d:lp.date||'',c:+lp.count||0,a:+lp.amount||0}:null}});const j=JSON.stringify({v:1,at:new Date().toISOString(),m});if(localStorage.getItem('nbf_ctr_sum')!==j&&j.length<400000){const o=JSON.parse(localStorage.getItem('nbf_ctr_sum')||'null');if(!o||JSON.stringify(o.m)!==JSON.stringify(m))localStorage.setItem('nbf_ctr_sum',j)}}catch(e){}},700)};
 const oneSet=()=>{try{return inOne()&&window.parent.NBF_SET===1}catch(e){return false}};
 ACT.xgoset=()=>{try{window.parent.postMessage({nbf:1,go:'cls',act:'tab:set'},location.origin)}catch(e){}};
+/* 상담 → 등록도 수업노트를 거쳐요(2026-12-26 대표님 승인). 한 앱 화면 + 수업노트 연결이 있을 때만.
+   이름·연락처는 메시지에 싣지 않고 껍데기 변수(NBF_NEW)로만 넘기고, 넘긴 문의의 id·시각만 이 기기에 기억해요.
+   그 회원의 결제가 저장되면 문의를 '등록 완료'로 바꿔요. 연락처로 확인이 안 되면 묻고 바꿔요. */
+const LW='nbf_lead_wait',lwGet=()=>{try{const t=Date.now()-60*864e5;return (JSON.parse(localStorage.getItem(LW)||'[]')||[]).filter(x=>x&&x.id&&x.at>t)}catch(e){return []}},lwSet=a=>{try{localStorage.setItem(LW,JSON.stringify(a))}catch(e){}};
+const nm0=v=>String(v||'').replace(/\s+/g,'');
+const _lm56=ACT.leadMem;ACT.leadMem=function(b){const l=find(D.leads,b.dataset.id);
+ if(!l||!inOne()||!nbOn())return _lm56.apply(this,arguments);
+ const dg=digits(l.phone);if(D.members.some(x=>nm0(x.name)===nm0(l.name)||(dg.length>=9&&digits(x.phone)===dg)))return _lm56.apply(this,arguments);
+ lwSet(lwGet().filter(x=>x.id!==l.id).concat({id:l.id,at:Date.now()}));try{closeDlg()}catch(e){}
+ try{window.parent.NBF_NEW={name:l.name||'',phone:l.phone||''};window.parent.postMessage({nbf:1,go:'cls',act:'newmem'},location.origin)}catch(e){}};
+const _sp56=ACT.savePay;ACT.savePay=function(){const f=$('#dlg #f'),mid=f&&f.elements.mid&&f.elements.mid.value,n0=D.passes.length,r=_sp56.apply(this,arguments);
+ try{if(mid&&D.passes.length>n0){const m=memById(mid),w=lwGet();if(m&&w.length){const md=digits(m.phone);let ch=false;
+  w.slice().forEach(x=>{const l=find(D.leads,x.id);if(!l||['등록 완료','거절'].includes(l.status)){w.splice(w.indexOf(x),1);ch=true;return}
+   if(nm0(l.name)!==nm0(m.name))return;const ld=digits(l.phone);if(ld.length>=9&&md.length>=9&&ld!==md)return;
+   if(!(ld.length>=9&&ld===md)&&!confirm('상담 문의 「'+l.name+'」님이 방금 결제한 '+m.name+'님과 같은 분인가요?\n[확인] 문의를 등록 완료로 바꿔요'))return;
+   l.status='등록 완료';if(!m.source&&l.src)m.source=srcNorm(l.src);w.splice(w.indexOf(x),1);ch=true});
+  if(ch){lwSet(w);save();render()}}}}catch(e){}return r};
+/* 바뀐 내용·사용법 (2026-12-26 대표님 요청). 새로 바뀐 것이 생기면 NEWS 맨 위에 한 줄씩 더해요 */
+const NEWS=[['12/26','상담의 「등록·결제」가 수업노트 회원 등록 화면을 거쳐요. 결제를 저장하면 문의가 「등록 완료」로 바뀌어요.'],
+ ['12/26','결제 장부의 「회원 등록」 칸을 가렸어요. 새 회원은 회원 탭(수업노트)에서 등록해요. 가린 자리에서 다시 꺼낼 수 있어요.'],
+ ['12/26','수업노트에서 방금 등록한 회원의 「💰 결제」를 누르면 결제 창이 바로 열려요.'],
+ ['12/26','회원 화면(수업노트)에 남은 횟수·만기·미수가 같이 보여요.'],
+ ['12/26','백업이 하나로: 설정 → 백업·복원에서 한 번에 수업 기록과 매출 기록이 한 파일에 담겨요.'],
+ ['12/25','설정이 하나로: 더보기 → 설정에서 수업·매출 설정을 모두 열어요.'],
+ ['12/25','아래 메뉴가 하나로: 수업 · 일정 · 회원 · 매출 · 상담 · 더보기.']];
+const HOWTO=[['새 회원이 왔을 때','회원 탭 → 회원 등록 → 그 회원의 「💰 결제」 → 결제 저장'],
+ ['상담 문의에서 등록할 때','상담 탭 → 문의 카드의 「등록·결제」 → 회원 등록 → 「💰 결제」'],
+ ['재등록·추가 결제','매출 → 결제 장부에서 회원을 눌러 「결제」'],
+ ['미수금 받았을 때','매출 → 결제 장부 → 「💰 미수금」 → 회원 → 입금 처리'],
+ ['비용 적기','매출 → 오늘 화면의 「비용」 칸'],
+ ['백업','더보기 → 설정 → 백업·복원. 한 달에 한 번, 큰 정리 전에는 꼭 해 두세요.'],
+ ['새 폰·PC에서 쓰기','더보기 → 설정 → 기기 연동에서 연결 코드를 붙여 넣어요. 수업 쪽과 매출 쪽을 각각 한 번씩.']];
+ACT.xhelp=()=>{const li=(a,f)=>a.map(f).join('');openDlg(`<h2>🆕 바뀐 내용 · 사용법</h2><div id="xhelp" style="font-size:14px;line-height:1.6"><h3 style="margin:6px 0">자주 하는 일</h3>${li(HOWTO,x=>`<p style="margin:0 0 8px"><b>${esc(x[0])}</b><br><span class="mute">${esc(x[1])}</span></p>`)}<h3 style="margin:14px 0 6px">최근 바뀐 내용</h3>${li(NEWS,x=>`<p style="margin:0 0 8px"><span class="mute">${x[0]}</span> ${esc(x[1])}</p>`)}</div><div class="acts"><button class="btn" data-act="close" type="button">닫기</button></div>`,true)};
 /* 새 회원 등록은 수업노트 한 곳에서만(같은 사람이 두 번 생기지 않게). 연결된 기기에서만 가리고 지우지는 않아요. 2026-12-26 대표님 승인 */
 function regHide(){if(!nbOn())return;const v=$('#view');if(!v)return;const show=!!D.cfg.regShow;let n=0;v.querySelectorAll('[data-act=member]').forEach(b=>{if(b.dataset.id||b.closest('#cards,#dlg'))return;n++;if(show)return;b.style.display='none';b.dataset.nbh='1'});
  if(n&&ui.tab==='mem'&&!v.querySelector('#xnbr')){const h=v.querySelector('#xnbh');const t=`<div class="hint" id="xnbr" style="margin:8px 0 0;grid-column:1/-1;flex-basis:100%;width:100%">${show?'여기 「회원 등록」 칸을 다시 꺼내 둔 상태예요. 새 회원은 📓 수업노트에서 등록하는 쪽이 두 번 입력이 없어요. <button type="button" class="btn sm" data-act="xregt">다시 가리기</button>':`새 회원은 📓 수업노트에서 등록해요. 등록한 뒤 「💰 결제」를 누르면 여기로 넘어와요. ${inOne()?'<button type="button" class="btn sm" data-act="xnewmem">＋ 새 회원은 회원 탭에서</button> ':''}<button type="button" class="btn sm" data-act="xregt" style="opacity:.75">여기 등록 칸 다시 꺼내기</button>`}</div>`;if(h)h.insertAdjacentHTML('afterend',t);else{const g=v.querySelector('#xmg')||v.firstElementChild;if(g)g.insertAdjacentHTML('beforeend',t)}}}
@@ -2761,7 +2795,7 @@ function apply(){if(ui.tab!=='set')return;const v=$('#view');if(!v)return;const 
  const old=v.querySelector('.xqg.xtab');if(old&&old.id!=='xsg')old.remove();
  const all=!!ui.sall;if(!S.some(d=>d.dataset.t===ui.sk))ui.sk=(S.find(d=>/백업/.test(d.dataset.t))||S[0]).dataset.t;
  let g=v.querySelector('#xsg');if(!g){g=document.createElement('div');g.id='xsg';g.className='xqg xtab';v.prepend(g)}
- g.innerHTML=S.map(d=>{const m=meta(d.dataset.t);return `<button type="button" class="xqb${!all&&d.dataset.t===ui.sk?' on':''}" data-act="xsk" data-t="${esc(d.dataset.t)}" aria-label="${esc(m[2])}"${!all&&d.dataset.t===ui.sk?' aria-pressed="true"':''}><i>${m[1]}</i>${esc(m[2])}</button>`}).join('')+`<button type="button" class="xqb" data-act="xtpl" aria-label="문자 문구"><i>💬</i>문자 문구</button><button type="button" class="xqb" data-act="xmap" aria-label="기능 지도"><i>📖</i>기능 지도</button>`;
+ g.innerHTML=S.map(d=>{const m=meta(d.dataset.t);return `<button type="button" class="xqb${!all&&d.dataset.t===ui.sk?' on':''}" data-act="xsk" data-t="${esc(d.dataset.t)}" aria-label="${esc(m[2])}"${!all&&d.dataset.t===ui.sk?' aria-pressed="true"':''}><i>${m[1]}</i>${esc(m[2])}</button>`}).join('')+`<button type="button" class="xqb" data-act="xtpl" aria-label="문자 문구"><i>💬</i>문자 문구</button><button type="button" class="xqb" data-act="xmap" aria-label="기능 지도"><i>📖</i>기능 지도</button><button type="button" class="xqb" data-act="xhelp" aria-label="바뀐 내용·사용법"><i>🆕</i>바뀐 내용·사용법</button>`;
  v.classList.toggle('xs1',!all);S.forEach(d=>{const c=!all&&d.dataset.t===ui.sk;d.classList.toggle('cur',c);if(c)d.open=true});
  let b=v.querySelector('#xsall');if(!b){b=document.createElement('div');b.id='xsall';v.appendChild(b)}
  b.innerHTML=`<button type="button" class="btn sm" data-act="xsallt">${all?'▦ 칸으로 보기':'▤ 전체 펼쳐 보기 (예전 화면)'}</button>`}

@@ -40,9 +40,20 @@ ck('새 회원 결제 → 가져와서 회원을 만들고 결제 창',await sho
 await C().evaluate(()=>closeDlg());NBM=null;
 await C().evaluate(()=>{ui.tab='mem';render()});await N().evaluate(()=>{got.length=0});await C().evaluate(()=>document.querySelector('#xnbr [data-act=xnewmem]').click());await pg.waitForTimeout(400);
 ck('＋ 새 회원은 회원 탭에서 → 수업노트로 newmem',await shown()==='f_cls'&&await N().evaluate(()=>got.some(m=>m.act==='newmem'&&Object.keys(m).every(k=>['nbf','go','act','cid','nbid'].includes(k)))));
+// 상담 → 등록: 수업노트 회원 등록을 거쳐, 결제가 저장되면 문의가 등록 완료
+await C().evaluate(()=>{D.leads.push({id:'L8',name:'가상 문의',phone:'010-0000-8800',status:'상담 중',src:'네이버',date:today()},{id:'L9',name:'가상하나',phone:'',status:'상담 중',date:today()});save()});
+await N().evaluate(()=>{got.length=0});await C().evaluate(()=>ACT.leadMem({dataset:{id:'L8'}}));await pg.waitForTimeout(400);
+ck('등록·결제 → 수업노트 새 회원 화면으로(이름·연락처는 껍데기 변수로만)',await shown()==='f_cls'&&await pg.evaluate(()=>window.NBF_NEW&&window.NBF_NEW.name==='가상 문의'&&window.NBF_NEW.phone==='010-0000-8800')&&await N().evaluate(()=>got.some(m=>m.act==='newmem'&&!/가상|010/.test(JSON.stringify(m))))&&await C().evaluate(()=>!D.members.some(m=>/문의/.test(m.name))&&D.leads.find(l=>l.id==='L8').status==='상담 중'&&!/가상|010/.test(localStorage.getItem('nbf_lead_wait'))));
+NBM=[{id:'n1',name:'가상하나',cid:'a'},{id:'n77',name:'가상방금',phone:'010-0000-7700'},{id:'n88',name:'가상문의',phone:'010-0000-8800'}];await N().evaluate(()=>say({nbf:1,go:'ctr',act:'pay',nbid:'n88'}));await pg.waitForTimeout(1500);
+await C().evaluate(()=>{const E=$('#f').elements;E.count.value=10;E.amount.value=500000});await C().click('[data-act=savePay]');await pg.waitForTimeout(400);
+ck('결제 저장 → 문의가 등록 완료, 유입경로가 회원에 붙음',await C().evaluate(()=>{const m=D.members.find(x=>x.nbid==='n88');return !!m&&D.passes.some(p=>p.mids[0]===m.id)&&D.leads.find(l=>l.id==='L8').status==='등록 완료'&&m.source==='네이버'&&localStorage.getItem('nbf_lead_wait')==='[]'}),await C().evaluate(()=>JSON.stringify([D.leads.map(l=>l.status),localStorage.getItem('nbf_lead_wait'),document.querySelector('#err')&&document.querySelector('#err').textContent])));
+ck('이미 있는 회원의 문의는 예전처럼 센터앱에서 바로',await C().evaluate(()=>{closeDlg();ACT.leadMem({dataset:{id:'L9'}});const ok=dlg.open;closeDlg();return ok})&&await shown()==='f_ctr');
+NBM=null;
+await N().evaluate(()=>say({nbf:1,go:'ctr',act:'set:help'}));await pg.waitForTimeout(400);
+ck('set:help → 바뀐 내용·사용법 창',await shown()==='f_ctr'&&await C().evaluate(()=>{const h=document.querySelector('#dlg #xhelp');const ok=dlg.open&&!!h&&/새 회원이 왔을 때/.test(h.textContent)&&/최근 바뀐 내용/.test(h.textContent);closeDlg();return ok}));
 // 백업 하나로: 화면은 그대로, 내용은 껍데기 변수로만. 확인 창은 수업노트가 한 번만 띄우므로 센터앱은 묻지 않음
 await tap('mem');await C().evaluate(()=>{D.cfg.pin='1234';D.cfg.syncToken='SECRETTOK';delete D.cfg.lastBackup;save()});await N().evaluate(()=>{got.length=0;say({nbf:1,go:'ctr',act:'bak:get'})});await pg.waitForTimeout(500);
-ck('bak:get → 화면 안 바뀌고 백업·요약이 껍데기에 올라옴(토큰·연결 코드 없음)',await shown()==='f_cls'&&await on()==='mem'&&await pg.evaluate(()=>{const b=window.NBF_BAK,c=b&&b.ctr;return window.NBF_BK===1&&!!c&&c.members[0].name==='가상하나'&&!/FAKE|SECRETTOK/.test(JSON.stringify(b))&&b.sum==='회원 2명 · 결제 0건'})&&await N().evaluate(()=>got.some(m=>m.act==='bak:ready')));
+ck('bak:get → 화면 안 바뀌고 백업·요약이 껍데기에 올라옴(토큰·연결 코드 없음)',await shown()==='f_cls'&&await on()==='mem'&&await pg.evaluate(()=>{const b=window.NBF_BAK,c=b&&b.ctr;return window.NBF_BK===1&&!!c&&c.members[0].name==='가상하나'&&!/FAKE|SECRETTOK/.test(JSON.stringify(b))&&/^회원 \d+명 · 결제 1건$/.test(b.sum)})&&await N().evaluate(()=>got.some(m=>m.act==='bak:ready')));
 ck('파일이 만들어지기 전에는 백업 날짜를 안 찍음',await C().evaluate(()=>!D.cfg.lastBackup));await N().evaluate(()=>say({nbf:1,go:'ctr',act:'bak:ok'}));await pg.waitForTimeout(300);ck('bak:ok 뒤에 백업 날짜',await C().evaluate(()=>D.cfg.lastBackup===today()));
 let asked='';pg.on('dialog',d=>{asked=d.message()});
 await pg.evaluate(()=>{window.NBF_BAK={ctr:{members:[{id:'z',name:'가상복원',phone:'',status:'진행중'}],passes:[],lessons:[],leads:[],expenses:[],cfg:{goal:1234,pin:'9999'}}}});await N().evaluate(()=>{got.length=0;say({nbf:1,go:'ctr',act:'bak:put'})});await pg.waitForTimeout(500);
@@ -60,7 +71,7 @@ srv.close();
 // 설정: 그림 칸을 누르면 그 내용만
 {const p3=await pg.context().newPage();p3.on('pageerror',e=>errs.push(e.message));await p3.goto('file:///home/user/nbf-center-app/index.html');await p3.waitForTimeout(300);await p3.evaluate(()=>{D=defaults();save();ui.tab='set';render()});
 const vis=()=>p3.evaluate(()=>[...document.querySelectorAll('#view details.xsec')].filter(d=>d.offsetParent).map(d=>d.dataset.t));
-ck('설정 칸 12개, 처음엔 백업·복원만 보임',await p3.$$eval('#xsg .xqb',a=>a.length)===12&&(await vis()).join()==='백업·복원',await vis());
+ck('설정 칸 13개, 처음엔 백업·복원만 보임',await p3.$$eval('#xsg .xqb',a=>a.length)===13&&(await vis()).join()==='백업·복원',await vis());
 await p3.click('#xsg [data-act=xsk][aria-label="목표·운영"]');ck('칸을 누르면 그 내용만',(await vis()).join()==='운영 설정'&&await p3.evaluate(()=>!!document.querySelector('#view details.cur [data-act=saveCfg]')&&document.querySelector('#xsg .on').textContent.includes('목표·운영')),await vis());
 await p3.evaluate(()=>render());ck('다시 그려도 고른 칸 유지',(await vis()).join()==='운영 설정');
 await p3.click('[data-act=xsallt]');ck('전체 펼쳐 보기',(await vis()).length===10&&await p3.evaluate(()=>[...document.querySelectorAll('#view details.xsec')].every(d=>d.open)));
