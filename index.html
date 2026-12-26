@@ -2709,9 +2709,10 @@ g('xhold',b=>memById(b.dataset.id));g('xhopen',b=>memById(b.dataset.id));g('xlkf
 const inOne=()=>{try{return window.parent!==window&&window.parent.location.origin===location.origin&&/one\.html/.test(window.parent.location.pathname)}catch(e){return false}};
 window.addEventListener('message',e=>{const d=e.data;if(e.origin!==location.origin||e.source!==window.parent||!d||d.nbf!==1||d.go!=='ctr')return;
  const m=(d.cid&&memById(String(d.cid)))||(d.nbid&&D.members.find(x=>x.nbid===String(d.nbid)));
- if(!/^bak:/.test(d.act||''))try{closeDlg()}catch(x){}
+ if(!/^(bak|sum):/.test(d.act||''))try{closeDlg()}catch(x){}
  if(d.act==='pay'){if(m)payDlg(m.id);else{ui.tab='home';render();if(ACT.xnbnew&&d.nbid)ACT.xnbnew();else toast('센터앱에 아직 없는 회원이에요. 수업노트 새 회원 불러오기에서 넣어 주세요.')}}
  else if(d.act==='member'&&m){ui.tab='mem';render();memberDlg(m.id)}
+ else if(d.act==='sum:get'){/* 화면은 그대로 두고, 연동이 켜져 있으면 최신 기록을 받은 뒤 요약 값을 고쳐 써요 */const fin=()=>{try{sumPut()}catch(e){}};try{if(syncOn())Promise.resolve(pull()).then(fin,fin);else fin()}catch(e){fin()}return}
  else if(/^bak:/.test(d.act||'')){const P=window.parent,say=a=>{try{P.postMessage({nbf:1,go:'cls',act:a},location.origin)}catch(e){}};
   /* 백업 하나로: 내용은 메시지에 싣지 않고 껍데기(같은 주소)의 NBF_BAK 로만 넘겨요. 연결 코드·토큰은 넣지 않아요.
      확인 창은 수업노트가 양쪽 개수를 보여 주며 한 번만 띄워요(두 번이면 반쪽 복원이 생겨서). */
