@@ -52,7 +52,10 @@ ck('등록·결제 → 수업노트 새 회원 화면으로(이름·연락처는
 NBM=[{id:'n1',name:'가상하나',cid:'a'},{id:'n77',name:'가상방금',phone:'010-0000-7700'},{id:'n88',name:'가상문의',phone:'010-0000-8800'}];await N().evaluate(()=>say({nbf:1,go:'ctr',act:'pay',nbid:'n88'}));await pg.waitForTimeout(1500);
 await C().evaluate(()=>{const E=$('#f').elements;E.count.value=10;E.amount.value=500000});await C().click('[data-act=savePay]');await pg.waitForTimeout(400);
 ck('결제 저장 → 문의가 등록 완료, 유입경로가 회원에 붙음',await C().evaluate(()=>{const m=D.members.find(x=>x.nbid==='n88');return !!m&&D.passes.some(p=>p.mids[0]===m.id)&&D.leads.find(l=>l.id==='L8').status==='등록 완료'&&m.source==='네이버'&&localStorage.getItem('nbf_lead_wait')==='[]'}),await C().evaluate(()=>JSON.stringify([D.leads.map(l=>l.status),localStorage.getItem('nbf_lead_wait'),document.querySelector('#err')&&document.querySelector('#err').textContent])));
-ck('이미 있는 회원의 문의는 예전처럼 센터앱에서 바로',await C().evaluate(()=>{closeDlg();ACT.leadMem({dataset:{id:'L9'}});const ok=dlg.open;closeDlg();return ok})&&await shown()==='f_ctr');
+ck('저장 뒤 이어지는 창이 떠 있는 동안은 매출에 머묾',await shown()==='f_ctr'&&await C().evaluate(()=>dlg.open&&!/^결제/.test(dlg.querySelector('h2').textContent.trim())),await C().evaluate(()=>dlg.open&&dlg.querySelector('h2').textContent));
+await N().evaluate(()=>{got.length=0});await C().evaluate(()=>closeDlg());await pg.waitForTimeout(900);
+ck('그 창까지 닫으면 그 회원 화면으로',await shown()==='f_cls'&&await N().evaluate(()=>got.some(m=>m.act==='member'&&m.nbid==='n88')));
+ck('이미 있는 회원의 문의는 예전처럼 센터앱에서 바로',await C().evaluate(()=>{closeDlg();ACT.leadMem({dataset:{id:'L9'}});const ok=dlg.open;closeDlg();return ok}));
 NBM=null;
 await N().evaluate(()=>say({nbf:1,go:'ctr',act:'set:help'}));await pg.waitForTimeout(400);
 ck('set:help → 바뀐 내용·사용법 창',await shown()==='f_ctr'&&await C().evaluate(()=>{const h=document.querySelector('#dlg #xhelp');const ok=dlg.open&&!!h&&/새 회원이 왔을 때/.test(h.textContent)&&/최근 바뀐 내용/.test(h.textContent);closeDlg();return ok}));

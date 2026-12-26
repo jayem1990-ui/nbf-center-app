@@ -2710,7 +2710,7 @@ g('xhold',b=>memById(b.dataset.id));g('xhopen',b=>memById(b.dataset.id));g('xlkf
 const inOne=()=>{try{return window.parent!==window&&window.parent.location.origin===location.origin&&/one\.html/.test(window.parent.location.pathname)}catch(e){return false}};
 window.addEventListener('message',e=>{const d=e.data;if(e.origin!==location.origin||e.source!==window.parent||!d||d.nbf!==1||d.go!=='ctr')return;
  const m=(d.cid&&memById(String(d.cid)))||(d.nbid&&D.members.find(x=>x.nbid===String(d.nbid)));
- if(!/^(bak|sum):/.test(d.act||''))try{closeDlg()}catch(x){}
+ if(!/^(bak|sum):/.test(d.act||'')){backTo=null;try{closeDlg()}catch(x){}}
  if(d.act==='pay'){if(m){ui.tab='mem';render();payDlg(m.id);backArm(m)}else if(d.nbid&&window.xNbSync){/* 방금 수업노트에서 등록한 회원: 먼저 한 번 가져온 뒤 바로 결제 창까지 */
    const id=String(d.nbid);ui.tab='home';render();toast('수업노트에서 새 회원을 불러오는 중…');
    const hit=()=>{ui.tab='mem';const m2=D.members.find(x=>x.nbid===id);if(m2){render();payDlg(m2.id);backArm(m2);return true}if(window.xNbHas(id)){ACT.xnbadd({dataset:{id}});backArm(D.members.find(x=>x.nbid===id));return true}return false};
@@ -2735,8 +2735,9 @@ window.addEventListener('message',e=>{const d=e.data;if(e.origin!==location.orig
    센터앱 화면과 같은 계산(remain·expiry·unpaid)이라 두 화면 숫자가 어긋나지 않아요. 이름·연락처는 넣지 않아요. */
 let sumT=0;const sumNow=()=>{try{const m={};D.members.forEach(x=>{if(x.status==='종료'&&!x.nbid)return;const lp=payOnly(x).slice().sort((a,b)=>String(b.date).localeCompare(String(a.date)))[0];m[x.id]={r:remain(x),e:expiry(x)||'',u:unpaid(x)||0,nb:x.nbid||'',l:lp?{d:lp.date||'',c:+lp.count||0,a:+lp.amount||0}:null}});const j=JSON.stringify({v:1,at:new Date().toISOString(),m});if(localStorage.getItem('nbf_ctr_sum')!==j&&j.length<400000){const o=JSON.parse(localStorage.getItem('nbf_ctr_sum')||'null');if(!o||JSON.stringify(o.m)!==JSON.stringify(m))localStorage.setItem('nbf_ctr_sum',j)}}catch(e){}},sumPut=()=>{clearTimeout(sumT);sumT=setTimeout(sumNow,700)};
 /* 수업노트 회원 화면의 「💰 결제」로 넘어온 경우: 결제 창이 닫히면(저장·닫기) 요약 값을 바로 고쳐 쓰고 그 회원 화면으로 돌려보내요 */
-let backTo=null;const backArm=m=>{backTo=m&&dlg.open?{cid:m.id,nbid:m.nbid||''}:null};
-dlg.addEventListener('close',()=>{if(!backTo)return;const h=dlg.querySelector('h2');if(h&&/^결제/.test(h.textContent.trim()))backTo.seen=1;if(!backTo.seen)return;setTimeout(()=>{if(!backTo||dlg.open)return;const x=backTo;backTo=null;sumNow();if(!inOne()||!x.nbid)return;try{window.parent.postMessage({nbf:1,go:'cls',act:'member',cid:x.cid,nbid:x.nbid},location.origin)}catch(e){}},350)});
+let backTo=null;const payUp=()=>{const h=dlg.open&&dlg.querySelector('h2');return !!h&&/^결제/.test(h.textContent.trim())};
+const backArm=m=>{const b=backTo=m&&dlg.open?{cid:m.id,nbid:m.nbid||''}:null;if(!b)return;/* 결제 창이 실제로 뜬 것을 본 뒤부터 닫힘을 셉니다(저장 뒤 이어지는 창의 제목과 상관없이) */let n=0;const t=setInterval(()=>{if(backTo!==b||++n>50)return clearInterval(t);if(payUp()){b.seen=1;clearInterval(t)}},60);if(payUp())b.seen=1};
+dlg.addEventListener('close',()=>{const x=backTo;if(!x||!x.seen)return;setTimeout(()=>{if(backTo!==x||dlg.open)return;backTo=null;sumNow();if(!inOne()||!x.nbid)return;try{window.parent.postMessage({nbf:1,go:'cls',act:'member',cid:x.cid,nbid:x.nbid},location.origin)}catch(e){}},350)});
 const oneSet=()=>{try{return inOne()&&window.parent.NBF_SET===1}catch(e){return false}};
 ACT.xgoset=()=>{try{window.parent.postMessage({nbf:1,go:'cls',act:'tab:set'},location.origin)}catch(e){}};
 /* 상담 → 등록도 수업노트를 거쳐요(2026-12-26 대표님 승인). 한 앱 화면 + 수업노트 연결이 있을 때만.
