@@ -5,6 +5,7 @@ await pg.goto('file:///home/user/nbf-center-app/index.html');await pg.waitForTim
 await pg.evaluate(()=>{D=defaults();D.leads=[{id:'L1',name:'가상문의',phone:'',status:'상담 중',date:today()},{id:'L2',name:'가상둘',phone:'',status:'상담 중',date:today()},{id:'L3',name:'가상셋',phone:'',status:'상담 중',date:today()}];save();ui.tab='lead';render()});
 const open=id=>pg.evaluate(i=>ACT.xlog({dataset:{id:i}}),id),L=id=>pg.evaluate(i=>D.leads.find(l=>l.id===i),id);
 await open('L1');ck('상담 중일 때는 사유 줄이 안 보임',await pg.evaluate(()=>document.querySelector('#xrsn').hidden));
+ck('진행 중: 날짜 단추는 짧은 줄만 실제로 보임',await pg.evaluate(()=>!!$('#xnxa').offsetParent&&!$('#xnxb').offsetParent&&!$('#xrsn').offsetParent));
 await pg.selectOption('#xlst','거절');ck('거절로 바꾸면 사유 줄이 보임',await pg.evaluate(()=>!document.querySelector('#xrsn').hidden&&document.querySelectorAll('[data-act=xlr]').length===7));
 await pg.fill('#f [name=note]','군 입대로 계속하기 어려움');await pg.click('[data-act=xlogsave]');await pg.waitForTimeout(200);
 let l=await L('L1');ck('적은 말로 사유가 들어가고 묻지 않음',asked.length===0&&l.status==='거절'&&l.reason==='군 입대·학업'&&/사유: 군 입대·학업/.test(await pg.innerText('#toast')),JSON.stringify([asked,l.reason]));
@@ -16,7 +17,7 @@ ck('말로 짐작',await pg.evaluate(()=>[['너무 비싸대요','가격'],['야
 await pg.evaluate(()=>closeDlg());await open('L1');ck('다시 열면 고른 사유가 눌린 상태',await pg.evaluate(()=>{const x=document.querySelector('[data-act=xlr][aria-pressed=true]');return !!x&&x.dataset.v==='군 입대·학업'}));
 // 다시 연락할 날
 await pg.evaluate(()=>closeDlg());await open('L3');const def=await pg.evaluate(()=>$('#f').elements.next.value);
-await pg.selectOption('#xlst','거절');ck('거절로 바꾸면 손대지 않은 기본 날짜는 비고, 긴 간격 단추가 나옴',def===await pg.evaluate(()=>addD(today(),3))&&await pg.evaluate(()=>$('#f').elements.next.value===''&&!$('#xnxb').hidden&&$('#xnxa').hidden&&$('#xnxl').textContent==='다시 연락할 날'));
+await pg.selectOption('#xlst','거절');ck('거절로 바꾸면 손대지 않은 기본 날짜는 비고, 긴 간격 단추가 나옴',def===await pg.evaluate(()=>addD(today(),3))&&await pg.evaluate(()=>$('#f').elements.next.value===''&&!!$('#xnxb').offsetParent&&!$('#xnxa').offsetParent&&!!$('#xrsn').offsetParent&&$('#xnxl').textContent==='다시 연락할 날'));
 await pg.selectOption('#xlst','상담 중');ck('다시 상담 중으로 바꾸면 기본 날짜가 돌아옴',await pg.evaluate(()=>$('#f').elements.next.value===addD(today(),3)));
 await pg.selectOption('#xlst','거절');await pg.click('#xnxb [data-v="91"]');await pg.fill('#f [name=note]','그냥');await pg.click('[data-act=xlogsave]');await pg.waitForTimeout(200);
 l=await L('L3');ck('3개월 뒤로 저장',l.status==='거절'&&l.next===await pg.evaluate(()=>addD(today(),91)));
