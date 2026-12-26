@@ -14,4 +14,14 @@ await open('L3');await pg.selectOption('#xlst','거절');await pg.click('[data-a
 l=await L('L3');ck('둘 다 비었을 때만 묻고, 취소하면 저장 안 함',asked.length===1&&/위의 「사유」/.test(asked[0])&&l.status==='상담 중');
 ck('말로 짐작',await pg.evaluate(()=>[['너무 비싸대요','가격'],['야근이 많아서','시간·거리'],['다른 헬스장 등록','다른 센터 선택'],['부재중','연락 안 됨'],['그냥','기타'],['','']].every(([a,b])=>rsnGuess(a)===b)));
 await pg.evaluate(()=>closeDlg());await open('L1');ck('다시 열면 고른 사유가 눌린 상태',await pg.evaluate(()=>{const x=document.querySelector('[data-act=xlr][aria-pressed=true]');return !!x&&x.dataset.v==='군 입대·학업'}));
+// 다시 연락할 날
+await pg.evaluate(()=>closeDlg());await open('L3');const def=await pg.evaluate(()=>$('#f').elements.next.value);
+await pg.selectOption('#xlst','거절');ck('거절로 바꾸면 손대지 않은 기본 날짜는 비고, 긴 간격 단추가 나옴',def===await pg.evaluate(()=>addD(today(),3))&&await pg.evaluate(()=>$('#f').elements.next.value===''&&!$('#xnxb').hidden&&$('#xnxa').hidden&&$('#xnxl').textContent==='다시 연락할 날'));
+await pg.selectOption('#xlst','상담 중');ck('다시 상담 중으로 바꾸면 기본 날짜가 돌아옴',await pg.evaluate(()=>$('#f').elements.next.value===addD(today(),3)));
+await pg.selectOption('#xlst','거절');await pg.click('#xnxb [data-v="91"]');await pg.fill('#f [name=note]','그냥');await pg.click('[data-act=xlogsave]');await pg.waitForTimeout(200);
+l=await L('L3');ck('3개월 뒤로 저장',l.status==='거절'&&l.next===await pg.evaluate(()=>addD(today(),91)));
+ck('그날 전에는 안 보임',await pg.evaluate(()=>!document.querySelector('#xbackl')));
+await pg.evaluate(()=>{const y=addD(today(),-1);D.leads.find(l=>l.id==='L3').next=y;const o=D.leads.find(l=>l.id==='L2');o.log=[{d:addD(today(),-10),t:'통화',n:''}];o.next=addD(today(),-7);save();render()});
+ck('그날이 되면 상담 탭 위에, 기본 날짜가 그대로 저장된 지난 건은 빼고',await pg.evaluate(()=>{const b=document.querySelector('#xbackl');return !!b&&/1명/.test(b.textContent)&&/가상셋/.test(b.textContent)&&!/가상둘/.test(b.textContent)&&b.querySelectorAll('button').length===3}));
+await pg.click('#xbackl [data-act=xblater]');await pg.waitForTimeout(200);l=await L('L3');ck('다음에 → 날짜만 비우고 목록에서 내림',l.next===''&&l.status==='거절'&&await pg.evaluate(()=>!document.querySelector('#xbackl')));
 console.log('errors',JSON.stringify(errs),'fails',fails);await b.close()})();
