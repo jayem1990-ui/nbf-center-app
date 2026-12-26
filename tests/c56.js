@@ -34,13 +34,18 @@ await C().evaluate(()=>{closeDlg();ui.tab='mem';render();memberDlg('a')});ck('�
 await C().evaluate(()=>document.querySelector('#xnbl [data-act=xgocls]').click());await pg.waitForTimeout(700);
 ck('수업 쪽 회원으로 넘어가고 id만 전달',await shown()==='f_cls'&&await on()==='mem'&&await N().evaluate(()=>{const m=got[got.length-1];return !!m&&m.act==='member'&&m.cid==='a'&&m.nbid==='n1'&&Object.keys(m).sort().join()==='act,cid,go,nbf,nbid'}));
 await pg.evaluate(()=>window.postMessage({nbf:1,go:'ctr',act:'pay'},location.origin));await pg.waitForTimeout(300);ck('두 앱이 아닌 곳에서 온 메시지는 무시',await shown()==='f_cls');
-// 백업 하나로: 화면은 그대로, 내용은 껍데기 변수로만
-await tap('mem');await N().evaluate(()=>{got.length=0;say({nbf:1,go:'ctr',act:'bak:get'})});await pg.waitForTimeout(500);
-ck('bak:get → 화면 안 바뀌고 센터앱 백업이 껍데기에 올라옴',await shown()==='f_cls'&&await on()==='mem'&&await pg.evaluate(()=>{const c=window.NBF_BAK&&window.NBF_BAK.ctr;return !!c&&c.members.length===1&&c.members[0].name==='가상하나'&&!JSON.stringify(c).includes('FAKE')&&c.cfg.syncToken===undefined})&&await N().evaluate(()=>got.some(m=>m.act==='bak:ready')));
-pg.removeAllListeners('dialog');let asked='';pg.on('dialog',d=>{asked=d.message();d.accept()});
-await pg.evaluate(()=>{window.NBF_BAK={ctr:{members:[{id:'z',name:'가상복원',phone:'',status:'진행중'}],passes:[],lessons:[],leads:[],expenses:[],cfg:{goal:1234}}}});await N().evaluate(()=>{got.length=0;say({nbf:1,go:'ctr',act:'bak:put'})});await pg.waitForTimeout(500);
-ck('bak:put → 확인 창을 띄운 뒤 복원',/매출 기록 복원/.test(asked)&&await C().evaluate(()=>D.members.length===1&&D.members[0].name==='가상복원'&&D.cfg.goal===1234&&!!localStorage.getItem('nbf_snap_~rs'))&&await N().evaluate(()=>got.some(m=>m.act==='bak:done'))&&await shown()==='f_cls');
-await pg.evaluate(()=>{window.NBF_BAK={ctr:{nope:1}}});await N().evaluate(()=>{got.length=0;say({nbf:1,go:'ctr',act:'bak:put'})});await pg.waitForTimeout(300);ck('이상한 파일은 거절',await N().evaluate(()=>got.some(m=>m.act==='bak:fail'))&&await C().evaluate(()=>D.members[0].name==='가상복원'));
+// 백업 하나로: 화면은 그대로, 내용은 껍데기 변수로만. 확인 창은 수업노트가 한 번만 띄우므로 센터앱은 묻지 않음
+await tap('mem');await C().evaluate(()=>{D.cfg.pin='1234';D.cfg.syncToken='SECRETTOK';delete D.cfg.lastBackup;save()});await N().evaluate(()=>{got.length=0;say({nbf:1,go:'ctr',act:'bak:get'})});await pg.waitForTimeout(500);
+ck('bak:get → 화면 안 바뀌고 백업·요약이 껍데기에 올라옴(토큰·연결 코드 없음)',await shown()==='f_cls'&&await on()==='mem'&&await pg.evaluate(()=>{const b=window.NBF_BAK,c=b&&b.ctr;return window.NBF_BK===1&&!!c&&c.members[0].name==='가상하나'&&!/FAKE|SECRETTOK/.test(JSON.stringify(b))&&b.sum==='회원 1명 · 결제 0건'})&&await N().evaluate(()=>got.some(m=>m.act==='bak:ready')));
+ck('파일이 만들어지기 전에는 백업 날짜를 안 찍음',await C().evaluate(()=>!D.cfg.lastBackup));await N().evaluate(()=>say({nbf:1,go:'ctr',act:'bak:ok'}));await pg.waitForTimeout(300);ck('bak:ok 뒤에 백업 날짜',await C().evaluate(()=>D.cfg.lastBackup===today()));
+let asked='';pg.on('dialog',d=>{asked=d.message()});
+await pg.evaluate(()=>{window.NBF_BAK={ctr:{members:[{id:'z',name:'가상복원',phone:'',status:'진행중'}],passes:[],lessons:[],leads:[],expenses:[],cfg:{goal:1234,pin:'9999'}}}});await N().evaluate(()=>{got.length=0;say({nbf:1,go:'ctr',act:'bak:put'})});await pg.waitForTimeout(500);
+ck('bak:put → 묻지 않고 복원, 직전 내용 보관, 이 기기의 토큰·PIN 유지',asked===''&&await C().evaluate(()=>D.members.length===1&&D.members[0].name==='가상복원'&&D.cfg.goal===1234&&D.cfg.pin==='1234'&&D.cfg.syncToken==='SECRETTOK'&&/가상하나/.test(localStorage.getItem('nbf_snap_~prev')))&&await N().evaluate(()=>got.some(m=>m.act==='bak:done'))&&await shown()==='f_cls');
+await pg.evaluate(()=>{window.NBF_BAK={ctr:{nope:1}}});await N().evaluate(()=>{got.length=0;say({nbf:1,go:'ctr',act:'bak:put'})});await pg.waitForTimeout(300);ck('이상한 내용은 아무것도 안 바꾸고 거절',await N().evaluate(()=>got.some(m=>m.act==='bak:fail'))&&await C().evaluate(()=>D.members[0].name==='가상복원'));
+// 센터앱 단독 「백업 불러오기」에 합친 파일을 넣으면 매출 몫만
+{const p4=await ctx.newPage();p4.on('dialog',d=>d.accept());await p4.goto('file:///home/user/nbf-center-app/index.html');await p4.waitForTimeout(300);await p4.evaluate(()=>{D=defaults();save();ui.tab='set';ui.sall=true;render();document.querySelectorAll('details.xsec').forEach(d=>d.open=true)});
+await p4.setInputFiles('#rfile',{name:'one.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({app:'nbf-one-backup',v:1,at:'2026-01-01T00:00',cls:{members:[{id:'q',name:'수업쪽'}]},ctr:{members:[{id:'k',name:'가상합친',phone:'',status:'진행중'}],passes:[],lessons:[],leads:[]}}))});await p4.waitForTimeout(400);
+ck('합친 파일 → 매출 몫만 복원',await p4.evaluate(()=>D.members.length===1&&D.members[0].name==='가상합친'));await p4.close()}
 await tap('lead');await pg.reload();await pg.waitForTimeout(1200);ck('마지막에 본 칸으로 다시 열림',await on()==='lead'&&await pg.evaluate(()=>localStorage.getItem('nbf_one_tab'))==='lead');
 await pg.setViewportSize({width:320,height:640});ck('작은 폰에서 가로로 안 넘침',await pg.evaluate(()=>document.documentElement.scrollWidth<=320&&document.querySelector('#bar').scrollWidth<=320));
 srv.close();

@@ -778,7 +778,7 @@ document.addEventListener('change',e=>{const t=e.target;
   if(t.id==='tplsel'){const mm=memById(t.dataset.mid);$('#msg').innerHTML=esc(tplText(t.value,mm)).replace(/\n/g,'<br>');const a=$('#smsgo');if(a)a.href='sms:'+ph(mm)+'?body='+encodeURIComponent(tplText(t.value,mm));return}
   if(t.id==='mf'){ui.memF=t.value;$('#cards').innerHTML=cardsHTML();return}
   if(t.id==='msort'){ui.ms=t.value;$('#cards').innerHTML=cardsHTML();return}
-  if(t.id==='rfile'){const f=t.files[0];if(!f)return;f.text().then(s=>{try{const o=JSON.parse(s);if(!o.members||!o.passes)throw 0;if(!confirm('파일 내용: '+summ({members:o.members,passes:o.passes,lessons:o.lessons||[],leads:o.leads||[]})+'\n\n현재 데이터를 이 내용으로 바꿉니다. 계속할까요?'))return;const st=(D.cfg&&D.cfg.syncToken)||'';D={...defaults(),...o};['lib','routines','sessions'].forEach(k=>delete D[k]);D.cfg.syncToken=st;save();render();toast('복원했어요 → '+summ(D))}catch(x){toast('올바른 백업 파일이 아니에요.')}});return}
+  if(t.id==='rfile'){const f=t.files[0];if(!f)return;f.text().then(s=>{try{let o=JSON.parse(s);if(o&&o.app==='nbf-one-backup'&&o.ctr)o=o.ctr;if(!o.members||!o.passes)throw 0;if(!confirm('파일 내용: '+summ({members:o.members,passes:o.passes,lessons:o.lessons||[],leads:o.leads||[]})+'\n\n현재 데이터를 이 내용으로 바꿉니다. 계속할까요?'))return;const st=(D.cfg&&D.cfg.syncToken)||'';D={...defaults(),...o};['lib','routines','sessions'].forEach(k=>delete D[k]);D.cfg.syncToken=st;save();render();toast('복원했어요 → '+summ(D))}catch(x){toast('올바른 백업 파일이 아니에요.')}});return}
 });
 /* ===== EXT START (v13: 운영 보강 + 유입 분석) ===== */
 /* --- 공통 --- */
@@ -2712,12 +2712,15 @@ window.addEventListener('message',e=>{const d=e.data;if(e.origin!==location.orig
  if(!/^bak:/.test(d.act||''))try{closeDlg()}catch(x){}
  if(d.act==='pay'){if(m)payDlg(m.id);else{ui.tab='home';render();if(ACT.xnbnew&&d.nbid)ACT.xnbnew();else toast('센터앱에 아직 없는 회원이에요. 수업노트 새 회원 불러오기에서 넣어 주세요.')}}
  else if(d.act==='member'&&m){ui.tab='mem';render();memberDlg(m.id)}
- else if(d.act==='bak:get'||d.act==='bak:put'){const P=window.parent,say=a=>{try{P.postMessage({nbf:1,go:'cls',act:a},location.origin)}catch(e){}};
-  /* 백업 하나로: 내용은 메시지에 싣지 않고 껍데기(같은 주소)의 NBF_BAK 로만 넘겨요. 연결 코드·토큰은 넣지 않아요 */
-  if(d.act==='bak:get'){try{P.NBF_BAK=Object.assign(P.NBF_BAK||{},{ctr:JSON.parse(dataJson())});D.cfg.lastBackup=today();save();render();say('bak:ready')}catch(e){say('bak:fail')}return}
+ else if(/^bak:/.test(d.act||'')){const P=window.parent,say=a=>{try{P.postMessage({nbf:1,go:'cls',act:a},location.origin)}catch(e){}};
+  /* 백업 하나로: 내용은 메시지에 싣지 않고 껍데기(같은 주소)의 NBF_BAK 로만 넘겨요. 연결 코드·토큰은 넣지 않아요.
+     확인 창은 수업노트가 양쪽 개수를 보여 주며 한 번만 띄워요(두 번이면 반쪽 복원이 생겨서). */
+  if(d.act==='bak:get'){try{const o=JSON.parse(dataJson());if(o.cfg)delete o.cfg.syncToken;P.NBF_BAK=Object.assign(P.NBF_BAK||{},{ctr:o,sum:'회원 '+D.members.length+'명 · 결제 '+D.passes.length+'건'});say('bak:ready')}catch(e){say('bak:fail')}return}
+  if(d.act==='bak:ok'){D.cfg.lastBackup=today();save();render();return}
+  if(d.act!=='bak:put')return;
   const o=P.NBF_BAK&&P.NBF_BAK.ctr;if(!o||!Array.isArray(o.members)||!Array.isArray(o.passes)){say('bak:fail');return}
-  if(!confirm('매출 기록 복원\n파일 내용: '+summ({members:o.members,passes:o.passes,lessons:o.lessons||[],leads:o.leads||[]})+'\n\n지금 매출 기록을 이 내용으로 바꿉니다. 계속할까요?')){say('bak:no');return}
-  try{try{localStorage.setItem('nbf_snap_~rs',JSON.stringify(D))}catch(e){}const st=(D.cfg&&D.cfg.syncToken)||'';D={...defaults(),...JSON.parse(JSON.stringify(o))};['lib','routines','sessions'].forEach(k=>delete D[k]);D.cfg.syncToken=st;save();render();say('bak:done')}catch(e){say('bak:fail')}return}
+  const keep=JSON.stringify(D);try{localStorage.setItem('nbf_snap_~prev',keep);const st=(D.cfg&&D.cfg.syncToken)||'',pin=(D.cfg&&D.cfg.pin)||'';const n={...defaults(),...JSON.parse(JSON.stringify(o))};['lib','routines','sessions'].forEach(k=>delete n[k]);n.cfg={...defaults().cfg,...(n.cfg||{})};n.cfg.syncToken=st;if(pin)n.cfg.pin=pin;else delete n.cfg.pin;D=n;save();render();say('bak:done')}
+  catch(e){try{D=JSON.parse(keep);save();render()}catch(x){}say('bak:fail')}return}
  else if(/^set:/.test(d.act||'')){const k=d.act.slice(4),R={goal:/운영/,price:/상품/,cal:/캘린더/,sin:/가져오기/,sout:/내보내기/,stat:/현황/,ver:/버전/,sync:/PC·핸드폰|기기/,bak:/백업/,nb:/수업노트/}[k];ui.tab='set';ui.sall=false;render();
   if(k==='txt'){if(ACT.xtpl)ACT.xtpl({dataset:{}});return}
   const s=R&&[...$$('#view details.xsec')].find(x=>R.test(x.dataset.t));if(s){const b=$('#xsg [data-act=xsk][data-t="'+s.dataset.t.replace(/"/g,'')+'"]');if(b)ACT.xsk(b)}render();scrollTo(0,0)}});
