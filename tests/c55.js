@@ -46,7 +46,7 @@ ck('옮겨 오지 않은 회원(holds 없음)의 라카는 안 지움',await pg.
 await pg.evaluate(()=>{closeDlg();ui.tab='mem';render()});
 {const vis=()=>pg.evaluate(()=>[...document.querySelectorAll('#view button[data-act]')].filter(b=>!b.closest('#cards')&&b.offsetParent).map(b=>b.textContent.trim().replace(/\s+/g,' ')).join('|'));const T=await vis();
 ck('연결되면 겹치는 칸이 안 보임',!/오늘 할 일|정보 확인|복귀 연락|복귀 대상|홀딩|라카/.test(T),T);ck('돈·정리용 칸은 남음',!/회원 등록/.test(T)&&/재등록/.test(T)&&/미수/.test(T)&&/정보 점검/.test(T)&&/구성·만기/.test(T)&&/문자 문구/.test(T),T);
-ck('어디서 하는지 안내',/수업·회원에서 해요/.test(await pg.innerText('#view')));
+ck('어디서 하는지 안내',/회원 탭에서 해요/.test(await pg.innerText('#view')));
 const k=await pg.evaluate(()=>{const c=localStorage.getItem('nbf_nb_conn');localStorage.removeItem('nbf_nb_conn');render();return c});const T2=await vis();ck('연결 안 된 기기는 그대로 보임',/라카/.test(T2)&&/홀딩/.test(T2)&&/정보 확인/.test(T2),T2);await pg.evaluate(k=>{localStorage.setItem('nbf_nb_conn',k);render()},k)}
 // 수업노트 회원 화면용 요약 값(이 기기에만)
 await pg.evaluate(()=>{D.passes.find(p=>p.mids[0]==='a').unpaid=120000;save();render()});await pg.waitForTimeout(1000);
