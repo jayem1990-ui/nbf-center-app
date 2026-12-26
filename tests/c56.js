@@ -61,6 +61,16 @@ await N().evaluate(()=>say({nbf:1,go:'ctr',act:'set:help'}));await pg.waitForTim
 ck('set:help → 바뀐 내용·사용법 창',await shown()==='f_ctr'&&await C().evaluate(()=>{const h=document.querySelector('#dlg #xhelp');const ok=dlg.open&&!!h&&/새 회원이 왔을 때/.test(h.textContent)&&/최근 바뀐 내용/.test(h.textContent);closeDlg();return ok}));
 {const J=JSON.parse(require('fs').readFileSync('/home/user/nbf-center-app/news.json','utf8')),src=require('fs').readFileSync('/home/user/nbf-center-app/index.html','utf8');
 ck('news.json 형식·길이, 앱 기본 문구와 같음, 실제 이름·전화·금액 없음',J.v===1&&J.news.length>=8&&J.news.length<=30&&J.how.length>=5&&J.news.every(n=>/^\d{4}-\d\d-\d\d$/.test(n.d)&&n.t&&n.t.length<=60&&n.s.length<=300&&src.includes(n.s))&&J.how.every(h=>h.t&&Array.isArray(h.s)&&h.s.length&&src.includes(h.t))&&!/01\d-?\d{3,4}-?\d{4}|\d{2,3},\d{3}원/.test(JSON.stringify(J)))}
+// 연결 한 번으로: 값은 껍데기 변수로만, 이미 다른 곳에 연결된 기기는 안 바꿈
+await tap('mem');await N().evaluate(()=>{got.length=0;say({nbf:1,go:'ctr',act:'conn:get'})});await pg.waitForTimeout(400);
+ck('conn:get(연동 안 된 기기) → ctr 는 null, 화면 그대로',await shown()==='f_cls'&&await pg.evaluate(()=>window.NBF_CONN1===1&&window.NBF_CONN&&window.NBF_CONN.ctr===null)&&await N().evaluate(()=>got.some(m=>m.act==='conn:ready'&&Object.keys(m).length<=5)));
+await pg.evaluate(()=>{window.NBF_CONN={ctr:{u:'https://evil.example/x',t:'T'}}});await N().evaluate(()=>{got.length=0;say({nbf:1,go:'ctr',act:'conn:put'})});await pg.waitForTimeout(400);
+ck('conn:put 구글 스크립트 주소가 아니면 거절하고 변수는 비움',await N().evaluate(()=>got.some(m=>m.act==='conn:none'))&&await pg.evaluate(()=>window.NBF_CONN===null)&&await C().evaluate(()=>!SY.url));
+await C().evaluate(()=>{SY.url='https://script.google.com/macros/s/FAKE/exec';SY.token='TOK'});await pg.evaluate(()=>{window.NBF_CONN={ctr:{u:'https://script.google.com/macros/s/OTHER/exec',t:'T2'}}});await N().evaluate(()=>{got.length=0;say({nbf:1,go:'ctr',act:'conn:put'})});await pg.waitForTimeout(400);
+ck('이미 다른 곳에 연결된 기기는 안 바꿈(conn:diff)',await N().evaluate(()=>got.some(m=>m.act==='conn:diff'))&&await C().evaluate(()=>/FAKE/.test(SY.url)&&SY.token==='TOK'));
+await N().evaluate(()=>{got.length=0;say({nbf:1,go:'ctr',act:'conn:get'})});await pg.waitForTimeout(400);
+ck('conn:get(연동된 기기) → 값은 변수로만, 메시지에는 없음',await pg.evaluate(()=>window.NBF_CONN.ctr.t==='TOK')&&await N().evaluate(()=>got.length>0&&!/TOK|FAKE/.test(JSON.stringify(got))));
+await pg.evaluate(()=>{window.NBF_CONN=null});await C().evaluate(()=>{SY.url='';SY.token=''});
 // 백업 하나로: 화면은 그대로, 내용은 껍데기 변수로만. 확인 창은 수업노트가 한 번만 띄우므로 센터앱은 묻지 않음
 await tap('mem');await C().evaluate(()=>{D.cfg.pin='1234';D.cfg.syncToken='SECRETTOK';delete D.cfg.lastBackup;save()});await N().evaluate(()=>{got.length=0;say({nbf:1,go:'ctr',act:'bak:get'})});await pg.waitForTimeout(500);
 ck('bak:get → 화면 안 바뀌고 백업·요약이 껍데기에 올라옴(토큰·연결 코드 없음)',await shown()==='f_cls'&&await on()==='mem'&&await pg.evaluate(()=>{const b=window.NBF_BAK,c=b&&b.ctr;return window.NBF_BK===1&&!!c&&c.members[0].name==='가상하나'&&!/FAKE|SECRETTOK/.test(JSON.stringify(b))&&/^회원 \d+명 · 결제 1건$/.test(b.sum)})&&await N().evaluate(()=>got.some(m=>m.act==='bak:ready')));

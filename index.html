@@ -2710,7 +2710,7 @@ g('xhold',b=>memById(b.dataset.id));g('xhopen',b=>memById(b.dataset.id));g('xlkf
 const inOne=()=>{try{return window.parent!==window&&window.parent.location.origin===location.origin&&/one\.html/.test(window.parent.location.pathname)}catch(e){return false}};
 window.addEventListener('message',e=>{const d=e.data;if(e.origin!==location.origin||e.source!==window.parent||!d||d.nbf!==1||d.go!=='ctr')return;
  const m=(d.cid&&memById(String(d.cid)))||(d.nbid&&D.members.find(x=>x.nbid===String(d.nbid)));
- if(!/^(bak|sum):/.test(d.act||'')){backTo=null;try{closeDlg()}catch(x){}}
+ if(!/^(bak|sum|conn):/.test(d.act||'')){backTo=null;try{closeDlg()}catch(x){}}
  if(d.act==='pay'){if(m){ui.tab='mem';render();payDlg(m.id);backArm(m)}else if(d.nbid&&window.xNbSync){/* 방금 수업노트에서 등록한 회원: 먼저 한 번 가져온 뒤 바로 결제 창까지 */
    const id=String(d.nbid);ui.tab='home';render();toast('수업노트에서 새 회원을 불러오는 중…');
    const hit=()=>{ui.tab='mem';const m2=D.members.find(x=>x.nbid===id);if(m2){render();payDlg(m2.id);backArm(m2);return true}if(window.xNbHas(id)){ACT.xnbadd({dataset:{id}});backArm(D.members.find(x=>x.nbid===id));return true}return false};
@@ -2718,6 +2718,17 @@ window.addEventListener('message',e=>{const d=e.data;if(e.origin!==location.orig
   else{ui.tab='home';render();toast('센터앱에 아직 없는 회원이에요. 수업노트 새 회원 불러오기에서 넣어 주세요.')}}
  else if(d.act==='member'&&m){ui.tab='mem';render();memberDlg(m.id)}
  else if(d.act==='sum:get'){/* 화면은 그대로 두고, 연동이 켜져 있으면 최신 기록을 받은 뒤 요약 값을 고쳐 써요 */const fin=()=>{try{sumPut()}catch(e){}};try{if(syncOn())Promise.resolve(pull()).then(fin,fin);else fin()}catch(e){fin()}return}
+ else if(/^conn:/.test(d.act||'')){/* 연결 한 번으로(2026-12-26 대표님 승인): 수업노트 연결 코드에 매출 쪽 연결 값도 함께 담아요.
+   값은 메시지에 싣지 않고 껍데기 변수(NBF_CONN)로만 오가고, 읽는 즉시 비워요. 이미 다른 저장소에 연결된 기기는 바꾸지 않아요. */
+  const P=window.parent,say=a=>{try{P.postMessage({nbf:1,go:'cls',act:a},location.origin)}catch(e){}},okU=u=>/^https:\/\/script\.google\.com\/macros\/s\/.+\/exec/.test(u||'');
+  if(d.act==='conn:get'){try{P.NBF_CONN=Object.assign(P.NBF_CONN||{},{ctr:syncOn()?{u:SY.url,t:SY.token}:null});say('conn:ready')}catch(e){say('conn:fail')}return}
+  if(d.act!=='conn:put')return;
+  let c=null,n=null;try{const o=P.NBF_CONN||{};c=o.ctr;n=o.cls;P.NBF_CONN=null}catch(e){}
+  try{if(n&&okU(n.u)&&n.t&&!localStorage.getItem('nbf_nb_conn'))localStorage.setItem('nbf_nb_conn',JSON.stringify({u:n.u,t:n.t}))}catch(e){}
+  if(!c||!okU(c.u)||!c.t){say('conn:none');return}
+  if(syncOn()){say(SY.url===c.u&&SY.token===c.t?'conn:same':'conn:diff');return}
+  const hadTok=D.cfg.syncToken||'';SY.url=c.u;SY.token=c.t;SY.rev=0;SY.hash='';D.cfg.syncToken='';
+  api({action:'ping'}).then(r=>{if(!r||!r.ok){SY.url='';SY.token='';D.cfg.syncToken=hadTok;say('conn:fail');return}syncSave();save();render();say('conn:done');return pull()}).catch(()=>{SY.url='';SY.token='';D.cfg.syncToken=hadTok;say('conn:fail')});return}
  else if(/^bak:/.test(d.act||'')){const P=window.parent,say=a=>{try{P.postMessage({nbf:1,go:'cls',act:a},location.origin)}catch(e){}};
   /* 백업 하나로: 내용은 메시지에 싣지 않고 껍데기(같은 주소)의 NBF_BAK 로만 넘겨요. 연결 코드·토큰은 넣지 않아요.
      확인 창은 수업노트가 양쪽 개수를 보여 주며 한 번만 띄워요(두 번이면 반쪽 복원이 생겨서). */
