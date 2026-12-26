@@ -45,13 +45,16 @@ ck('옮겨 오지 않은 회원(holds 없음)의 라카는 안 지움',await pg.
 // 겹치는 회원 관리 칸 가리기 (연결된 기기에서만)
 await pg.evaluate(()=>{closeDlg();ui.tab='mem';render()});
 {const vis=()=>pg.evaluate(()=>[...document.querySelectorAll('#view button[data-act]')].filter(b=>!b.closest('#cards')&&b.offsetParent).map(b=>b.textContent.trim().replace(/\s+/g,' ')).join('|'));const T=await vis();
-ck('연결되면 겹치는 칸이 안 보임',!/오늘 할 일|정보 확인|복귀 연락|복귀 대상|홀딩|라카/.test(T),T);ck('돈·정리용 칸은 남음',/회원 등록/.test(T)&&/재등록/.test(T)&&/미수/.test(T)&&/정보 점검/.test(T)&&/구성·만기/.test(T)&&/문자 문구/.test(T),T);
+ck('연결되면 겹치는 칸이 안 보임',!/오늘 할 일|정보 확인|복귀 연락|복귀 대상|홀딩|라카/.test(T),T);ck('돈·정리용 칸은 남음',!/회원 등록/.test(T)&&/재등록/.test(T)&&/미수/.test(T)&&/정보 점검/.test(T)&&/구성·만기/.test(T)&&/문자 문구/.test(T),T);
 ck('어디서 하는지 안내',/수업·회원에서 해요/.test(await pg.innerText('#view')));
 const k=await pg.evaluate(()=>{const c=localStorage.getItem('nbf_nb_conn');localStorage.removeItem('nbf_nb_conn');render();return c});const T2=await vis();ck('연결 안 된 기기는 그대로 보임',/라카/.test(T2)&&/홀딩/.test(T2)&&/정보 확인/.test(T2),T2);await pg.evaluate(k=>{localStorage.setItem('nbf_nb_conn',k);render()},k)}
 // 수업노트 회원 화면용 요약 값(이 기기에만)
 await pg.evaluate(()=>{D.passes.find(p=>p.mids[0]==='a').unpaid=120000;save();render()});await pg.waitForTimeout(1000);
 ck('남은 횟수·만기·미수 요약이 화면 계산과 같고 이름·연락처는 없음',await pg.evaluate(()=>{const o=JSON.parse(localStorage.getItem('nbf_ctr_sum')),x=o.m.a,m=memById('a');return o.v===1&&x.r===remain(m)&&x.e===expiry(m)&&x.u===120000&&x.nb==='n1'&&x.l&&x.l.c===20&&x.l.a===1000000&&/^\d{4}-\d\d-\d\d$/.test(x.l.d)&&!/가상|010-/.test(JSON.stringify(o))}),await pg.evaluate(()=>localStorage.getItem('nbf_ctr_sum').slice(0,200)));
 ck('요약 값은 백업 데이터에 안 들어감',await pg.evaluate(()=>!('sum' in D)&&!/nbf_ctr_sum/.test(JSON.stringify(D))));
+// 새 회원 등록 칸: 수업노트와 연결된 기기에서만 가림
+ck('연결된 기기: 회원 등록 칸이 안 보이고 안내가 있음',await pg.evaluate(()=>{ui.tab='mem';render();const b=[...document.querySelectorAll('#view [data-act=member]')].filter(x=>!x.dataset.id&&!x.closest('#cards'));return b.length>0&&b.every(x=>!x.offsetParent)&&!!document.querySelector('#xnbr')}));
+ck('연결 안 된 기기: 회원 등록 칸 그대로',await pg.evaluate(()=>{const k=localStorage.getItem('nbf_nb_conn');localStorage.removeItem('nbf_nb_conn');ui.tab='mem';render();const ok=[...document.querySelectorAll('#view [data-act=member]')].some(x=>!x.dataset.id&&!x.closest('#cards')&&x.offsetParent)&&!document.querySelector('#xnbr');localStorage.setItem('nbf_nb_conn',k);render();return ok}));
 // 체험 수업은 완료로 잡지 않음
 await pg.evaluate(()=>{const t=today();D.lessons.push({id:'tr1',date:addD(t,-1),start:'10:00',len:50,kind:'1:1',mids:['a'],state:'booked'},{id:'tr2',date:addD(t,-1),start:'11:00',len:50,kind:'1:1',mids:['c'],state:'booked'});save()});
 SES=[{mid:'n1',date:await day(-1),trial:1},{mid:'n3',date:await day(-1)}];await sync();
