@@ -667,7 +667,7 @@ function syncHTML(){
 const SYNC_ACT={
  syncScript:()=>{const k=($('#sy_key')?.value||'').trim();if(k){D.cfg.syncToken=k;SY.token=k}else{if(!SY.token||D.cfg.syncToken)SY.token=newToken();D.cfg.syncToken=''}save();syncSave();const t=scriptText(SY.token);(navigator.clipboard?.writeText(t)||Promise.reject()).then(()=>toast('스크립트를 복사했어요. script.google.com에 붙여넣으세요.'),()=>openDlg(`<h2>스크립트 복사</h2><p class="sub">아래 내용을 모두 선택(Ctrl+A)해서 복사하세요.</p><textarea class="f" id="scr" readonly style="min-height:300px;font-family:monospace;font-size:12px">${esc(t)}</textarea><div class="acts"><button class="btn" data-act="close" type="button">닫기</button></div>`))},
  syncConnect:async()=>{const code=($('#sy_code')?.value||'').trim(),url=($('#sy_url')?.value||'').trim(),res=$('#syres');
-   const k=($('#sy_key')?.value||'').trim(),hadTok=D.cfg.syncToken||'';let u=url,t=SY.token;if(code){const o=b64d(code);if(!o||!o.u||!o.t){res.textContent='연결 코드가 올바르지 않아요.';return}u=o.u;t=o.t;D.cfg.syncToken=''}else if(k){D.cfg.syncToken=k;SY.token=k;t=k}
+   const k=($('#sy_key')?.value||'').trim(),hadTok=D.cfg.syncToken||'';let u=url,t=SY.token;if(code){if(/^\s*NBA1[.·]/i.test(code)){res.textContent='이 코드는 수업·매출을 한 번에 잇는 코드예요. 더보기 → 설정 → 기기 연동(수업노트 쪽)에 붙여 넣어 주세요.';return}const o=b64d(code);if(!o||!o.u||!o.t){res.textContent='연결 코드가 올바르지 않아요.';return}u=o.u;t=o.t;D.cfg.syncToken=''}else if(k){D.cfg.syncToken=k;SY.token=k;t=k}
    if(!/^https:\/\/script\.google\.com\/macros\/s\/.+\/exec/.test(u)){res.textContent='웹 앱 URL이 올바르지 않아요. “…/exec”로 끝나는 주소를 붙여넣으세요.';return}
    if(!t){res.textContent='먼저 “① 스크립트 복사”를 눌러 스크립트를 만드세요.';return}
    SY.url=u;SY.token=t;SY.rev=0;SY.hash='';res.textContent='연결 확인 중…';
@@ -2769,7 +2769,9 @@ const _sp56=ACT.savePay;ACT.savePay=function(){const f=$('#dlg #f'),mid=f&&f.ele
    l.status='등록 완료';if(!m.source&&l.src)m.source=srcNorm(l.src);w.splice(w.indexOf(x),1);ch=true});
   if(ch){lwSet(w);save();render()}}}}catch(e){}return r};
 /* 바뀐 내용·사용법 (2026-12-26 대표님 요청). 새로 바뀐 것이 생기면 NEWS 맨 위에 한 줄씩 더해요 */
-const NEWS=[['12/26','회원 화면의 「💰 결제」로 넘어와 결제를 저장하거나 닫으면 그 회원 화면으로 돌아가요. 매출 화면의 바깥 테두리를 없애 수업 화면과 같은 모양이 됐어요.'],
+const NEWS=[['12/26','새 기기 연결이 한 번으로: 설정 → 기기 연동의 연결 코드 하나로 수업·매출이 같이 이어져요. 코드는 두 기록의 열쇠이니 붙여 넣은 뒤 지워 주세요.'],
+ ['12/26','매출 화면의 백업 알림이 「두 앱 함께 백업」으로 이어져요.'],
+ ['12/26','회원 화면의 「💰 결제」로 넘어와 결제를 저장하거나 닫으면 그 회원 화면으로 돌아가요. 매출 화면의 바깥 테두리를 없애 수업 화면과 같은 모양이 됐어요.'],
  ['12/26','설정에 「🆕 바뀐 내용·사용법」 칸이 생겼어요. 단추·카드 모양을 수업 화면과 맞췄어요.'],
  ['12/26','상담의 「등록·결제」가 수업노트 회원 등록 화면을 거쳐요. 결제를 저장하면 문의가 「등록 완료」로 바뀌어요.'],
  ['12/26','결제 장부의 「회원 등록」 칸을 가렸어요. 새 회원은 회원 탭(수업노트)에서 등록해요. 가린 자리에서 다시 꺼낼 수 있어요.'],
@@ -2784,7 +2786,7 @@ const HOWTO=[['새 회원이 왔을 때','회원 탭 → 회원 등록 → 그 �
  ['미수금 받았을 때','매출 → 결제 장부 → 「💰 미수금」 → 회원 → 입금 처리'],
  ['비용 적기','매출 → 오늘 화면의 「🧾 비용 입력」'],
  ['백업','더보기 → 설정 → 백업·복원. 한 달에 한 번, 큰 정리 전에는 꼭 해 두세요.'],
- ['새 폰·PC에서 쓰기','더보기 → 설정 → 기기 연동에서 연결 코드를 붙여 넣어요. 수업 쪽과 매출 쪽을 각각 한 번씩.']];
+ ['새 폰·PC에서 쓰기','쓰던 기기: 더보기 → 설정 → 기기 연동 → 「📱 새 기기 연결 코드 복사」 → 새 기기: 같은 곳에 붙여 넣기. 한 번이면 수업·매출 둘 다 연결돼요.']];
 /* 문구는 news.json 한 곳에서 고쳐요(수업노트 설정 화면도 같은 파일을 읽어요). 못 읽으면 위의 기본 문구를 써요 */
 function helpDraw(N,H){const li=(a,f)=>a.map(f).join('');openDlg(`<h2>🆕 바뀐 내용 · 사용법</h2><div id="xhelp" style="font-size:14px;line-height:1.6"><h3 style="margin:6px 0">자주 하는 일</h3>${li(H,x=>`<p style="margin:0 0 8px"><b>${esc(x[0])}</b><br><span class="mute">${esc(x[1])}</span></p>`)}<h3 style="margin:14px 0 6px">최근 바뀐 내용</h3>${li(N,x=>`<p style="margin:0 0 8px"><span class="mute">${esc(x[0])}</span> ${esc(x[1])}</p>`)}</div><div class="acts"><button class="btn" data-act="close" type="button">닫기</button></div>`,true)}
 ACT.xhelp=()=>{helpDraw(NEWS,HOWTO);if(!/^https?:/.test(location.protocol))return;try{fetch('./news.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(o=>{if(!o||!Array.isArray(o.news)||!Array.isArray(o.how)||!$('#dlg #xhelp'))return;helpDraw(o.news.slice(0,30).map(x=>[String(x.d||'').slice(5).replace('-','/'),String(x.s||x.t||'')]),o.how.map(x=>[String(x.t||''),(x.s||[]).join(' → ')]))}).catch(()=>{})}catch(e){}};
