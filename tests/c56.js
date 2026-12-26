@@ -38,6 +38,8 @@ await pg.evaluate(()=>window.postMessage({nbf:1,go:'ctr',act:'pay'},location.ori
 NBM=[{id:'n1',name:'가상하나',cid:'a'},{id:'n77',name:'가상방금',phone:'010-0000-7700'}];await N().evaluate(()=>say({nbf:1,go:'ctr',act:'pay',nbid:'n77'}));await pg.waitForTimeout(1200);
 ck('새 회원 결제 → 가져와서 회원을 만들고 결제 창',await shown()==='f_ctr'&&await C().evaluate(()=>{const m=D.members.find(x=>x.nbid==='n77');return !!m&&m.name==='가상방금'&&m.phone==='010-0000-7700'&&dlg.open&&/결제/.test(dlg.querySelector('h2').textContent)&&D.members.filter(x=>x.name==='가상방금').length===1}));
 await C().evaluate(()=>closeDlg());NBM=null;
+await C().evaluate(()=>{ui.tab='mem';render()});await N().evaluate(()=>{got.length=0});await C().evaluate(()=>document.querySelector('#xnbr [data-act=xnewmem]').click());await pg.waitForTimeout(400);
+ck('＋ 새 회원은 회원 탭에서 → 수업노트로 newmem',await shown()==='f_cls'&&await N().evaluate(()=>got.some(m=>m.act==='newmem'&&Object.keys(m).every(k=>['nbf','go','act','cid','nbid'].includes(k)))));
 // 백업 하나로: 화면은 그대로, 내용은 껍데기 변수로만. 확인 창은 수업노트가 한 번만 띄우므로 센터앱은 묻지 않음
 await tap('mem');await C().evaluate(()=>{D.cfg.pin='1234';D.cfg.syncToken='SECRETTOK';delete D.cfg.lastBackup;save()});await N().evaluate(()=>{got.length=0;say({nbf:1,go:'ctr',act:'bak:get'})});await pg.waitForTimeout(500);
 ck('bak:get → 화면 안 바뀌고 백업·요약이 껍데기에 올라옴(토큰·연결 코드 없음)',await shown()==='f_cls'&&await on()==='mem'&&await pg.evaluate(()=>{const b=window.NBF_BAK,c=b&&b.ctr;return window.NBF_BK===1&&!!c&&c.members[0].name==='가상하나'&&!/FAKE|SECRETTOK/.test(JSON.stringify(b))&&b.sum==='회원 2명 · 결제 0건'})&&await N().evaluate(()=>got.some(m=>m.act==='bak:ready')));

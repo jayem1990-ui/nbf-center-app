@@ -54,6 +54,7 @@ ck('남은 횟수·만기·미수 요약이 화면 계산과 같고 이름·연�
 ck('요약 값은 백업 데이터에 안 들어감',await pg.evaluate(()=>!('sum' in D)&&!/nbf_ctr_sum/.test(JSON.stringify(D))));
 // 새 회원 등록 칸: 수업노트와 연결된 기기에서만 가림
 ck('연결된 기기: 회원 등록 칸이 안 보이고 안내가 있음',await pg.evaluate(()=>{ui.tab='mem';render();const b=[...document.querySelectorAll('#view [data-act=member]')].filter(x=>!x.dataset.id&&!x.closest('#cards'));return b.length>0&&b.every(x=>!x.offsetParent)&&!!document.querySelector('#xnbr')}));
+ck('다시 꺼내기 → 보임 → 다시 가리기',await pg.evaluate(()=>{const vis=()=>[...document.querySelectorAll('#view [data-act=member]')].some(x=>!x.dataset.id&&!x.closest('#cards')&&x.offsetParent);document.querySelector('#xnbr [data-act=xregt]').click();const a=vis();document.querySelector('#xnbr [data-act=xregt]').click();return a&&!vis()&&!D.cfg.regShow}));
 ck('연결 안 된 기기: 회원 등록 칸 그대로',await pg.evaluate(()=>{const k=localStorage.getItem('nbf_nb_conn');localStorage.removeItem('nbf_nb_conn');ui.tab='mem';render();const ok=[...document.querySelectorAll('#view [data-act=member]')].some(x=>!x.dataset.id&&!x.closest('#cards')&&x.offsetParent)&&!document.querySelector('#xnbr');localStorage.setItem('nbf_nb_conn',k);render();return ok}));
 // 체험 수업은 완료로 잡지 않음
 await pg.evaluate(()=>{const t=today();D.lessons.push({id:'tr1',date:addD(t,-1),start:'10:00',len:50,kind:'1:1',mids:['a'],state:'booked'},{id:'tr2',date:addD(t,-1),start:'11:00',len:50,kind:'1:1',mids:['c'],state:'booked'});save()});
