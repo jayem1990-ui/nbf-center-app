@@ -71,7 +71,8 @@ function paint(){dress('cls');dress('ctr');var k=keyOf()||cur;cur=k;[].forEach.c
  var sub=app==='ctr'&&k==='rev';document.body.classList.toggle('sub',sub);if(sub){var t=inner('ctr');[].forEach.call($('sub').children,function(b){b.setAttribute('aria-pressed',b.dataset.s===t?'true':'false')})}}
 function closeMore(){$('more').classList.remove('on');$('veil').classList.remove('on')}
 function openMore(){var h='',d=doc('cls');if(d)[].forEach.call(d.querySelectorAll(NAVQ.cls),function(b){var t=b.getAttribute('data-t');if(t==='cls'||t==='cal'||t==='mem')return;var n=b.cloneNode(true);[].forEach.call(n.querySelectorAll('i,.bdg,.badge,span'),function(x){x.remove()});var ic=(b.querySelector('i')||{}).textContent||'';h+='<button type="button" data-a="cls" data-t="'+t.replace(/[^a-z0-9_-]/gi,'')+'">'+ic.replace(/[<>&]/g,'')+' '+n.textContent.replace(/[<>&]/g,'').trim()+'</button>'});
- else h+='<button type="button" data-a="cls" data-t="set">⚙️ 설정</button>';$('more').innerHTML=h;$('more').classList.add('on');$('veil').classList.add('on')}
+ /* 매출·상담에서 시작하면 수업노트가 아직 안 열려 메뉴를 읽을 수 없어요(빈 문서). 그때도 기본 두 칸은 보여요 */
+ if(!h)h='<button type="button" data-a="cls" data-t="ex">📚 운동·루틴</button><button type="button" data-a="cls" data-t="set">⚙️ 설정</button>';$('more').innerHTML=h;$('more').classList.add('on');$('veil').classList.add('on')}
 $('bar').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;if(b.dataset.k==='more'){$('more').classList.contains('on')?closeMore():openMore();return}go(b.dataset.k)});
 $('sub').addEventListener('click',function(e){var b=e.target.closest('button');if(b)goRaw('ctr',b.dataset.s)});
 $('more').addEventListener('click',function(e){var b=e.target.closest('button');if(b)goRaw(b.dataset.a,b.dataset.t)});

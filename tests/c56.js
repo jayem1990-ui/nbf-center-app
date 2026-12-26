@@ -77,6 +77,11 @@ ck('이미 다른 곳에 연결된 기기는 안 바꿈(conn:diff)',await N().ev
 await N().evaluate(()=>{got.length=0;say({nbf:1,go:'ctr',act:'conn:get'})});await pg.waitForTimeout(400);
 ck('conn:get(연동된 기기) → 값은 변수로만, 메시지에는 없음',await pg.evaluate(()=>window.NBF_CONN.ctr.t==='TOK')&&await N().evaluate(()=>got.length>0&&!/TOK|FAKE/.test(JSON.stringify(got))));
 await pg.evaluate(()=>{window.NBF_CONN=null});await C().evaluate(()=>{SY.url='';SY.token=''});
+// 매출에서 시작(수업노트가 아직 안 열림)해도 더보기에 설정이 나오고 들어가짐
+{const p5=await ctx.newPage();await p5.goto(pg.url().replace(/#.*$/,'')+'#rev');await p5.waitForTimeout(900);
+const lazy=await p5.evaluate(()=>!document.querySelector('#f_cls').getAttribute('src'));await p5.click('#bar [data-k=more]');await p5.waitForTimeout(200);
+const btn=await p5.$$eval('#more button',a=>a.map(b=>b.dataset.t));ck('매출로 시작 → 더보기에 운동·설정',lazy&&btn.includes('set')&&btn.includes('ex'),JSON.stringify([lazy,btn]));
+await p5.click('#more [data-t=set]');await p5.waitForTimeout(1800);ck('설정으로 들어가짐',await p5.evaluate(()=>!document.querySelector('#f_cls').hidden&&document.querySelector('#f_cls').contentWindow.tab==='set'));await p5.close()}
 // 백업 하나로: 화면은 그대로, 내용은 껍데기 변수로만. 확인 창은 수업노트가 한 번만 띄우므로 센터앱은 묻지 않음
 await tap('mem');await C().evaluate(()=>{D.cfg.pin='1234';D.cfg.syncToken='SECRETTOK';delete D.cfg.lastBackup;save()});await N().evaluate(()=>{got.length=0;say({nbf:1,go:'ctr',act:'bak:get'})});await pg.waitForTimeout(500);
 ck('bak:get → 화면 안 바뀌고 백업·요약이 껍데기에 올라옴(토큰·연결 코드 없음)',await shown()==='f_cls'&&await on()==='mem'&&await pg.evaluate(()=>{const b=window.NBF_BAK,c=b&&b.ctr;return window.NBF_BK===1&&!!c&&c.members[0].name==='가상하나'&&!/FAKE|SECRETTOK/.test(JSON.stringify(b))&&/^회원 \d+명 · 결제 1건$/.test(b.sum)})&&await N().evaluate(()=>got.some(m=>m.act==='bak:ready')));
