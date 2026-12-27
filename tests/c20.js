@@ -8,7 +8,7 @@ await pg.evaluate(()=>{const t=today();D=defaults();D.cfg.open='00:00';D.cfg.clo
  D.lessons=[{id:'x1',date:addD(t,1),start:'10:00',len:50,kind:'1:1',mids:['a'],state:'booked'},{id:'x2',date:t,start:'00:00',len:50,kind:'1:1',mids:['b'],state:'booked'},{id:'x3',date:addD(t,2),start:'11:00',len:50,kind:'1:1',mids:['b'],state:'booked'}];
  for(let i=0;i<8;i++)D.lessons.push({id:'d'+i,date:addD(t,-20+i),start:'09:00',len:50,kind:'1:1',mids:['a'],state:'done'});
  D.leads=[{id:'l1',name:'문의자',phone:'010-7777-8888',status:'체험 예약',type:'신규',when:addD(t,1),created:t}];
- ui.tab='sched';ui.week=monday(t);render()});
+ ui.tab='sched';ui.week=monday(addD(t,1));render()});
 let T=await pg.innerText('#view');
 ck('주 요약 줄',/이 주 수업 \d+건/.test(T));
 ck('요일 헤더 건수',(await pg.$$('.dh .xc')).length>=2);
