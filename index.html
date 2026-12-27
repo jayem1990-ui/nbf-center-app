@@ -1672,26 +1672,31 @@ function xgWho(title){const map=D.cfg.gcalMap||{},key=title.trim();if(map[key]==
   for(const tk of toks){let c=act.filter(m=>m.name===tk);if(!c.length)c=D.members.filter(m=>m.name===tk);if(!c.length)c=act.filter(m=>m.name.length>2&&m.name.slice(1)===tk);if(!c.length&&tk.length>=2)c=act.filter(m=>m.name.includes(tk)&&tk.length>=2);
     if(c.length>1){amb=true;continue}if(c.length===1&&!ids.includes(c[0].id))ids.push(c[0].id)}
   if(amb&&!ids.length)return {ids:[],amb:true};return {ids}}
-function xgApply(evs){const r={add:0,upd:0,cancel:0,adopt:0,skip:0,same:0,zero:[],unm:[]},seen=new Set(),t=today(),cut=addD(t,60),un={};
+/* 2시간 넘는 일정은 이름이 있어도 수업인지 한 번 물어봄. 답은 D.cfg.gcalLong[제목]='ok'|'skip'. 답하기 전에는 새로 넣지 않고, 이미 있는 기록도 그대로 둠 */
+const XGL=120;
+function xgApply(evs){const r={add:0,upd:0,cancel:0,adopt:0,skip:0,same:0,zero:[],unm:[],long:[]},seen=new Set(),t=today(),cut=addD(t,60),un={},lg={},LA=D.cfg.gcalLong||{};
   evs.forEach(ev=>{if(ev.status==='cancelled')return;const tm=xgTime(ev);if(!tm)return;const title=(ev.summary||'').trim();if(!title)return;
     const w=xgWho(title);if(w.skip){r.skip++;return}
     if(!w.ids||!w.ids.length){if(!un[title])un[title]={title,n:0,first:tm.date+' '+tm.start};un[title].n++;return}
-    const mids=w.ids.slice(0,2),kind=mids.length>1?'2:1':'1:1';seen.add(ev.id);
+    const mids=w.ids.slice(0,2),kind=mids.length>1?'2:1':'1:1';
+    if(tm.len>XGL&&LA[title]!=='ok'){if(LA[title]==='skip'){r.skip++;return}const q=lg[title]=lg[title]||{title,n:0,len:tm.len,first:tm.date+' '+tm.start,who:mids.map(id=>(memById(id)||{}).name).join('·'),had:0};q.n++;seen.add(ev.id);if(D.lessons.some(x=>x.gid===ev.id&&x.state==='booked'))q.had++;return}
+    seen.add(ev.id);
     let l=D.lessons.find(x=>x.gid===ev.id);
     if(!l){const a=D.lessons.find(x=>!x.gid&&x.state!=='cancel'&&x.date===tm.date&&x.start===tm.start&&x.mids.length===mids.length&&mids.every(m=>x.mids.includes(m)));if(a){a.gid=ev.id;a.gsrc='gcal';r.adopt++;return}}
     if(l){if(l.state==='booked'&&(l.date!==tm.date||l.start!==tm.start||l.len!==tm.len||l.mids.join()!==mids.join())){Object.assign(l,{date:tm.date,start:tm.start,len:tm.len,mids,kind});r.upd++}else r.same++;return}
     D.lessons.push({id:uid(),date:tm.date,start:tm.start,len:tm.len,kind,mids,state:'booked',note:'',gid:ev.id,gsrc:'gcal'});r.add++;
     mids.forEach(id=>{const m=memById(id);if(m&&remain(m)<=0&&!r.zero.includes(m.name))r.zero.push(m.name)})});
   D.lessons.forEach(l=>{if(l.gsrc==='gcal'&&l.gid&&!seen.has(l.gid)&&l.state==='booked'&&l.date>=t&&l.date<=cut){l.state='cancel';r.cancel++}});
-  r.unm=Object.values(un);save();return r}
+  r.unm=Object.values(un);r.long=Object.values(lg);save();return r}
 async function xgSync(inter){if(XG.busy)return;if(!D.cfg.gcalId){if(inter)toast('설정에서 구글 캘린더를 먼저 연결해 주세요.');return}XG.busy=true;if(inter)toast('캘린더 확인 중…');
   try{const tok=await xgToken(),evs=await xgEvents(tok);XG.evs=evs;const r=xgApply(evs);D.cfg.gcalLast=new Date().toISOString();save();render();
-    if(inter||r.add||r.upd||r.cancel||r.unm.length)xgShow(r);}catch(e){if(inter)toast(e.message||'동기화에 실패했어요.')}finally{XG.busy=false}}
+    if(inter||r.add||r.upd||r.cancel||r.unm.length||r.long.length)xgShow(r);}catch(e){if(inter)toast(e.message||'동기화에 실패했어요.')}finally{XG.busy=false}}
 function xgShow(r){const act=D.members.filter(isActive).sort((a,b)=>a.name.localeCompare(b.name,'ko')),op=(sel)=>`<option value="">회원 선택</option>${act.map(m=>`<option value="${m.id}">${esc(m.name)}</option>`).join('')}`;
   openDlg(`<h2>📅 캘린더 동기화 결과</h2><div style="font-size:15px;line-height:1.8">새로 가져온 수업 <b>${r.add}</b>건 · 시간·회원이 바뀐 수업 <b>${r.upd}</b>건 · 캘린더에서 사라져 취소한 수업 <b>${r.cancel}</b>건<br><span class="mute" style="font-size:13px">이미 앱에 있던 수업과 연결 ${r.adopt}건 · 변화 없음 ${r.same}건 · 수업이 아닌 일정(상담·휴무 등) 건너뜀 ${r.skip}건</span></div>
   ${r.zero.length?`<div class="alert" style="margin-top:8px">잔여 횟수가 없는 회원의 수업이 들어왔어요: ${r.zero.map(esc).join(', ')}</div>`:''}
+  ${r.long.length?`<h3>수업이 맞나요? 2시간 넘는 일정 ${r.long.length}종</h3><p class="hint" style="margin-top:0">제목에 회원 이름이 있지만 너무 길어서 여쭤봐요. 한 번만 고르면 기억해요.</p>${r.long.map((q,i)=>`<div class="tg xpad" style="margin:0 0 8px"><b>${esc(q.title)}</b> <span class="mute" style="font-size:13px">${esc(q.who)} · ${q.len>=60?Math.floor(q.len/60)+'시간'+(q.len%60?' '+q.len%60+'분':''):q.len+'분'} · ${q.n}건 · 첫 일정 ${q.first}</span>${q.had?`<div class="hint">이미 수업으로 들어온 예정 ${q.had}건이 있어요. 「수업 아니에요」를 누르면 그 예정은 취소로 바뀌고, 횟수는 줄지 않아요.</div>`:''}<div class="acts" style="margin-top:6px"><button class="btn" data-act="xglong" data-i="${i}" data-v="ok" type="button">수업 맞아요</button><button class="btn pri" data-act="xglong" data-i="${i}" data-v="skip" type="button">수업 아니에요</button></div></div>`).join('')}`:''}
   ${r.unm.length?`<h3>회원을 못 찾은 일정 ${r.unm.length}종</h3><p class="hint" style="margin-top:0">제목에 회원 이름(성+이름 또는 이름만)이 있으면 자동으로 찾아요. 아래에서 한 번 연결하면 다음부터 자동이에요. 수업이 아니면 “건너뛰기”.</p>${r.unm.map((u,i)=>`<div class="tg xpad" style="margin:0 0 8px"><b>${esc(u.title)}</b> <span class="mute" style="font-size:12px">${u.n}건 · 첫 일정 ${u.first}</span><div class="two" style="margin:6px 0 0"><select class="f" data-xgt="${i}" data-s="1">${op()}<option value="skip">건너뛰기(수업 아님)</option></select><select class="f" data-xgt="${i}" data-s="2">${op()}</select></div></div>`).join('')}<div class="acts"><button class="btn pri" data-act="xgmap" type="button">연결 저장하고 다시 반영</button></div>`:''}
-  <div class="acts"><button class="btn" data-act="close" type="button">닫기</button></div>`);XG.un=r.unm}
+  <div class="acts"><button class="btn" data-act="close" type="button">닫기</button></div>`);XG.un=r.unm;XG.lg=r.long}
 const xgSetHtml=()=>{const c=D.cfg,lastT=c.gcalLast?new Date(c.gcalLast):null,mp=Object.keys(c.gcalMap||{}).length;
   return `<h2 style="margin-top:22px">📅 구글 캘린더 연동</h2><p class="sub">캘린더에 잡은 수업을 앱 일정으로 가져와요. <b>읽기만</b> 해서 캘린더는 바뀌지 않아요. 앱에서 따로 예약하지 않아도 돼요.</p>
   <div class="box"><label>OAuth 클라이언트 ID (아래 “처음 설정”에서 만들어요)</label><input class="f" id="xgid" value="${esc(c.gcalId||'')}" placeholder="123456-abc.apps.googleusercontent.com" autocomplete="off"><label>캘린더 (비우면 내 기본 캘린더)</label><input class="f" id="xgcal" value="${esc(c.gcalCal||'')}" placeholder="primary">
@@ -1711,7 +1716,8 @@ const _vsc18=vSched;vSched=function(){const h=_vsc18.apply(this,arguments);if(!D
 Object.assign(ACT,{
  xgsave:()=>{const id=($('#xgid')||{}).value||'';D.cfg.gcalId=id.trim();D.cfg.gcalCal=(($('#xgcal')||{}).value||'').trim();D.cfg.gcalAuto=!!($('#xgauto')||{}).checked;XG.tok='';save();render();toast('저장했어요.')},
  xgsync:()=>{const a=$('#xgid');if(a&&a.value.trim()&&a.value.trim()!==D.cfg.gcalId)ACT.xgsave();xgSync(true)},
- xgclear:()=>{if(!confirm('회원 이름 연결(제목→회원)을 모두 지울까요? 다음 동기화 때 다시 물어봐요.'))return;D.cfg.gcalMap={};save();render()},
+ xgclear:()=>{if(!confirm('회원 이름 연결(제목→회원)을 모두 지울까요? 다음 동기화 때 다시 물어봐요.'))return;D.cfg.gcalMap={};delete D.cfg.gcalLong;save();render()},
+ xglong:b=>{const q=(XG.lg||[])[+b.dataset.i];if(!q)return;(D.cfg.gcalLong=D.cfg.gcalLong||{})[q.title]=b.dataset.v;const r=xgApply(XG.evs||[]);save();render();xgShow(r)},
  xgmap:()=>{const m=D.cfg.gcalMap=D.cfg.gcalMap||{},un=XG.un||[];un.forEach((u,i)=>{const a=($(`select[data-xgt="${i}"][data-s="1"]`)||{}).value,b=($(`select[data-xgt="${i}"][data-s="2"]`)||{}).value;if(a==='skip')m[u.title]='skip';else if(a){m[u.title]=b&&b!==a?a+','+b:a}});
    const r=xgApply(XG.evs||[]);save();render();xgShow(r)}
 });
@@ -2775,7 +2781,7 @@ const _sp56=ACT.savePay;ACT.savePay=function(){const f=$('#dlg #f'),mid=f&&f.ele
    l.status='등록 완료';if(!m.source&&l.src)m.source=srcNorm(l.src);w.splice(w.indexOf(x),1);ch=true});
   if(ch){lwSet(w);save();render()}}}}catch(e){}return r};
 /* 바뀐 내용·사용법 (2026-12-26 대표님 요청). 새로 바뀐 것이 생기면 NEWS 맨 위에 한 줄씩 더해요 */
-const NEWS=[['12/26','거절·보류한 분도 「다시 연락할 날」(1개월~1년 뒤)을 정해 두면, 그날 상담 탭 맨 위 「📞 다시 연락하기로 한 분」에 나와요.'],
+const NEWS=[['12/28','구글 캘린더에서 2시간 넘는 일정은 수업인지 한 번 물어보고 넣어요. 회원 이름이 들어간 긴 일정이 수업으로 들어오지 않게 했어요.'],['12/26','거절·보류한 분도 「다시 연락할 날」(1개월~1년 뒤)을 정해 두면, 그날 상담 탭 맨 위 「📞 다시 연락하기로 한 분」에 나와요.'],
  ['12/26','상담 「연락 기록」에서 거절·보류 사유를 바로 고를 수 있어요. 안 골라도 「결과 한 줄」에 적은 말로 사유를 넣어 줘요.'],
  ['12/26','새 기기 연결이 한 번으로: 설정 → 기기 연동의 연결 코드 하나로 수업·매출이 같이 이어져요. 코드는 두 기록의 열쇠이니 붙여 넣은 뒤 지워 주세요.'],
  ['12/26','매출 화면의 백업 알림이 「두 앱 함께 백업」으로 이어져요.'],
