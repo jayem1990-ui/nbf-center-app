@@ -1683,7 +1683,9 @@ function xgApply(evs){const r={add:0,upd:0,cancel:0,adopt:0,skip:0,same:0,zero:[
     seen.add(ev.id);
     let l=D.lessons.find(x=>x.gid===ev.id);
     if(!l){const a=D.lessons.find(x=>!x.gid&&x.state!=='cancel'&&x.date===tm.date&&x.start===tm.start&&x.mids.length===mids.length&&mids.every(m=>x.mids.includes(m)));if(a){a.gid=ev.id;a.gsrc='gcal';r.adopt++;return}}
-    if(l){if(l.state==='booked'&&(l.date!==tm.date||l.start!==tm.start||l.len!==tm.len||l.mids.join()!==mids.join())){Object.assign(l,{date:tm.date,start:tm.start,len:tm.len,mids,kind});r.upd++}else r.same++;return}
+    if(l){if(l.state==='booked'&&(l.date!==tm.date||l.start!==tm.start||l.len!==tm.len||l.mids.join()!==mids.join())){Object.assign(l,{date:tm.date,start:tm.start,len:tm.len,mids,kind});r.upd++}
+      /* 취소로 적혔는데 구글에서 다른 날·시간으로 옮겨져 살아 있으면 새 자리의 예정으로. 같은 자리면 취소 그대로 */
+      else if(l.state==='cancel'&&(l.date!==tm.date||l.start!==tm.start)){Object.assign(l,{date:tm.date,start:tm.start,len:tm.len,mids,kind,state:'booked'});delete l.nbs;delete l.chk;r.upd++}else r.same++;return}
     D.lessons.push({id:uid(),date:tm.date,start:tm.start,len:tm.len,kind,mids,state:'booked',note:'',gid:ev.id,gsrc:'gcal'});r.add++;
     mids.forEach(id=>{const m=memById(id);if(m&&remain(m)<=0&&!r.zero.includes(m.name))r.zero.push(m.name)})});
   D.lessons.forEach(l=>{if(l.gsrc==='gcal'&&l.gid&&!seen.has(l.gid)&&l.state==='booked'&&l.date>=t&&l.date<=cut){l.state='cancel';r.cancel++}});
@@ -1712,7 +1714,7 @@ const xgSetHtml=()=>{const c=D.cfg,lastT=c.gcalLast?new Date(c.gcalLast):null,mp
   <p class="hint">“테스트” 상태라 일주일에 한 번쯤 허용 창이 다시 뜰 수 있어요. 캘린더 일정 제목에는 회원 이름을 적어 주세요(예: “김하나”, “하나”, “수민,민지”=2:1). 상담·휴무·점심 같은 단어가 들어간 일정은 수업에서 빼요.</p></details></div>`};
 const _vs18=vSet;vSet=function(){const h=_vs18.apply(this,arguments),m='<h2 style="margin-top:22px">백업·복원</h2>';return h.includes(m)?h.replace(m,xgSetHtml()+m):h+xgSetHtml()};
 const _vsc18=vSched;vSched=function(){const h=_vsc18.apply(this,arguments);if(!D.cfg.gcalId)return h;const l=D.cfg.gcalLast?new Date(D.cfg.gcalLast):null;
-  return h.replace('<div class="scroll"><div class="cal">',`<div class="chips" style="margin:6px 0"><button class="btn sm pri" data-act="xgsync" type="button">📅 캘린더 동기화</button><span class="mute" style="font-size:12px;align-self:center">${l?'마지막 '+(l.getMonth()+1)+'/'+l.getDate()+' '+xgP2(l.getHours())+':'+xgP2(l.getMinutes()):'아직 안 함'}</span></div><div class="scroll"><div class="cal">`)};
+  return h.replace('<div class="scroll"><div class="cal">',`<div class="chips" style="margin:6px 0"><button class="btn sm pri" data-act="xgsync" type="button">📅 캘린더 동기화</button><span class="mute" style="font-size:12px;align-self:center${l&&Date.now()-l>3*864e5?';color:var(--red);font-weight:700':''}">${l&&Date.now()-l>3*864e5?'⚠️ '+Math.floor((Date.now()-l)/864e5)+'일 동안 안 했어요 · ':''}${l?'마지막 '+(l.getMonth()+1)+'/'+l.getDate()+' '+xgP2(l.getHours())+':'+xgP2(l.getMinutes()):'아직 안 함'}</span></div><div class="scroll"><div class="cal">`)};
 Object.assign(ACT,{
  xgsave:()=>{const id=($('#xgid')||{}).value||'';D.cfg.gcalId=id.trim();D.cfg.gcalCal=(($('#xgcal')||{}).value||'').trim();D.cfg.gcalAuto=!!($('#xgauto')||{}).checked;XG.tok='';save();render();toast('저장했어요.')},
  xgsync:()=>{const a=$('#xgid');if(a&&a.value.trim()&&a.value.trim()!==D.cfg.gcalId)ACT.xgsave();xgSync(true)},
@@ -2781,7 +2783,7 @@ const _sp56=ACT.savePay;ACT.savePay=function(){const f=$('#dlg #f'),mid=f&&f.ele
    l.status='등록 완료';if(!m.source&&l.src)m.source=srcNorm(l.src);w.splice(w.indexOf(x),1);ch=true});
   if(ch){lwSet(w);save();render()}}}}catch(e){}return r};
 /* 바뀐 내용·사용법 (2026-12-26 대표님 요청). 새로 바뀐 것이 생기면 NEWS 맨 위에 한 줄씩 더해요 */
-const NEWS=[['12/28','구글 캘린더에서 2시간 넘는 일정은 수업인지 한 번 물어보고 넣어요. 회원 이름이 들어간 긴 일정이 수업으로 들어오지 않게 했어요.'],['12/26','거절·보류한 분도 「다시 연락할 날」(1개월~1년 뒤)을 정해 두면, 그날 상담 탭 맨 위 「📞 다시 연락하기로 한 분」에 나와요.'],
+const NEWS=[['12/28','취소로 적힌 수업을 구글 캘린더에서 다른 날로 옮기면 새 날짜에 예정으로 나와요. 캘린더 동기화를 3일 넘게 안 하면 일정 탭에 빨갛게 알려 드려요.'],['12/28','구글 캘린더에서 2시간 넘는 일정은 수업인지 한 번 물어보고 넣어요. 회원 이름이 들어간 긴 일정이 수업으로 들어오지 않게 했어요.'],['12/26','거절·보류한 분도 「다시 연락할 날」(1개월~1년 뒤)을 정해 두면, 그날 상담 탭 맨 위 「📞 다시 연락하기로 한 분」에 나와요.'],
  ['12/26','상담 「연락 기록」에서 거절·보류 사유를 바로 고를 수 있어요. 안 골라도 「결과 한 줄」에 적은 말로 사유를 넣어 줘요.'],
  ['12/26','새 기기 연결이 한 번으로: 설정 → 기기 연동의 연결 코드 하나로 수업·매출이 같이 이어져요. 코드는 두 기록의 열쇠이니 붙여 넣은 뒤 지워 주세요.'],
  ['12/26','매출 화면의 백업 알림이 「두 앱 함께 백업」으로 이어져요.'],
