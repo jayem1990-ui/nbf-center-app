@@ -1676,17 +1676,17 @@ function xgWho(title){const map=D.cfg.gcalMap||{},key=title.trim();if(map[key]==
 const XGL=120;
 function xgApply(evs){const r={add:0,upd:0,cancel:0,adopt:0,skip:0,same:0,zero:[],unm:[],long:[]},seen=new Set(),t=today(),cut=addD(t,60),un={},lg={},LA=D.cfg.gcalLong||{};
   evs.forEach(ev=>{if(ev.status==='cancelled')return;const tm=xgTime(ev);if(!tm)return;const title=(ev.summary||'').trim();if(!title)return;
-    const w=xgWho(title);if(w.skip){r.skip++;return}
+    if((D.cfg.gcalNo||{})[ev.id]){r.skip++;return}const w=xgWho(title);if(w.skip){r.skip++;return}
     if(!w.ids||!w.ids.length){if(!un[title])un[title]={title,n:0,first:tm.date+' '+tm.start};un[title].n++;return}
     const mids=w.ids.slice(0,2),kind=mids.length>1?'2:1':'1:1';
     if(tm.len>XGL&&LA[title]!=='ok'){if(LA[title]==='skip'){r.skip++;return}const q=lg[title]=lg[title]||{title,n:0,len:tm.len,first:tm.date+' '+tm.start,who:mids.map(id=>(memById(id)||{}).name).join('·'),had:0};q.n++;seen.add(ev.id);if(D.lessons.some(x=>x.gid===ev.id&&x.state==='booked'))q.had++;return}
     seen.add(ev.id);
-    let l=D.lessons.find(x=>x.gid===ev.id);
-    if(!l){const a=D.lessons.find(x=>!x.gid&&x.state!=='cancel'&&x.date===tm.date&&x.start===tm.start&&x.mids.length===mids.length&&mids.every(m=>x.mids.includes(m)));if(a){a.gid=ev.id;a.gsrc='gcal';r.adopt++;return}}
+    let l=D.lessons.find(x=>x.gid===ev.id);if(l)l.gt=title;
+    if(!l){const a=D.lessons.find(x=>!x.gid&&x.state!=='cancel'&&x.date===tm.date&&x.start===tm.start&&x.mids.length===mids.length&&mids.every(m=>x.mids.includes(m)));if(a){a.gid=ev.id;a.gsrc='gcal';a.gt=title;r.adopt++;return}}
     if(l){if(l.state==='booked'&&(l.date!==tm.date||l.start!==tm.start||l.len!==tm.len||l.mids.join()!==mids.join())){Object.assign(l,{date:tm.date,start:tm.start,len:tm.len,mids,kind});r.upd++}
       /* 취소로 적혔는데 구글에서 다른 날·시간으로 옮겨져 살아 있으면 새 자리의 예정으로. 같은 자리면 취소 그대로 */
       else if(l.state==='cancel'&&(l.date!==tm.date||l.start!==tm.start)){Object.assign(l,{date:tm.date,start:tm.start,len:tm.len,mids,kind,state:'booked'});delete l.nbs;delete l.chk;r.upd++}else r.same++;return}
-    D.lessons.push({id:uid(),date:tm.date,start:tm.start,len:tm.len,kind,mids,state:'booked',note:'',gid:ev.id,gsrc:'gcal'});r.add++;
+    D.lessons.push({id:uid(),date:tm.date,start:tm.start,len:tm.len,kind,mids,state:'booked',note:'',gid:ev.id,gsrc:'gcal',gt:title});r.add++;
     mids.forEach(id=>{const m=memById(id);if(m&&remain(m)<=0&&!r.zero.includes(m.name))r.zero.push(m.name)})});
   D.lessons.forEach(l=>{if(l.gsrc==='gcal'&&l.gid&&!seen.has(l.gid)&&l.state==='booked'&&l.date>=t&&l.date<=cut){l.state='cancel';r.cancel++}});
   r.unm=Object.values(un);r.long=Object.values(lg);save();return r}
@@ -1699,11 +1699,17 @@ function xgShow(r){const act=D.members.filter(isActive).sort((a,b)=>a.name.local
   ${r.long.length?`<h3>수업이 맞나요? 2시간 넘는 일정 ${r.long.length}종</h3><p class="hint" style="margin-top:0">제목에 회원 이름이 있지만 너무 길어서 여쭤봐요. 한 번만 고르면 기억해요.</p>${r.long.map((q,i)=>`<div class="tg xpad" style="margin:0 0 8px"><b>${esc(q.title)}</b> <span class="mute" style="font-size:13px">${esc(q.who)} · ${q.len>=60?Math.floor(q.len/60)+'시간'+(q.len%60?' '+q.len%60+'분':''):q.len+'분'} · ${q.n}건 · 첫 일정 ${q.first}</span>${q.had?`<div class="hint">이미 수업으로 들어온 예정 ${q.had}건이 있어요. 「수업 아니에요」를 누르면 그 예정은 취소로 바뀌고, 횟수는 줄지 않아요.</div>`:''}<div class="acts" style="margin-top:6px"><button class="btn" data-act="xglong" data-i="${i}" data-v="ok" type="button">수업 맞아요</button><button class="btn pri" data-act="xglong" data-i="${i}" data-v="skip" type="button">수업 아니에요</button></div></div>`).join('')}`:''}
   ${r.unm.length?`<h3>회원을 못 찾은 일정 ${r.unm.length}종</h3><p class="hint" style="margin-top:0">제목에 회원 이름(성+이름 또는 이름만)이 있으면 자동으로 찾아요. 아래에서 한 번 연결하면 다음부터 자동이에요. 수업이 아니면 “건너뛰기”.</p>${r.unm.map((u,i)=>`<div class="tg xpad" style="margin:0 0 8px"><b>${esc(u.title)}</b> <span class="mute" style="font-size:12px">${u.n}건 · 첫 일정 ${u.first}</span><div class="two" style="margin:6px 0 0"><select class="f" data-xgt="${i}" data-s="1">${op()}<option value="skip">건너뛰기(수업 아님)</option></select><select class="f" data-xgt="${i}" data-s="2">${op()}</select></div></div>`).join('')}<div class="acts"><button class="btn pri" data-act="xgmap" type="button">연결 저장하고 다시 반영</button></div>`:''}
   <div class="acts"><button class="btn" data-act="close" type="button">닫기</button></div>`);XG.un=r.unm;XG.lg=r.long}
+/* 수업 아닌 일정: 제목은 gcalMap·gcalLong의 'skip', 하나만이면 gcalNo[일정 id]={t,d} */
+const xgNos=()=>{const c=D.cfg,S=new Set();[c.gcalMap,c.gcalLong].forEach(o=>Object.keys(o||{}).forEach(k=>o[k]==='skip'&&S.add(k)));return [...[...S].map(k=>({k,t:k})),...Object.entries(c.gcalNo||{}).map(([g,o])=>({g,t:o.t,d:o.d}))]};
+const xgNoHtml=()=>{const L=xgNos();return L.length?`<details id="xgno" style="margin-top:10px"><summary style="padding:8px 0;cursor:pointer">🙈 수업이 아니라고 한 일정 ${L.length}개</summary>${L.map((x,i)=>`<div class="tg xpad" style="margin:0 0 8px;display:flex;gap:10px;align-items:center"><span style="flex:1;min-width:0;overflow-wrap:anywhere">${esc(x.t.length>50?x.t.slice(0,50)+'…':x.t)}${x.d?`<small class="mute" style="display:block">${fmtD(x.d)} 하나만</small>`:''}</span><button class="btn sm" data-act="xgback" data-i="${i}" type="button">다시 가져오기</button></div>`).join('')}</details>`:''};
+/* 제목이 회원 이름뿐이면 그 일정 하나만(다른 진짜 수업까지 빠지지 않게) */
+const xgOnly=l=>{let t=l.gt||'';l.mids.map(memById).filter(Boolean).forEach(m=>{[m.name,m.name.length>2?m.name.slice(1):''].filter(Boolean).forEach(n=>{t=t.split(n).join(' ')})});return !t.replace(/고정|수업|보강|변경|예약|회원|님|PT/gi,'').replace(/[\s\d,.\/·+&、，()\[\]:~-]/g,'')};
+const _lsNo=lessonDlg;lessonDlg=function(id){const o=_lsNo.apply(this,arguments);try{const l=find(D.lessons,id),a=$('#dlg .acts');if(l&&a&&l.gsrc==='gcal'&&l.state==='booked')a.insertAdjacentHTML('beforebegin',`<div class="chips" style="margin:6px 0"><button class="btn sm" data-act="xgnot" data-id="${esc(id)}" type="button">🙈 수업 아니에요</button></div>`)}catch(e){console.error(e)}return o};
 const xgSetHtml=()=>{const c=D.cfg,lastT=c.gcalLast?new Date(c.gcalLast):null,mp=Object.keys(c.gcalMap||{}).length;
   return `<h2 style="margin-top:22px">📅 구글 캘린더 연동</h2><p class="sub">캘린더에 잡은 수업을 앱 일정으로 가져와요. <b>읽기만</b> 해서 캘린더는 바뀌지 않아요. 앱에서 따로 예약하지 않아도 돼요.</p>
   <div class="box"><label>OAuth 클라이언트 ID (아래 “처음 설정”에서 만들어요)</label><input class="f" id="xgid" value="${esc(c.gcalId||'')}" placeholder="123456-abc.apps.googleusercontent.com" autocomplete="off"><label>캘린더 (비우면 내 기본 캘린더)</label><input class="f" id="xgcal" value="${esc(c.gcalCal||'')}" placeholder="primary">
   <label style="display:flex;gap:10px;align-items:center;color:var(--ink);font-size:15px;margin-top:10px"><input type="checkbox" id="xgauto" style="width:22px;height:22px"${c.gcalAuto?' checked':''}>앱을 열 때 자동으로 가져오기 시도</label>
-  <div class="acts"><button class="btn" data-act="xgsave" type="button" style="margin-left:0">저장</button><button class="btn pri" data-act="xgsync" type="button">📅 지금 동기화</button>${mp?`<button class="btn sm" data-act="xgclear" type="button">이름 연결 ${mp}개 초기화</button>`:''}</div>
+  <div class="acts"><button class="btn" data-act="xgsave" type="button" style="margin-left:0">저장</button><button class="btn pri" data-act="xgsync" type="button">📅 지금 동기화</button>${mp?`<button class="btn sm" data-act="xgclear" type="button">이름 연결 ${mp}개 초기화</button>`:''}</div>${xgNoHtml()}
   <p class="hint">${lastT?'마지막 동기화 '+(lastT.getMonth()+1)+'월 '+lastT.getDate()+'일 '+xgP2(lastT.getHours())+':'+xgP2(lastT.getMinutes()):'아직 동기화한 적이 없어요.'} · 오늘부터 60일 뒤까지의 일정을 봐요. 캘린더에서 옮기거나 지운 수업은 앱에도 반영돼요(완료·노쇼 처리한 수업은 그대로 둬요).</p>
   <details style="margin-top:6px"><summary style="font-weight:700;cursor:pointer">처음 설정 방법 (PC에서 10분, 한 번만)</summary><ol style="font-size:14px;line-height:1.8;padding-left:20px;margin:8px 0">
   <li>PC 크롬에서 <b>console.cloud.google.com</b> 접속 → 위쪽 프로젝트 선택 → <b>새 프로젝트</b>(이름 아무거나).</li>
@@ -1718,7 +1724,11 @@ const _vsc18=vSched;vSched=function(){const h=_vsc18.apply(this,arguments);if(!D
 Object.assign(ACT,{
  xgsave:()=>{const id=($('#xgid')||{}).value||'';D.cfg.gcalId=id.trim();D.cfg.gcalCal=(($('#xgcal')||{}).value||'').trim();D.cfg.gcalAuto=!!($('#xgauto')||{}).checked;XG.tok='';save();render();toast('저장했어요.')},
  xgsync:()=>{const a=$('#xgid');if(a&&a.value.trim()&&a.value.trim()!==D.cfg.gcalId)ACT.xgsave();xgSync(true)},
- xgclear:()=>{if(!confirm('회원 이름 연결(제목→회원)을 모두 지울까요? 다음 동기화 때 다시 물어봐요.'))return;D.cfg.gcalMap={};delete D.cfg.gcalLong;save();render()},
+ xgclear:()=>{if(!confirm('회원 이름 연결(제목→회원)을 모두 지울까요? 다음 동기화 때 다시 물어봐요.'))return;D.cfg.gcalMap={};delete D.cfg.gcalLong;delete D.cfg.gcalNo;save();render()},
+ xgnot:b=>{const l=find(D.lessons,b.dataset.id);if(!l||l.state!=='booked')return;if(!l.gt)return toast('먼저 「📅 캘린더 동기화」를 한 번 눌러 주세요.');const one=xgOnly(l),t=today(),L=D.lessons.filter(x=>x===l||(!one&&x.gsrc==='gcal'&&x.gt===l.gt&&x.date>=t&&(x.state==='booked'||x.state==='cancel')));
+  if(!confirm(`${one?'이 일정 하나를':'제목이 같은 앞으로의 일정 '+L.length+'개를'} 수업에서 뺄까요?\n횟수는 줄지 않고, 구글 캘린더에는 그대로 남아요.`))return;
+  if(one)(D.cfg.gcalNo=D.cfg.gcalNo||{})[l.gid]={t:l.gt,d:l.date};else(D.cfg.gcalMap=D.cfg.gcalMap||{})[l.gt.trim()]='skip';D.lessons=D.lessons.filter(x=>!L.includes(x));save();closeDlg();render();toast('수업에서 뺐어요. 설정의 구글 캘린더에서 되돌릴 수 있어요.')},
+ xgback:b=>{const x=xgNos()[+b.dataset.i],c=D.cfg;if(!x)return;if(x.g)delete c.gcalNo[x.g];else[c.gcalMap,c.gcalLong].forEach(o=>{if(o&&o[x.k]==='skip')delete o[x.k]});save();render();toast('다음 캘린더 동기화 때 다시 가져와요.')},
  xglong:b=>{const q=(XG.lg||[])[+b.dataset.i];if(!q)return;(D.cfg.gcalLong=D.cfg.gcalLong||{})[q.title]=b.dataset.v;const r=xgApply(XG.evs||[]);save();render();xgShow(r)},
  xgmap:()=>{const m=D.cfg.gcalMap=D.cfg.gcalMap||{},un=XG.un||[];un.forEach((u,i)=>{const a=($(`select[data-xgt="${i}"][data-s="1"]`)||{}).value,b=($(`select[data-xgt="${i}"][data-s="2"]`)||{}).value;if(a==='skip')m[u.title]='skip';else if(a){m[u.title]=b&&b!==a?a+','+b:a}});
    const r=xgApply(XG.evs||[]);save();render();xgShow(r)}
@@ -2783,7 +2793,7 @@ const _sp56=ACT.savePay;ACT.savePay=function(){const f=$('#dlg #f'),mid=f&&f.ele
    l.status='등록 완료';if(!m.source&&l.src)m.source=srcNorm(l.src);w.splice(w.indexOf(x),1);ch=true});
   if(ch){lwSet(w);save();render()}}}}catch(e){}return r};
 /* 바뀐 내용·사용법 (2026-12-26 대표님 요청). 새로 바뀐 것이 생기면 NEWS 맨 위에 한 줄씩 더해요 */
-const NEWS=[['12/28','취소로 적힌 수업을 구글 캘린더에서 다른 날로 옮기면 새 날짜에 예정으로 나와요. 캘린더 동기화를 3일 넘게 안 하면 일정 탭에 빨갛게 알려 드려요.'],['12/28','구글 캘린더에서 2시간 넘는 일정은 수업인지 한 번 물어보고 넣어요. 회원 이름이 들어간 긴 일정이 수업으로 들어오지 않게 했어요.'],['12/26','거절·보류한 분도 「다시 연락할 날」(1개월~1년 뒤)을 정해 두면, 그날 상담 탭 맨 위 「📞 다시 연락하기로 한 분」에 나와요.'],
+const NEWS=[['12/28','구글 캘린더에서 들어온 일정이 수업이 아니면, 일정에서 눌러 「🙈 수업 아니에요」로 빼요. 제목이 같은 일정은 한 번에 빠지고, 구글 캘린더에는 그대로 남아요.'],['12/28','취소로 적힌 수업을 구글 캘린더에서 다른 날로 옮기면 새 날짜에 예정으로 나와요. 캘린더 동기화를 3일 넘게 안 하면 일정 탭에 빨갛게 알려 드려요.'],['12/28','구글 캘린더에서 2시간 넘는 일정은 수업인지 한 번 물어보고 넣어요. 회원 이름이 들어간 긴 일정이 수업으로 들어오지 않게 했어요.'],['12/26','거절·보류한 분도 「다시 연락할 날」(1개월~1년 뒤)을 정해 두면, 그날 상담 탭 맨 위 「📞 다시 연락하기로 한 분」에 나와요.'],
  ['12/26','상담 「연락 기록」에서 거절·보류 사유를 바로 고를 수 있어요. 안 골라도 「결과 한 줄」에 적은 말로 사유를 넣어 줘요.'],
  ['12/26','새 기기 연결이 한 번으로: 설정 → 기기 연동의 연결 코드 하나로 수업·매출이 같이 이어져요. 코드는 두 기록의 열쇠이니 붙여 넣은 뒤 지워 주세요.'],
  ['12/26','매출 화면의 백업 알림이 「두 앱 함께 백업」으로 이어져요.'],
