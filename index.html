@@ -1009,7 +1009,7 @@ Object.assign(ACT,{
   if(D.lessons.some(x=>x.date===d&&x.state!=='cancel'&&x.start===l.start&&x.mids.join()===l.mids.join())){return toast('이미 같은 시간에 예약돼 있어요.')}
   D.lessons.push({id:uid(),date:d,start:l.start,len,kind:l.kind,mids:[...l.mids],state:'booked'});save();closeDlg();ui.week=monday(d);render();toast(`${fmtD(d)} ${l.start}에 예약했어요.`)}
 });
-document.addEventListener('input',e=>{if(e.target.id!=='msearch')return;const sel=$('select[name=m1]');if(!sel)return;const q=e.target.value.trim().toLowerCase(),cur=sel.value,all=D.members.filter(m=>isActive(m)||m.id===cur).sort((a,b)=>a.name.localeCompare(b.name,'ko')).filter(m=>!q||m.name.toLowerCase().includes(q)||String(m.phone||'').includes(q));
+document.addEventListener('input',e=>{if(e.target.id!=='msearch')return;const sel=$('select[name=m1]');if(!sel)return;const q=e.target.value.trim().toLowerCase(),cur=sel.value,all=D.members.filter(m=>isActive(m)||m.id===cur).sort((a,b)=>a.name.localeCompare(b.name,'ko')).filter(m=>!q||m.name.toLowerCase().includes(q)||choIn(m.name,q)||String(m.phone||'').includes(q));
   sel.innerHTML='<option value="">회원 선택'+(q?` (${all.length}명)`:'')+'</option>'+all.map(m=>`<option value="${m.id}"${m.id===cur?' selected':''}>${esc(m.name)}</option>`).join('');if(q&&all.length===1)sel.value=all[0].id});
 
 const _bk7=bookDlg;bookDlg=function(){_bk7.apply(this,arguments);try{document.activeElement&&document.activeElement.blur()}catch(e){}};
@@ -1305,7 +1305,7 @@ const _rend14=render;render=function(){_rend14.apply(this,arguments);try{xTrackS
 /* 목록 필터·정렬 */
 function xLeadList(list){
   const q=(ui.lq||'').trim().toLowerCase(),qd=q.replace(/\D/g,'');
-  if(q)list=list.filter(l=>(l.name||'').toLowerCase().includes(q)||(qd&&digits(l.phone).includes(qd))||(l.memo||'').toLowerCase().includes(q)||(l.src||'').toLowerCase().includes(q));
+  if(q)list=list.filter(l=>(l.name||'').toLowerCase().includes(q)||choIn(l.name,q)||(qd&&digits(l.phone).includes(qd))||(l.memo||'').toLowerCase().includes(q)||(l.src||'').toLowerCase().includes(q));
   if(ui.lsrc)list=list.filter(l=>(srcNorm?srcNorm(l.src||''):(l.src||''))===ui.lsrc||(l.src||'')===ui.lsrc);
   const pr={높음:0,보통:1,낮음:2},s=ui.lsort;
   list.sort((a,b)=>s==='new'?(b.created||'').localeCompare(a.created||''):s==='prob'?(pr[a.prob]??1)-(pr[b.prob]??1)||(a.next||'9999').localeCompare(b.next||'9999'):s==='amt'?(+b.amount||0)-(+a.amount||0):s==='stale'?(lLast(a)||a.created||'').localeCompare(lLast(b)||b.created||''):(a.next||'9999').localeCompare(b.next||'9999'));
@@ -1586,7 +1586,7 @@ function xPayChecks(S){const o=[];S.ps.forEach(p=>{if(p.type==='환불')return;i
 function xrvPay(mo){const t=today(),S=xrvD(mo),f=ui.rp;let L=S.ps.slice();
   const q=(f.q||'').trim().toLowerCase();
   if(f.t==='new')L=L.filter(p=>p.type==='신규');else if(f.t==='re')L=L.filter(p=>p.type==='재등록');else if(f.t==='rf')L=L.filter(p=>p.type==='환불');else if(f.t==='un')L=L.filter(p=>+p.unpaid>0);
-  if(f.m)L=L.filter(p=>(p.method||'')===f.m);if(q)L=L.filter(p=>(pname(p)+(p.product||'')+(p.memo||'')).toLowerCase().includes(q));
+  if(f.m)L=L.filter(p=>(p.method||'')===f.m);if(q)L=L.filter(p=>(pname(p)+(p.product||'')+(p.memo||'')).toLowerCase().includes(q)||choIn(pname(p),q));
   L.sort((a,b)=>f.s==='amt'?xA(b)-xA(a):f.s==='un'?(+b.unpaid||0)-(+a.unpaid||0):f.s==='name'?pname(a).localeCompare(pname(b),'ko'):b.date.localeCompare(a.date));
   const tot=L.reduce((s,p)=>s+xA(p),0),tun=L.reduce((s,p)=>s+(+p.unpaid||0),0),tfee=L.reduce((s,p)=>s+xA(p)*(p.method==='카드'?(+D.cfg.feeCard||0)/100:0),0);
   const meths=[...new Set(S.ps.map(p=>p.method).filter(Boolean))],chk=xPayChecks(S);
@@ -1748,6 +1748,8 @@ Object.assign(ACT,{xcalsz:()=>{D.cfg.calBig=!D.cfg.calBig;save();render()}});
 })();
 /* ===== EXT20: 회원 목록 개선 ===== */
 const xmFlt=(m,f)=>f==='all'||(f==='active'?isActive(m):f==='warn'?(m.status==='진행중'&&alertsOf(m).length>0):f==='back'?xComeback().includes(m):['unpaid','new'].includes(f)?x6Pass(m,f):m.status==='종료');
+/* 초성만 적어도 찾기 (ㅎㄱㄷ → 홍길동) */
+const choIn=(n,q)=>/^[ㄱ-ㅎ]+$/.test(q)&&xmCho(String(n||'')).includes(q);
 const xmCho=t=>[...t].map(c=>{const k=c.charCodeAt(0)-44032;return k>=0&&k<11172?'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ'[Math.floor(k/588)]:c}).join('');
 const xmNext=m=>{const t=today(),n=nowMin();return lsOf(m.id).filter(l=>l.state==='booked'&&l.mids.includes(m.id)&&(l.date>t||(l.date===t&&toM(l.start)>=n-60))).sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start))[0]};
 const xmTot=m=>{const ps=passesOf(m).filter(p=>p.type!=='환불').sort((a,b)=>b.date.localeCompare(a.date));return Math.max(remain(m),ps[0]?+ps[0].count||0:0,1)};
@@ -2374,7 +2376,7 @@ function xQuick(){const n={rn:xRnDue(),un:D.members.filter(m=>unpaid(m)>0).lengt
 (function(){
 const st=document.createElement('style');st.textContent='.xqg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.xqb{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:78px;padding:8px 2px;border:1px solid var(--line);border-radius:14px;background:transparent;color:var(--ink);font:inherit;font-size:13px;font-weight:700;cursor:pointer;word-break:keep-all;line-height:1.25}.xqb i{font-style:normal;font-size:24px;line-height:1}.xqb.on{background:var(--pri);border-color:var(--pri);color:#fff}.xqb em{position:absolute;top:5px;right:5px;min-width:20px;padding:1px 5px;border-radius:10px;background:#c0392b;color:#fff;font-style:normal;font-size:12px;line-height:18px;text-align:center}.xqb:active{transform:scale(.97)}@media(min-width:760px){.xqg{grid-template-columns:repeat(8,minmax(0,1fr))}#dlg .xqg{grid-template-columns:repeat(4,minmax(0,1fr))}}';document.head.appendChild(st);
 const dg=s=>String(s||'').replace(/\D/g,'');let hold=false;
-function look(q){q=q.trim().toLowerCase();if(!q)return [];const d=dg(q);return D.members.filter(m=>(m.name||'').toLowerCase().includes(q)||(d.length>=3&&dg(m.phone).includes(d))).sort((a,b)=>(a.status==='진행중'?0:1)-(b.status==='진행중'?0:1)||a.name.localeCompare(b.name,'ko'))}
+function look(q){q=q.trim().toLowerCase();if(!q)return [];const d=dg(q);return D.members.filter(m=>(m.name||'').toLowerCase().includes(q)||choIn(m.name,q)||(d.length>=3&&dg(m.phone).includes(d))).sort((a,b)=>(a.status==='진행중'?0:1)-(b.status==='진행중'?0:1)||a.name.localeCompare(b.name,'ko'))}
 function res(q){const o=$('#xhqr');if(!o)return;if(!q.trim()){o.innerHTML=hold?'<div class="hint" style="margin:0 0 10px">홀딩할 회원 이름을 적어 주세요.</div>':'';return}const L=look(q);
  o.innerHTML=L.length?`<div class="tg" style="margin:0 0 10px">${L.slice(0,6).map(m=>`<div class="it"><button type="button" class="b" data-act="${hold?'xhold':'member'}" data-id="${m.id}" style="background:none;border:0;padding:4px 0;font:inherit;color:inherit;text-align:left;cursor:pointer"><b>${esc(m.name)}</b><small>${m.status==='진행중'?'':esc(m.status)+' · '}잔여 ${remain(m)}회${expiry(m)?' · 만기 '+fmtD(expiry(m)):''}</small></button><div class="acts2">${hold?'':`<button class="btn sm" data-act="pay" data-mid="${m.id}" type="button">결제</button>${ph(m)?`<a class="btn sm" href="tel:${ph(m)}" aria-label="전화">📞</a>`:''}`}</div></div>`).join('')}${L.length>6?`<div class="it mute">외 ${L.length-6}명 · 이름을 더 적어 주세요.</div>`:''}</div>`:'<div class="hint" style="margin:0 0 10px">찾는 회원이 없어요.</div>'}
 document.addEventListener('input',e=>{if(e.target.id==='xhq')res(e.target.value)});
@@ -2795,7 +2797,7 @@ const _sp56=ACT.savePay;ACT.savePay=function(){const f=$('#dlg #f'),mid=f&&f.ele
    l.status='등록 완료';if(!m.source&&l.src)m.source=srcNorm(l.src);w.splice(w.indexOf(x),1);ch=true});
   if(ch){lwSet(w);save();render()}}}}catch(e){}return r};
 /* 바뀐 내용·사용법 (2026-12-26 대표님 요청). 새로 바뀐 것이 생기면 NEWS 맨 위에 한 줄씩 더해요 */
-const NEWS=[['12/29','잔여·만기·미수가 함께 걸린 회원이 있을 때 일정 화면이 옆으로 밀리던 것을 고쳤어요.'],['12/28','구글 캘린더에서 들어온 일정이 수업이 아니면, 일정에서 눌러 「🙈 수업 아니에요」로 빼요. 제목이 같은 일정은 한 번에 빠지고, 구글 캘린더에는 그대로 남아요.'],['12/28','취소로 적힌 수업을 구글 캘린더에서 다른 날로 옮기면 새 날짜에 예정으로 나와요. 캘린더 동기화를 3일 넘게 안 하면 일정 탭에 빨갛게 알려 드려요.'],['12/28','구글 캘린더에서 2시간 넘는 일정은 수업인지 한 번 물어보고 넣어요. 회원 이름이 들어간 긴 일정이 수업으로 들어오지 않게 했어요.'],['12/26','거절·보류한 분도 「다시 연락할 날」(1개월~1년 뒤)을 정해 두면, 그날 상담 탭 맨 위 「📞 다시 연락하기로 한 분」에 나와요.'],
+const NEWS=[['12/31','결제 등록에서 이름·초성(ㅎㄱㄷ)으로 회원을 찾고, 누르면 바로 결제 창이 열려요. 미수·잔여 1회·만기 임박 회원이 먼저 나와요.'],['12/31','상담 등록은 진행 상태를 단추로 고르고, 날짜 단추가 그 날짜 칸 바로 아래로 갔어요. 회원·상담·결제 찾기에 초성을 써도 돼요.'],['12/31','수업 메모를 적고 「완료」를 바로 눌러도 메모가 저장돼요.'],['12/29','잔여·만기·미수가 함께 걸린 회원이 있을 때 일정 화면이 옆으로 밀리던 것을 고쳤어요.'],['12/28','구글 캘린더에서 들어온 일정이 수업이 아니면, 일정에서 눌러 「🙈 수업 아니에요」로 빼요. 제목이 같은 일정은 한 번에 빠지고, 구글 캘린더에는 그대로 남아요.'],['12/28','취소로 적힌 수업을 구글 캘린더에서 다른 날로 옮기면 새 날짜에 예정으로 나와요. 캘린더 동기화를 3일 넘게 안 하면 일정 탭에 빨갛게 알려 드려요.'],['12/28','구글 캘린더에서 2시간 넘는 일정은 수업인지 한 번 물어보고 넣어요. 회원 이름이 들어간 긴 일정이 수업으로 들어오지 않게 했어요.'],['12/26','거절·보류한 분도 「다시 연락할 날」(1개월~1년 뒤)을 정해 두면, 그날 상담 탭 맨 위 「📞 다시 연락하기로 한 분」에 나와요.'],
  ['12/26','상담 「연락 기록」에서 거절·보류 사유를 바로 고를 수 있어요. 안 골라도 「결과 한 줄」에 적은 말로 사유를 넣어 줘요.'],
  ['12/26','새 기기 연결이 한 번으로: 설정 → 기기 연동의 연결 코드 하나로 수업·매출이 같이 이어져요. 코드는 두 기록의 열쇠이니 붙여 넣은 뒤 지워 주세요.'],
  ['12/26','매출 화면의 백업 알림이 「두 앱 함께 백업」으로 이어져요.'],
@@ -2862,6 +2864,34 @@ Object.assign(ACT,{xsk:b=>{ui.sall=false;ui.sk=b.dataset.t;apply();const d=$('#v
  xsallt:()=>{ui.sall=!ui.sall;apply();if(ui.sall)$$('#view details.xsec').forEach(d=>d.open=true);scrollTo(0,0)}});
 const _go=ACT.xsgo;ACT.xsgo=function(b){const t=b&&b.dataset&&b.dataset.t;const d=t&&[...$$('#view details.xsec')].find(x=>x.dataset.t===t||x.dataset.t.includes(t));if(ui.tab==='set'&&d){ui.sall=false;ui.sk=d.dataset.t;apply();return}const r=_go&&_go.apply(this,arguments);try{const d2=t&&[...$$('#view details.xsec')].find(x=>x.dataset.t===t||x.dataset.t.includes(t));if(d2){ui.sall=false;ui.sk=d2.dataset.t;apply()}}catch(e){}return r};
 const _r=render;render=function(){const r=_r.apply(this,arguments);try{apply()}catch(e){console.error(e)}return r};
+})();
+/* ===== EXT69: 결제 회원 고르기 · 상담 창 단추 · 적던 수업 메모 남기기 ===== */
+(function(){
+const tag=m=>{if(m.status!=='진행중')return m.status;const u=unpaid(m),r=remain(m),e=expiry(m),d=e?diff(today(),e):null;return u?'미수':r<=1?`잔여 ${r}회`:d!=null&&d<=7?(d<0?'만기 지남':d===0?'오늘 만기':`만기 D-${d}`):''};
+const lastD=m=>[...passesOf(m).map(p=>p.date),lastVisit(m)||''].sort().pop()||'';
+const btn=m=>{const t=tag(m);return `<button type="button" class="chipb" data-act="pyk" data-id="${m.id}">${esc(m.name)}${t?` <small class="${m.status==='진행중'?'warn':'mute'}">${t}</small>`:''}</button>`},box=(t,L)=>L.length?`<label>${t}</label><div class="chips">${L.map(btn).join('')}</div>`:'';
+function list(q){q=q.trim().toLowerCase();const dg=digits(q);
+ if(q){const L=D.members.filter(m=>(m.name||'').toLowerCase().includes(q)||choIn(m.name,q)||dg.length>=3&&digits(m.phone).includes(dg)).sort((a,b)=>(a.status==='진행중'?0:1)-(b.status==='진행중'?0:1)||a.name.localeCompare(b.name,'ko'));return L.length?box(L.length>20?`${L.length}명 중 20명 (더 적으면 줄어요)`:'찾은 회원',L.slice(0,20)):'<div class="empty">그 이름의 회원이 없어요.</div>'}
+ const A=D.members.filter(m=>m.status==='진행중'),w=m=>unpaid(m)?0:remain(m)<=1?1:2,U=A.filter(tag).sort((a,b)=>w(a)-w(b)||lastD(b).localeCompare(lastD(a))).slice(0,8),R=A.filter(m=>!U.includes(m)&&lastD(m)).sort((a,b)=>lastD(b).localeCompare(lastD(a))).slice(0,8);
+ return box('결제할 때가 된 회원',U)+box('최근 회원',R)||'<div class="empty">이름을 적어 찾아 주세요.</div>'}
+ACT.payAny=()=>{openDlg(`<h2>결제 등록</h2><p class="sub">회원을 누르면 바로 결제 창이 열려요.</p><form id="f" onsubmit="return false"><input class="f" id="pyq" type="search" placeholder="🔍 이름·초성(ㅎㄱㄷ)·전화번호" aria-label="회원 찾기" autocomplete="off"><div id="pyl">${list('')}</div><details class="xmore"><summary>전체 명단에서 고르기</summary><select class="f" name="m" aria-label="회원" style="margin-bottom:12px">${memOpts()}</select></details><p class="err" id="err"></p><div class="acts"><button class="btn" data-act="close" type="button">닫기</button></div></form>`);try{document.activeElement.blur()}catch(e){}};
+ACT.pyk=b=>{if(memById(b.dataset.id))payDlg(b.dataset.id)};
+document.addEventListener('input',e=>{if(e.target.id==='pyq')$('#pyl').innerHTML=list(e.target.value)});
+document.addEventListener('change',e=>{const s=e.target;if(s.name==='m'&&s.value&&$('#pyl')&&s.closest('#dlg'))payDlg(s.value)});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='pyq'&&!e.isComposing){const B=$$('#pyl [data-act=pyk]');if(e.target.value.trim()&&B.length===1)B[0].click()}});
+/* 상담 창: 진행 상태는 단추로, 유입경로 직접 적기는 「기타」일 때만, 날짜 단추는 그 칸 바로 아래 */
+const syn=f=>{const s=f.elements.status,v=f.elements.src,own=v.value.trim(),et=own==='기타'||!!own&&!SRC_LIST.includes(own);f.querySelectorAll('[data-act=ldst]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===s.value));v.style.display=et?'':'none';f.querySelectorAll('[data-chipf=src] [data-act=xchip]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===own||b.dataset.v==='기타'&&et))};
+const _ld=leadDlg;leadDlg=function(){const o=_ld.apply(this,arguments);try{const f=$('#dlg #f'),s=f&&f.elements.status,v=f&&f.elements.src;if(!s||!v||f.querySelector('#ldst'))return o;
+ s.style.display='none';s.insertAdjacentHTML('afterend',`<div class="chips" id="ldst">${[...s.options].map(x=>`<button type="button" class="chipb" data-act="ldst" data-v="${esc(x.value)}">${esc(x.value)}</button>`).join('')}</div>`);s.addEventListener('change',()=>syn(f));
+ const c=f.querySelector('[data-chipf=src]');if(c){const t=c.querySelector('span');if(t)t.style.display='none';v.before(c);v.placeholder='어디서 오셨는지 적어 주세요'}
+ [s,v].forEach(x=>{const r=x.closest('.three');if(r)r.style.display='block'});
+ ['next','when'].forEach(n=>{const d=f.querySelector(`[data-chipf="${n}"]`),e=f.elements[n];if(d&&e){d.classList.add('ldd');e.after(d)}});
+ syn(f)}catch(e){console.error(e)}return o};
+ACT.ldst=b=>{const s=$('#dlg #f').elements.status;s.value=b.dataset.v;s.dispatchEvent(new Event('change',{bubbles:true}))};
+const _xc=ACT.xchip;ACT.xchip=function(b){const r=_xc.apply(this,arguments),f=$('#dlg #f');if(f&&f.querySelector('#ldst')&&b.dataset.f==='src'){syn(f);const v=f.elements.src;if(b.dataset.v==='기타'){v.focus();v.select()}}return r};
+/* 메모를 적고 저장을 안 눌러도 완료·노쇼 때 같이 저장 */
+const _ls=ACT.lstate;ACT.lstate=function(b){const n=dlg.open&&$('#dlg #lnote'),l=n&&find(D.lessons,b.dataset.id);if(l&&n.value.trim()!==(l.note||''))l.note=n.value.trim();return _ls.apply(this,arguments)};
+const st=document.createElement('style');st.textContent='#pyl .chipb,#ldst .chipb{min-height:44px}#pyl .chips{gap:8px}#dlg #ldst{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}#dlg #ldst .chipb{padding:0 2px;font-size:14px;white-space:nowrap}.tg>h3.xcolh{background:transparent}.tg:not(.xcl)>h3.xcolh{padding-bottom:4px}#ldst .chipb[aria-pressed=true],[data-chipf=src] .chipb[aria-pressed=true]{background:var(--pri);border-color:var(--pri);color:#fff}#dlg .ldd{display:flex;flex-wrap:nowrap;gap:4px;margin:6px 0 0!important}#dlg .ldd .chipb{flex:1 1 0;min-width:0;white-space:nowrap;padding:2px 0!important;font-size:12.5px!important;min-height:36px!important}#dlg [data-chipf=src] .chipb{min-height:40px!important}';document.head.appendChild(st);
 })();
 /* ===== EXT5: 홈 카드 보이기/숨기기 ===== */
 const HC=[['🔑','라카 현황'],['🧭','이번 주 챙길 회원'],['🎉','횟수 달성 축하'],['💤','복귀 대상'],['🧹','데이터 점검'],['👥','회원 구성·만기 캘린더'],['🔥','연락 우선순위']];
