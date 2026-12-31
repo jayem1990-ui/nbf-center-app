@@ -1563,7 +1563,7 @@ const xrvD=mo=>{const ps=D.passes.filter(p=>p.date.slice(0,7)===mo),rev=ps.reduc
   fee=ps.reduce((s,p)=>s+xA(p)*(p.method==='카드'?(+D.cfg.feeCard||0)/100:0),0),ex=D.expenses.filter(e=>expV(e,mo)>0),hasRent=ex.some(e=>e.cat==='월세·관리비'),exs=ex.reduce((s,e)=>s+expV(e,mo),0),fixed=hasRent?0:(+D.cfg.fixed||0),cost=exs+fixed+fee;
   return {ps,rev,rf,rfs,gross:rev-rfs,un,fee,ex,exs,fixed,cost,profit:rev-cost,cash:rev-un}};
 const xPct=(a,b)=>b?Math.round(a/b*100)+'%':'-';
-const xRows=(a,tot)=>a.length?a.map(([k,v])=>`<div class="row"><span>${esc(k)}</span><div class="track"><div style="width:${tot>0?Math.max(0,Math.min(100,Math.round(v/tot*100))):0}%"></div></div><span class="n" style="text-align:right">${won(v)}${tot>0?' · '+Math.round(v/tot*100)+'%':''}</span></div>`).join(''):'<div class="empty">데이터가 없어요.</div>';
+const xRows=(a,tot)=>a.length?a.map(([k,v])=>`<div class="row wn"><span>${esc(k)}</span><div class="track"><div style="width:${tot>0?Math.max(0,Math.min(100,Math.round(v/tot*100))):0}%"></div></div><span class="n" style="text-align:right">${won(v)}${tot>0?' · '+Math.round(v/tot*100)+'%':''}</span></div>`).join(''):'<div class="empty">데이터가 없어요.</div>';
 const xGrp=(a,f,v)=>{const o={};a.forEach(x=>{const k=f(x)||'미기재';o[k]=(o[k]||0)+v(x)});return Object.entries(o).sort((a,b)=>b[1]-a[1])};
 const xKpi=(t,v,s,c)=>`<div class="fig ${c||''}"><span>${t}</span><b>${v}</b><span>${s||''}</span></div>`;
 function xrvNav(mo){const D1=xrvD(mo),n1=D1.ps.length,n2=D1.ex.length;
@@ -2797,7 +2797,7 @@ const _sp56=ACT.savePay;ACT.savePay=function(){const f=$('#dlg #f'),mid=f&&f.ele
    l.status='등록 완료';if(!m.source&&l.src)m.source=srcNorm(l.src);w.splice(w.indexOf(x),1);ch=true});
   if(ch){lwSet(w);save();render()}}}}catch(e){}return r};
 /* 바뀐 내용·사용법 (2026-12-26 대표님 요청). 새로 바뀐 것이 생기면 NEWS 맨 위에 한 줄씩 더해요 */
-const NEWS=[['12/31','결제 등록에서 이름·초성(ㅎㄱㄷ)으로 회원을 찾고, 누르면 바로 결제 창이 열려요. 미수·잔여 1회·만기 임박 회원이 먼저 나와요.'],['12/31','상담 등록은 진행 상태를 단추로 고르고, 날짜 단추가 그 날짜 칸 바로 아래로 갔어요. 회원·상담·결제 찾기에 초성을 써도 돼요.'],['12/31','수업 메모를 적고 「완료」를 바로 눌러도 메모가 저장돼요.'],['12/29','잔여·만기·미수가 함께 걸린 회원이 있을 때 일정 화면이 옆으로 밀리던 것을 고쳤어요.'],['12/28','구글 캘린더에서 들어온 일정이 수업이 아니면, 일정에서 눌러 「🙈 수업 아니에요」로 빼요. 제목이 같은 일정은 한 번에 빠지고, 구글 캘린더에는 그대로 남아요.'],['12/28','취소로 적힌 수업을 구글 캘린더에서 다른 날로 옮기면 새 날짜에 예정으로 나와요. 캘린더 동기화를 3일 넘게 안 하면 일정 탭에 빨갛게 알려 드려요.'],['12/28','구글 캘린더에서 2시간 넘는 일정은 수업인지 한 번 물어보고 넣어요. 회원 이름이 들어간 긴 일정이 수업으로 들어오지 않게 했어요.'],['12/26','거절·보류한 분도 「다시 연락할 날」(1개월~1년 뒤)을 정해 두면, 그날 상담 탭 맨 위 「📞 다시 연락하기로 한 분」에 나와요.'],
+const NEWS=[['12/31','결제 창의 구분·상품·결제수단이 단추로 바뀌어 한 번에 골라요. 금액이 쉼표와 「만원」 단위로도 나와 읽기 쉽고, 저장 바로 위에서 회원·횟수·금액을 한 번 더 볼 수 있어요.'],['12/31','비용 창의 분류를 단추로 고르고, 오늘·어제·그제 단추가 날짜 옆 한 줄로 갔어요.'],['12/31','결제 등록에서 이름·초성(ㅎㄱㄷ)으로 회원을 찾고, 누르면 바로 결제 창이 열려요. 미수·잔여 1회·만기 임박 회원이 먼저 나와요.'],['12/31','상담 등록은 진행 상태를 단추로 고르고, 날짜 단추가 그 날짜 칸 바로 아래로 갔어요. 회원·상담·결제 찾기에 초성을 써도 돼요.'],['12/31','수업 메모를 적고 「완료」를 바로 눌러도 메모가 저장돼요.'],['12/29','잔여·만기·미수가 함께 걸린 회원이 있을 때 일정 화면이 옆으로 밀리던 것을 고쳤어요.'],['12/28','구글 캘린더에서 들어온 일정이 수업이 아니면, 일정에서 눌러 「🙈 수업 아니에요」로 빼요. 제목이 같은 일정은 한 번에 빠지고, 구글 캘린더에는 그대로 남아요.'],['12/28','취소로 적힌 수업을 구글 캘린더에서 다른 날로 옮기면 새 날짜에 예정으로 나와요. 캘린더 동기화를 3일 넘게 안 하면 일정 탭에 빨갛게 알려 드려요.'],['12/28','구글 캘린더에서 2시간 넘는 일정은 수업인지 한 번 물어보고 넣어요. 회원 이름이 들어간 긴 일정이 수업으로 들어오지 않게 했어요.'],['12/26','거절·보류한 분도 「다시 연락할 날」(1개월~1년 뒤)을 정해 두면, 그날 상담 탭 맨 위 「📞 다시 연락하기로 한 분」에 나와요.'],
  ['12/26','상담 「연락 기록」에서 거절·보류 사유를 바로 고를 수 있어요. 안 골라도 「결과 한 줄」에 적은 말로 사유를 넣어 줘요.'],
  ['12/26','새 기기 연결이 한 번으로: 설정 → 기기 연동의 연결 코드 하나로 수업·매출이 같이 이어져요. 코드는 두 기록의 열쇠이니 붙여 넣은 뒤 지워 주세요.'],
  ['12/26','매출 화면의 백업 알림이 「두 앱 함께 백업」으로 이어져요.'],
@@ -2892,6 +2892,34 @@ const _xc=ACT.xchip;ACT.xchip=function(b){const r=_xc.apply(this,arguments),f=$(
 /* 메모를 적고 저장을 안 눌러도 완료·노쇼 때 같이 저장 */
 const _ls=ACT.lstate;ACT.lstate=function(b){const n=dlg.open&&$('#dlg #lnote'),l=n&&find(D.lessons,b.dataset.id);if(l&&n.value.trim()!==(l.note||''))l.note=n.value.trim();return _ls.apply(this,arguments)};
 const st=document.createElement('style');st.textContent='#pyl .chipb,#ldst .chipb{min-height:44px}#pyl .chips{gap:8px}#dlg #ldst{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}#dlg #ldst .chipb{padding:0 2px;font-size:14px;white-space:nowrap}.tg>h3.xcolh{background:transparent}.tg:not(.xcl)>h3.xcolh{padding-bottom:4px}#ldst .chipb[aria-pressed=true],[data-chipf=src] .chipb[aria-pressed=true]{background:var(--pri);border-color:var(--pri);color:#fff}#dlg .ldd{display:flex;flex-wrap:nowrap;gap:4px;margin:6px 0 0!important}#dlg .ldd .chipb{flex:1 1 0;min-width:0;white-space:nowrap;padding:2px 0!important;font-size:12.5px!important;min-height:36px!important}#dlg [data-chipf=src] .chipb{min-height:40px!important}';document.head.appendChild(st);
+})();
+/* ===== EXT70: 결제·비용 창 — 펼침 목록을 단추로, 큰 금액 읽기 쉽게, 저장 전 한 줄 확인 ===== */
+(function(){
+const F=()=>{const f=$('#dlg #f');return dlg.open&&f&&f.dataset.sg?f:null};
+const man=v=>{v=+v||0;const a=Math.abs(v),e=Math.floor(a/1e8),m=Math.floor(a%1e8/1e4);return a>=10000&&a%10000===0?` (${v<0?'-':''}${[e?e+'억':'',m?m.toLocaleString()+'만':''].filter(Boolean).join(' ')}원)`:''};
+const money=v=>v?won(v)+man(v):'';
+function seg(f,n){const s=f.elements[n];if(!s||s.tagName!=='SELECT'||f.querySelector(`[data-seg="${n}"]`))return;s.style.display='none';
+ s.insertAdjacentHTML('afterend',`<div class="chips xsegb" data-seg="${n}">${[...s.options].map(o=>`<button type="button" class="chipb" data-act="xsegv" data-n="${n}" data-v="${esc(o.value)}">${esc(o.value)}</button>`).join('')}</div>`)}
+const wide=e=>{const d=e&&e.closest('.two>div,.three>div');if(d)d.style.gridColumn='1/-1'};
+const key=E=>[E.product.value,+E.count.value||0,+E.amount.value||0,E.method.value].join('|');
+function sync(){const f=F();if(!f)return;const E=f.elements;f.querySelectorAll('[data-act=xsegv]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===E[b.dataset.n].value));
+ const a=$('#xsga'),u=$('#xsgu'),l=$('#xsgl');if(!l)return;const s=xPayState();if(!s)return;
+ a.textContent=money(s.amount);u.textContent=money(s.unp);
+ const w=s.m?s.m.name:'',m2=E.m2&&E.m2.value&&memById(E.m2.value),same=f.dataset.last&&f.dataset.last===key(E);
+ l.innerHTML=`<b>${esc(w)}${m2?' · '+esc(m2.name):''}</b> ${esc(E.type.value)}<br>${esc(E.product.value)} ${s.count}회 · <b>${s.amount?won(s.amount):'금액 없음'}</b> · ${esc(E.method.value)}${s.unp?` · <span class="warn">미수 ${won(s.unp)}</span>`:''}${same?'<div class="mute">지난 결제와 횟수·금액·수단이 같아요. 바뀐 게 없는지 한 번 봐 주세요.</div>':''}`}
+const later=()=>setTimeout(()=>{try{sync()}catch(e){console.error(e)}},0);
+const _pd=payDlg;payDlg=function(mid,id){const o=_pd.apply(this,arguments);try{const f=$('#dlg #f');if(!f||!f.elements.product||!f.elements.method||!f.elements.amount||f.dataset.sg)return o;const E=f.elements;f.dataset.sg=1;
+ ['type','product','method'].forEach(n=>seg(f,n));['product','method','amount'].forEach(n=>wide(E[n]));
+ E.amount.insertAdjacentHTML('afterend','<div class="xsgm" id="xsga"></div>');E.unpaid.insertAdjacentHTML('afterend','<div class="xsgm" id="xsgu"></div>');
+ const ac=f.querySelector('.acts [data-act=savePay]').closest('.acts');ac.insertAdjacentHTML('beforebegin','<div id="xsgl" aria-live="polite"></div>');
+ if(!id&&/지난 결제 내용을 불러왔어요/.test($('#dlg').textContent))f.dataset.last=key(E);
+ sync()}catch(e){console.error(e)}return o};
+const _ed=expDlg;expDlg=function(id){const o=_ed.apply(this,arguments);try{const f=$('#dlg #f');if(!f||!f.elements.cat||!f.elements.desc||f.dataset.sg)return o;const E=f.elements;f.dataset.sg=1;
+ seg(f,'cat');wide(E.cat);const c=E.date.nextElementSibling;if(c&&c.querySelector('[data-act=xexd]')){wide(E.date);const w=document.createElement('div');w.className='xsgd';E.date.before(w);w.append(E.date,c)}
+ sync()}catch(e){console.error(e)}return o};
+ACT.xsegv=b=>{const s=$('#dlg #f').elements[b.dataset.n];s.value=b.dataset.v;s.dispatchEvent(new Event('change',{bubbles:true}));later()};
+['click','input','change'].forEach(t=>document.addEventListener(t,()=>{if(F())later()}));
+const st=document.createElement('style');st.textContent='#dlg .xsegb{gap:6px;margin:0}#dlg .xsegb .chipb{min-height:44px;padding:0 12px;font-size:14px;white-space:nowrap}#dlg [data-seg=type]{flex-wrap:nowrap}#dlg [data-seg=type] .chipb{flex:1 1 0;padding:0 2px}#dlg [data-seg=product],#dlg [data-seg=method]{display:flex;flex-wrap:nowrap}#dlg [data-seg=product] .chipb,#dlg [data-seg=method] .chipb{flex:1 1 auto}#dlg [data-seg=product] .chipb,#dlg [data-seg=method] .chipb{padding:0 1px;font-size:13.5px}.xsegb .chipb[aria-pressed=true]{background:var(--pri);border-color:var(--pri);color:#fff}.xsgm{font-size:14px;font-weight:700;margin-top:4px}.xsgm:empty{display:none}#xsgl{border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin-top:12px;font-size:15px;line-height:1.55;overflow-wrap:anywhere}#xsgl .mute{font-size:13px;margin-top:2px}.xsgd{display:flex;gap:6px;align-items:center}.xsgd>input.f{flex:1 1 130px;min-width:0}.xsgd>.chips{margin:0!important;flex:none;flex-wrap:nowrap;gap:4px}.xsgd .btn{padding:0 9px;min-height:44px}.row.wn{grid-template-columns:minmax(0,92px) minmax(0,1fr) auto}.row.wn .n{white-space:nowrap;min-width:128px;font-size:13px}';document.head.appendChild(st);
 })();
 /* ===== EXT5: 홈 카드 보이기/숨기기 ===== */
 const HC=[['🔑','라카 현황'],['🧭','이번 주 챙길 회원'],['🎉','횟수 달성 축하'],['💤','복귀 대상'],['🧹','데이터 점검'],['👥','회원 구성·만기 캘린더'],['🔥','연락 우선순위']];
