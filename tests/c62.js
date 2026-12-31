@@ -1,0 +1,14 @@
+// 월초 정산: 지난달부터 열기 · 달 넘기기 (가짜 자료만)
+const {chromium}=require('playwright');(async()=>{const b=await chromium.launch();let fails=0;const errs=[],ck=(n,ok,x)=>{if(!ok){fails++;console.log('FAIL',n,x===undefined?'':JSON.stringify(x).slice(0,400))}};
+const open=async(d,cl)=>{const pg=await (await b.newContext({viewport:{width:360,height:780},timezoneId:'Asia/Seoul'})).newPage();pg.asked=[];pg.yes=true;await pg.clock.setFixedTime(new Date(d+'T10:00:00+09:00'));pg.on('pageerror',e=>errs.push(e.message));pg.on('dialog',x=>{pg.asked.push(x.message());pg.yes?x.accept():x.dismiss()});pg.setDefaultTimeout(6000);await pg.goto('file:///home/user/nbf-center-app/index.html');await pg.waitForTimeout(150);
+ await pg.evaluate(cl=>{D.cfg.gd=0;if(cl)D.cfg.closed={'2026-12':'2027-01-01'};D.members.push({id:'m',name:'가상',phone:'',status:'진행중',adj:0});D.passes.push({id:'p',mids:['m'],date:'2026-12-10',start:'2026-12-10',end:'2027-03-01',type:'신규',product:'PT',count:20,unit:600000,amount:12000000,unpaid:0,method:'카드'});save();render()},cl);return pg};
+const H=pg=>pg.innerText('#dlg h2'),A=(pg,a)=>pg.evaluate(a=>{if(dlg.open)closeDlg();ACT[a]({dataset:{}})},a);
+let pg=await open('2027-01-01');await A(pg,'xqset');ck('1월 1일은 12월 정산',/2026년 12월/.test(await H(pg))&&!/진행 중/.test(await H(pg)),await H(pg));
+await pg.click('#dlg .xsfx[data-k=rent],#dlg [data-act=xsfix][data-k=rent]');ck('월세는 12월 날짜로',await pg.inputValue('#dlg [name=date]')==='2026-12-31');
+await A(pg,'xqset');await pg.click('#xstn [data-mo="2027-01"]');ck('다음 달로',/2027년 0?1월/.test(await H(pg))&&/진행 중/.test(await H(pg))&&(await pg.$$('#xstn button')).length===1,await H(pg));
+pg.yes=false;await pg.click('#dlg [data-act=xclose]');ck('안 끝난 달 마감은 한 번 더 물음',pg.asked.length===1&&/30일 남았어요/.test(pg.asked[0])&&await pg.evaluate(()=>!(D.cfg.closed||{})['2027-01']),pg.asked);
+pg.yes=true;await pg.click('#xstn [data-mo="2026-12"]');pg.asked.length=0;await pg.click('#dlg [data-act=xclose]');ck('지난달 마감은 그대로',pg.asked.length===1&&await pg.evaluate(()=>!!D.cfg.closed['2026-12']),pg.asked);
+await pg.evaluate(()=>{closeDlg();ACT.tab({dataset:{t:'rev'}})});ck('매출 탭은 이번 달',await pg.evaluate(()=>ui.mon)==='2027-01');
+pg=await open('2027-01-03');await A(pg,'xqown');ck('보고서도 지난달',/2026년 12월/.test(await H(pg)));ck('금액이 안 꺾임',await pg.evaluate(()=>[...document.querySelectorAll('#xownt td.n')].every(x=>x.getBoundingClientRect().height<46)&&dlg.scrollWidth<=dlg.clientWidth+1&&$('#xownt').getBoundingClientRect().right<=dlg.getBoundingClientRect().right));
+pg=await open('2027-01-03',1);await A(pg,'xqset');ck('마감했으면 이번 달',/2027년 0?1월/.test(await H(pg)));pg=await open('2027-01-15');await A(pg,'xqset');ck('중순은 이번 달',/2027년 0?1월/.test(await H(pg)));
+console.log('errors',errs.length?errs:'[]','fails',fails);await b.close();process.exit(fails||errs.length?1:0)})().catch(e=>{console.log('CRASH',e.message);process.exit(1)});
