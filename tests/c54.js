@@ -1,10 +1,10 @@
 const {chromium}=require('playwright');(async()=>{const b=await chromium.launch();const errs=[];let f=0;const ck=(n,o,x)=>{if(!o){f++;console.log('FAIL',n,x===undefined?'':JSON.stringify(x))}};
 const pg=await (await b.newContext({viewport:{width:360,height:780}})).newPage();pg.setDefaultTimeout(4000);pg.on('pageerror',e=>errs.push(e.message));pg.on('console',m=>m.type()==='error'&&errs.push(m.text()));
-await pg.goto('file:///home/user/nbf-center-app/index.html');await pg.waitForTimeout(300);
+await pg.clock.setFixedTime(new Date('2027-01-18T10:00:00+09:00'));await pg.goto('file:///home/user/nbf-center-app/index.html');await pg.waitForTimeout(300);
 await pg.evaluate(()=>{const t=today();D=defaults();for(let i=0;i<30;i++){const act=i<20,rest=i>=20&&i<23;D.members.push({id:'m'+i,name:'가상'+i,phone:i%2?'0100000'+(1000+i):'',status:act?'진행중':rest?'휴면':'종료',locker:i<3?String(i+1):''});D.passes.push({id:'p'+i,mids:['m'+i],date:addD(t,-(i*3)%40),count:30,unit:5e4,amount:15e5,unpaid:i===5?19e5:0,type:i%3?'재등록':'신규',product:'PT',method:'카드',src:'블로그'});for(let k=0;k<(act?10:28);k++)D.lessons.push({id:'l'+i+'_'+k,date:addD(t,-k*2-(rest?60:1)),start:'10:00',len:50,kind:'1:1',mids:['m'+i],state:'done'})}
  D.expenses=[{id:'e',date:t,cat:'월세',amount:1e6,memo:''}];for(let i=0;i<6;i++)D.leads.push({id:'x'+i,name:'문의'+i,phone:'',status:['문의','상담 중','연락 전'][i%3],type:'재등록',prob:'높음',src:'블로그',amount:1e6,count:20,created:addD(t,-i*5-3),next:i===0?addD(t,-2):i===1?addD(t,5):''});D.cfg.goal=6e6;ui.tab='home';render()});
 let T=await pg.innerText('#view');
-ck('홈: 매출 한 줄이 맨 위 칸에',/월 매출 [\d,]+원/.test(await pg.innerText('#xhsum'))&&/순이익/.test(await pg.innerText('#xhsum'))&&/이 속도면 월말/.test(await pg.innerText('#xhsum')));
+ck('홈: 매출 한 줄이 맨 위 칸에',/이번 달 매출[^\d]*[\d,]+원/.test(await pg.innerText('#xhsum'))&&/순이익/.test(await pg.innerText('#xhsum'))&&/이 속도면 월말/.test(await pg.innerText('#xhsum')));
 ck('홈: 노란 칸은 하나',await pg.$$eval('#view .banner',a=>a.filter(x=>x.offsetHeight).length)===1);
 ck('홈: 챙길 것은 접혀 있음',await pg.evaluate(()=>{const d=document.querySelector('#xhsum details');return d&&!d.open&&/챙길 것 \d+건/.test(d.querySelector('summary').textContent)}));
 ck('홈: 회원 관리 내용 없음',!/라카|복귀 대상|데이터 점검|연락처 없음|오늘 할 일|회원 정보 확인|더 살펴볼|관리 누락|회원 등록|상담 등록|문자 문구|연락 우선순위/.test(T)&&!(await pg.$('#view #xhq')),T.match(/라카|복귀 대상|데이터 점검|연락처 없음|오늘 할 일|회원 정보 확인|더 살펴볼|관리 누락|회원 등록|상담 등록|문자 문구|연락 우선순위/));
