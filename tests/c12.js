@@ -26,5 +26,5 @@ ck('동명이인 확인 → 새 회원(4444)',await pg.evaluate(()=>D.members.so
 await pg.evaluate(()=>closeDlg());
 // 등록 완료인데 결제 없음
 await pg.evaluate(()=>{D.leads.push({id:'z',name:'유령',status:'등록 완료',type:'신규',created:today()});ui.lo=true;ui.tab='lead';ui.more=true;render()});
-ck('결제 없는 등록 완료 경고',/결제 기록이 없는 상담이\s*1건/.test(await pg.innerText('#view')));
+ck('결제 없는 등록 완료 경고',/결제 기록이 없는 상담이\s*1건/.test(await pg.textContent('#view')));
 console.log('errors',errs,'fails',fails);await b.close();process.exit(fails||errs.length?1:0)})()

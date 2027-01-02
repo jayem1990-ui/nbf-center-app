@@ -18,7 +18,7 @@ ck('오늘 연락 카드',/지금 챙길 상담 3건/.test(T)&&/오늘 연락할
 ck('내일 체험 안내',/내일 체험 1건/.test(T)&&/내일 체험이에요/.test(T));
 ck('연락 지남 표시',/연락하기로 한 날이 4일 지났어요/.test(T));
 ck('마지막 연락·기록 없음 표시',/마지막 연락 6일 전 · 1회/.test(T));
-ck('30일 넘게 무연락 경고',/30일 넘게 연락 기록이 없는/.test(T));
+ck('30일 넘게 무연락 경고',/30일 넘게 연락 기록이 없는/.test(await pg.textContent('#view')));
 await pg.click('[data-act=xld][data-k=goal]');ck('목표 역산',/이번 달 신규 목표 역산[\s\S]*신규 등록/.test(await pg.innerText('#dlg')));await pg.evaluate(()=>closeDlg());
 await pg.fill('#lq','지난');ck('검색(이름)',(await pg.$$('.lrow')).length===1&&/지난연락/.test(await pg.innerText('.lrow')),(await pg.$$('.lrow')).length);
 ck('검색 후 입력창 포커스 유지',await pg.evaluate(()=>document.activeElement&&document.activeElement.id==='lq'));
@@ -38,7 +38,7 @@ await pg.evaluate(()=>closeDlg());
 await pg.evaluate(()=>{ui.ls='open';render()});ck('체험 불참 버튼(어제 체험)',/체험 불참/.test(await pg.innerText('#view')));
 await pg.click('[data-act=xlns][data-id=l4]');const l4=await pg.evaluate(()=>find(D.leads,'l4'));ck('체험 불참 처리',l4.ns===1&&l4.next===await pg.evaluate(()=>addD(today(),1))&&!l4.when&&l4.log[0].t==='불참',l4);
 await pg.click('[data-act=leadF][data-s="보류"]');await pg.click('[data-act=xlre][data-id=l6]');const l6=await pg.evaluate(()=>find(D.leads,'l6'));ck('다시 연락',l6.status==='상담 중'&&/이전 보류\(가격\)/.test(l6.memo)&&l6.reason==='',l6);
-await pg.click('[data-act=leadF][data-s="open"]');ans=false;confirms=[];await pg.click('[data-act=xlstale]');ans=true;ck('정리 취소하면 그대로',await pg.evaluate(()=>find(D.leads,'l5').status==='문의'));
+await pg.click('[data-act=leadF][data-s="open"]');ans=false;confirms=[];await pg.click('#xlfix>summary');await pg.click('[data-act=xlstale]');ans=true;ck('정리 취소하면 그대로',await pg.evaluate(()=>find(D.leads,'l5').status==='문의'));
 await pg.click('[data-act=xlstale]');ck('보류 일괄 정리 + 되돌리기 스냅샷',await pg.evaluate(()=>find(D.leads,'l5').status==='보류'&&!!localStorage.getItem('nbf_snap_~clean')));
 await pg.evaluate(()=>{leadDlg('l7')});await pg.evaluate(()=>{$('#f').elements.status.value='등록 완료'});await pg.click('[data-act=saveLead]');
 ck('등록 완료 날짜 기록(wonAt)',await pg.evaluate(()=>find(D.leads,'l7').wonAt===today()));

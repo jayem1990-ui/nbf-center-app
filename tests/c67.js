@@ -1,0 +1,22 @@
+// v124: 상담 화면 — 정리할 것 접기, 단추 한 줄, 누르면 명단 보임, 전환 현황 그래프 (가짜 자료만)
+const {chromium}=require('playwright');(async()=>{const b=await chromium.launch();let fails=0;const errs=[],ck=(n,ok,x)=>{if(!ok){fails++;console.log('FAIL',n,x===undefined?'':JSON.stringify(x).slice(0,400))}};
+const c=await b.newContext({viewport:{width:360,height:740},hasTouch:true,isMobile:true,timezoneId:'Asia/Seoul',reducedMotion:'reduce'}),p=await c.newPage();await p.clock.setFixedTime(new Date('2027-03-18T10:00:00+09:00'));p.setDefaultTimeout(6000);p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>m.type()==='error'&&errs.push(m.text()));
+await p.goto('file:///home/user/nbf-center-app/index.html');await p.waitForTimeout(200);const ev=(f,a)=>p.evaluate(f,a),tx=async s=>(await p.innerText(s)).replace(/\s+/g,' ');
+await ev(()=>{D.cfg.gd=0;D.cfg.lastBackup=today();const L=(i,status,created,x)=>D.leads.push({id:'l'+i,name:'가상문의'+i,phone:'010-0000-00'+pad(i),status,type:'신규',prob:'',src:i%2?'당근':'지인소개',amount:1e6,count:20,created,next:'',when:'',memo:'',reason:'',...x});
+L(1,'등록 완료','2027-03-02');L(2,'체험 예약','2027-03-05');L(3,'문의','2027-03-10',{next:'2027-03-16'});L(4,'거절','2027-02-03',{next:'2027-03-17',reason:'가격'});L(5,'등록 완료','2027-02-05');L(6,'상담 중','2027-02-10');L(7,'보류','2027-02-11',{next:'2027-03-17'});L(8,'문의','2027-01-05');L(9,'체험 완료','2027-01-20');L(10,'등록 완료','2026-11-02');
+save();ACT.tab({dataset:{t:'lead'}})});const before=await ev(()=>JSON.stringify(D));
+ck('다시 연락 단추 한 줄',await ev(()=>[...document.querySelectorAll('#xbackl .xhb')].length===2&&[...document.querySelectorAll('#xbackl .xhb')].every(h=>new Set([...h.children].map(x=>Math.round(x.getBoundingClientRect().top))).size===1)));
+ck('정리할 것 접힘',await ev(()=>!$('#xlfix').open&&/정리할 것 \d+건/.test($('#xlfix summary').textContent)&&![...document.querySelectorAll('#view .alert')].some(a=>a.checkVisibility())));
+ck('단계 단추가 첫 화면에',await ev(()=>$('.xstg').getBoundingClientRect().top<innerHeight),await ev(()=>$('.xstg').getBoundingClientRect().top));
+await p.click('#xlfix>summary');await ev(()=>render());ck('펼친 상태 유지·결제 등록 단추',await ev(()=>$('#xlfix').open&&!!$('#xlfix [data-act=leadMem]').offsetParent));await p.click('#xlfix>summary');
+for(const s of ['[data-act=xlnow]','[data-act=leadF][data-s=open]','[data-act=leadF][data-s="거절"]']){await ev(()=>{ui.lo=false;render();scrollTo(0,0)});await p.click('.xstg '+s);await p.waitForTimeout(80);const r=await ev(()=>{const f=$('.lrow'),x=f&&f.getBoundingClientRect(),n=$('#nav').getBoundingClientRect();return {t:x&&x.top,h:x&&x.height,lim:n.height&&n.top>300?n.top:innerHeight}});ck('명단이 바로 보임 '+s,r.t!=null&&r.t>=0&&r.t+Math.min(100,r.h)<=r.lim,r)}
+await p.click('.xstg [data-act=leadF][data-s=open]');ck('유입 단추는 한 줄',await ev(()=>{const e=$('.xls1');return !e||new Set([...e.children].map(x=>Math.round(x.getBoundingClientRect().top))).size===1}));ck('안 넘침',await ev(()=>document.documentElement.scrollWidth<=innerWidth));
+// 전환 현황
+await ev(()=>{ui.lo=false;ui.lp='3m';render()});await p.click('[data-act=xld][data-k=conv]');let T=await tx('#dlg');
+ck('단계별',/문의 9건 체험 예약까지 5건 앞 단계의 56% 체험 완료까지 4건 앞 단계의 80% 등록 2건 앞 단계의 50% 전체 등록 전환율 22% · 거절·보류 2건/.test(T),T.slice(0,400));
+ck('유입',/지인소개 4건 중 0건 등록 0%/.test(T)&&/당근 5건 중 2건 등록 40%/.test(T),T.slice(-500));const tp=()=>tx('#xlmon .tp');ck('이번 달',/3월 문의 3건 중 1건 등록 \(33%\)/.test(await tp()),await tp());
+const B=i=>p.locator('#xlmon .mb button').nth(i);await B(3).scrollIntoViewIfNeeded();await B(1).click();ck('누르면 그 달',/11월 문의 1건 중 1건 등록 \(100%\)/.test(await tp()),await tp());
+const a=await B(1).boundingBox(),z=await B(4).boundingBox(),y=a.y+60,cdp=await c.newCDPSession(p),t=(type,x)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x,y}]});await t('touchStart',a.x+10);for(let x=a.x+14;x<z.x+12;x+=6)await t('touchMove',x);await t('touchEnd');ck('쓸면 달이 바뀜',/2월 문의 4건 중 1건 등록 \(25%\)/.test(await tp()),await tp());
+await p.click('#dlg [data-act=leadP][data-p="1m"]');ck('기간 바꾸기',/문의 3건 체험 예약까지 2건/.test(await tx('#dlg')),(await tx('#dlg')).slice(0,200));ck('창 안 넘침',await ev(()=>{const d=$('#dlg .dl')||$('#dlg');return d.scrollWidth<=d.clientWidth+1}));await ev(()=>closeDlg());
+ck('기록 안 바뀜',await ev(()=>JSON.stringify(D))===before);await ev(()=>{D.leads=[];render()});ck('상담 0건',!await p.$('#xlfix')&&!/NaN|undefined/.test(await tx('#view')));
+console.log('errors',JSON.stringify(errs),'fails',fails);await b.close()})().catch(e=>{console.log('CRASH',e.message);process.exit(1)});
