@@ -1,4 +1,5 @@
 const {chromium}=require('playwright');(async()=>{const b=await chromium.launch();const pg=await (await b.newContext({viewport:{width:900,height:1200}})).newPage();const errs=[];let fails=0
+{const d=new Date();d.setDate(20);d.setHours(14,0,0,0);await pg.clock.setFixedTime(d)}/* 달이 바뀌는 날에도 같은 결과 */
 pg.on('pageerror',e=>errs.push(e.message));pg.on('dialog',d=>d.accept());
 const ck=(n,v,x)=>{if(!v)fails++;console.log(v?'OK  ':'FAIL',n,x===undefined?'':JSON.stringify(x))};
 await pg.goto('file:///home/user/nbf-center-app/index.html');await pg.waitForTimeout(400);await pg.evaluate(()=>{ui.more=true});
