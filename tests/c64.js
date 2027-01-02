@@ -1,0 +1,24 @@
+// 분석 탭 그래프·통계: 구글 시트와 같은 구성과 뜻 (가짜 자료만)
+const {chromium}=require('playwright');(async()=>{const b=await chromium.launch();let fails=0;const errs=[],ck=(n,ok,x)=>{if(!ok){fails++;console.log('FAIL',n,x===undefined?'':JSON.stringify(x).slice(0,500))}};
+const mk=async(w,d)=>{const pg=await (await b.newContext({viewport:{width:w,height:780},timezoneId:'Asia/Seoul'})).newPage();await pg.clock.setFixedTime(new Date(d+'T10:00:00+09:00'));pg.on('pageerror',e=>errs.push(e.message));pg.on('console',m=>m.type()==='error'&&errs.push(m.text()));pg.setDefaultTimeout(6000);await pg.goto('file:///home/user/nbf-center-app/index.html');await pg.waitForTimeout(150);return pg};
+const fill=()=>{D.cfg.gd=0;D.cfg.goal=1000000;D.cfg.feeCard=1;D.cfg.fixed=0;const M=(i,s,src)=>D.members.push({id:i,name:'가상'+i,phone:'',status:s,source:src,adj:0}),P=(m,d,t,a,x)=>D.passes.push({id:uid(),mids:[m],date:d,start:d,end:'',type:t,product:'PT',count:10,unit:1,amount:a,unpaid:0,method:'이체',src:'',...x});
+ M('a','진행중','지인소개');M('b','진행중','당근');M('c','종료','');M('d','휴면','지인소개');M('e','진행중','당근');
+ P('a','2025-12-10','신규',500000);P('a','2026-03-05','재등록',1000000,{method:'카드'});P('b','2026-03-20','신규',2000000,{method:'카드',unpaid:300000});P('c','2026-06-01','신규',700000,{method:'현금'});P('d','2024-06-01','신규',400000);P('a','2026-09-01','재등록',1000000);P('a','2026-09-15','환불',-400000,{count:0});
+ D.expenses.push({id:'x',date:'2026-06-10',cat:'홍보',desc:'가상',amount:900000});save();ui.tab='rev';ui.rv='ana';render()};
+let pg=await mk(360,'2027-01-02');const ev=(f,a)=>pg.evaluate(f,a);await ev(()=>{D.cfg.gd=0;ui.tab='rev';ui.rv='ana';render()});ck('결제가 없으면 안 보임',!await pg.$('#xdb'));await ev(fill);
+const before=await ev(()=>JSON.stringify(D));ck('처음엔 최근 12개월',await pg.getAttribute('#xdb [data-v="12"]','aria-pressed')==='true'&&await ev(()=>document.querySelectorAll('#xdb .xdc').length)===8);
+ck('원래 단추는 그대로 위에',await ev(()=>document.querySelectorAll('#view .xstg .xqb').length>=5&&$('#view .xstg').getBoundingClientRect().bottom<$('#xdb').getBoundingClientRect().top));
+await pg.click('#xdb [data-v="2026"]');const T=(await pg.innerText('#xdb')).replace(/\s+/g,' ');
+ck('2026 매출·달성률',/매출 430만원/.test(T)&&/목표 달성률 36%/.test(T),T);ck('순이익=매출-비용-수수료',/순이익 337만원/.test(T),T.slice(0,300));ck('등록(환불 빼고)',/등록 4건 신규 2 · 재등록 2/.test(T));ck('미수',/미수금 \(지금 전체\) 300,000원/.test(T));
+ck('비중·전환율',/재등록 비중 50%/.test(T)&&/재등록 전환율 25% 1건이 다시/.test(T),T.slice(-900));ck('진행중 재등록률',/진행중 회원 재등록률 50% 2명 중 1명/.test(T));ck('이용 기간',/1년 미만 2?1?명/.test(T)&&/2~3년 1명/.test(T)&&/1~2년 1명/.test(T)&&/결제 기록 없음 1명/.test(T),T.slice(T.indexOf('이용 기간별'),T.indexOf('이용 기간별')+200));
+ck('결제수단 비율',/카드 63\.8%/.test(T)&&/이체 21\.3%|이체 2\d/.test(T)&&/현금 14\.9%/.test(T),T.slice(T.indexOf('결제수단'),T.indexOf('결제수단')+160));ck('유입경로',/지인소개 3?2?건/.test(T)&&/당근 1건 200만원/.test(T)&&/미입력 1건 70만원/.test(T));
+await pg.click('#xdb .xdc:nth-child(1) .hit[data-i="2"]');ck('막대 누르면 그 달',/^3월 매출 3,000,000원 · 목표의 300%$/.test(await pg.innerText('#xdb .xdc:nth-child(1) .tip')),await pg.innerText('#xdb .xdc:nth-child(1) .tip'));
+await pg.click('#xdb .xdc:nth-child(2) .hit[data-i="5"]');ck('적자 달',/순이익 -200,000원/.test(await pg.innerText('#xdb .xdc:nth-child(2) .tip')));ck('적자는 빨강',await ev(()=>document.querySelectorAll('#xdb .xdc:nth-child(2) rect[fill="var(--red)"]').length)===1);
+await pg.click('#xdb .xdn summary');ck('표 합계=월별 계산',await ev(()=>{const r=[...document.querySelectorAll('#xdb .xdn tr')],n=x=>+x.textContent.replace(/[^\d-]/g,'')||0,S=[...Array(12)].map((_,i)=>xrvD('2026-'+pad(i+1)).rev);return S.every((v,i)=>n(r[i+1].cells[1])===v)&&n(r[13].cells[1])===S.reduce((a,b)=>a+b)}));
+ck('이상한 글·넘침 없음',!/NaN|undefined|Infinity/.test(await pg.innerHTML('#xdb'))&&await ev(()=>document.documentElement.scrollWidth<=innerWidth));
+await pg.click('#xdb [data-v="2025"]');ck('표는 펼친 채로',await ev(()=>$('#xdb .xdn').open));ck('기록 안 바뀜',await ev(()=>JSON.stringify(D))===before);
+await pg.click('#xdb [data-v="12"]');ck('12개월은 지난해 2월부터, 1월은 이틀만큼',/월별 매출과 목표/.test(await pg.innerText('#xdb'))&&await ev(()=>/2월/.test($('#xdb .xdn tr:nth-child(2)').textContent)));
+await ev(()=>{D.cfg.goal=0;render()});ck('목표 0도 괜찮음',!/NaN|Infinity/.test(await pg.innerHTML('#xdb'))&&!/목표의/.test(await pg.innerHTML('#xdb')));
+await ev(()=>{document.documentElement.dataset.theme='dark'});await pg.locator('#xdb').screenshot({path:'/tmp/nbf-shots/dbdark.png'});
+pg=await mk(1100,'2027-03-10');await pg.evaluate(fill);await pg.locator('#xdb').screenshot({path:'/tmp/nbf-shots/dbwide.png'});ck('넓은 화면도 안 넘침',await pg.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+console.log('errors',JSON.stringify(errs),'fails',fails);await b.close()})().catch(e=>{console.log('CRASH',e.message);process.exit(1)});
