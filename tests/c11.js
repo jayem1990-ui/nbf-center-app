@@ -9,7 +9,7 @@ await pg.evaluate(()=>{const t=today();D=defaults();
 let T=await pg.innerText('#dlg');
 ck('현재 상태 요약',/현재 잔여/.test(T)&&/미수 200,000원/.test(T));
 ck('자주 쓰는 결제 칩',/PT 30회 1,500,000원/.test(T));
-ck('미리보기',/결제 미리보기/.test(T)&&/결제 후 잔여/.test(T),T.match(/결제 후 잔여[^\n]*/)&&T.match(/결제 후 잔여[^\n]*/)[0]);
+ck('미리보기',/결제 후 잔여 60회 \(지금 30회 \+ 30회\)/.test(T),T.match(/결제 후 잔여[^\n]*/)&&T.match(/결제 후 잔여[^\n]*/)[0]);
 // 수업수 칩: 단가 유지하며 금액 재계산
 await pg.click('[data-act=xcnt][data-n="20"]');let v=await pg.evaluate(()=>({c:$('#f').elements.count.value,u:$('#f').elements.unit.value,a:$('#f').elements.amount.value}));
 ck('수업수 20 → 금액 1,000,000',v.c==='20'&&v.u==='50000'&&v.a==='1000000',v);

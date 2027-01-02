@@ -2504,7 +2504,7 @@ const _md=memberDlg;memberDlg=function(id){const o=_md.apply(this,arguments);saf
 const _pd=payDlg;payDlg=function(mid,id){const o=_pd.apply(this,arguments);safe(()=>{const f=F1();if(!f||W().querySelector('.xmore'))return;rows();
  const isNew=val(f,'type')==='신규',dy=$('#xtdays'),dr=dy&&dy.closest('.two'),L=take(f,[isNew?'':'src','m2','memo'].filter(Boolean));if(dr)L.push(dr);
  const d=fold('더 적기','2인PT·메모·이용일수'+(isNew?'':'·유입경로'),L,{open:!!id||!!val(f,'m2')||!!val(f,'memo')}),pv=$('#paypv');if(pv&&f.contains(pv)){pv.before(d);clean(f)}else put(f,d);
- const pr=f.querySelector('[name=product]');if(pr)pr.addEventListener('change',()=>{if(/2인/.test(pr.value))d.open=true})});return o};
+ /* 2인PT를 고르면 EXT77이 두 번째 회원 칸을 앞에 보여 줘요 */});return o};
 
 const _ld=leadDlg;leadDlg=function(id){const o=_ld.apply(this,arguments);safe(()=>{const f=F1();if(!f||W().querySelector('.xmore'))return;const ss=f.querySelector('[name=status]'),no=()=>/보류|거절/.test(ss.value);
  const d=fold('더 적기','구분·가능성·예상금액·거절 사유',take(f,['type','prob','count','amount','reason']),{open:no()||!!val(f,'amount')||!!val(f,'count')});put(f,d);ss.addEventListener('change',()=>{if(no())d.open=true})});return o};
@@ -2797,7 +2797,7 @@ const _sp56=ACT.savePay;ACT.savePay=function(){const f=$('#dlg #f'),mid=f&&f.ele
    l.status='등록 완료';if(!m.source&&l.src)m.source=srcNorm(l.src);w.splice(w.indexOf(x),1);ch=true});
   if(ch){lwSet(w);save();render()}}}}catch(e){}return r};
 /* 바뀐 내용·사용법 (2026-12-26 대표님 요청). 새로 바뀐 것이 생기면 NEWS 맨 위에 한 줄씩 더해요 */
-const NEWS=[['1/2','상담 탭에서 정리 안내는 「정리할 것」 한 줄로 접혔고, 단계를 누르면 명단이 바로 보여요. 「전환 현황」에는 문의에서 등록까지, 달마다 들어온 문의와 등록, 어디서 알고 왔는지가 그래프로 나와요.'],['1/2','홈 맨 위 한 칸에 이번 달 매출, 목표, 비용, 순이익을 모았어요. 매출 요약에는 지난달과 비교되는 매출 흐름 그래프가 생겼고, 손가락으로 쓸면 날짜마다 금액이 나와요. 이번 달은 지난달 같은 날짜까지와 비교해요. 위쪽 달 이름을 누르면 달을 바로 고를 수 있어요.'],['1/2','휴대폰에서 결제 목록을 옆으로 밀지 않아도 금액이 다 보여요. 줄 아무 데나 누르면 수정 창이 열려요. 분석 그래프는 막대마다 숫자가 있고, 손가락으로 쓸면 달마다 숫자가 바뀌어요. 작년과 비교하거나 그 달 결제로 바로 갈 수도 있어요.'],['1/2','「매출 → 분석」 맨 아래에 구글 시트처럼 그래프를 모았어요. 월별 매출과 목표, 순이익, 신규·재등록, 결제수단, 유입경로, 재등록 비중, 이용 기간을 한 번에 봐요. 최근 12개월이나 연도를 고르고, 막대를 누르면 그 달 숫자가 나와요.'],['1/2','「매출」을 열면 지금까지의 총 매출과 올해·작년·이번 달 매출이 한 칸에 나와요. 그 칸을 누르면 해마다, 달마다 볼 수 있고 「그래프·통계」로도 바로 가요.'],['1/1','달이 바뀐 뒤 열흘 동안은 「월말 정산」이 지난달부터 열려요(마감했으면 이번 달). 정산 창에서 ‹ › 로 다른 달도 바로 볼 수 있어요.'],['12/31','결제 창의 구분·상품·결제수단이 단추로 바뀌어 한 번에 골라요. 금액이 쉼표와 「만원」 단위로도 나와 읽기 쉽고, 저장 바로 위에서 회원·횟수·금액을 한 번 더 볼 수 있어요.'],['12/31','비용 창의 분류를 단추로 고르고, 오늘·어제·그제 단추가 날짜 옆 한 줄로 갔어요.'],['12/31','결제 등록에서 이름·초성(ㅎㄱㄷ)으로 회원을 찾고, 누르면 바로 결제 창이 열려요. 미수·잔여 1회·만기 임박 회원이 먼저 나와요.'],['12/31','상담 등록은 진행 상태를 단추로 고르고, 날짜 단추가 그 날짜 칸 바로 아래로 갔어요. 회원·상담·결제 찾기에 초성을 써도 돼요.'],['12/31','수업 메모를 적고 「완료」를 바로 눌러도 메모가 저장돼요.'],['12/29','잔여·만기·미수가 함께 걸린 회원이 있을 때 일정 화면이 옆으로 밀리던 것을 고쳤어요.'],['12/28','구글 캘린더에서 들어온 일정이 수업이 아니면, 일정에서 눌러 「🙈 수업 아니에요」로 빼요. 제목이 같은 일정은 한 번에 빠지고, 구글 캘린더에는 그대로 남아요.'],['12/28','취소로 적힌 수업을 구글 캘린더에서 다른 날로 옮기면 새 날짜에 예정으로 나와요. 캘린더 동기화를 3일 넘게 안 하면 일정 탭에 빨갛게 알려 드려요.'],['12/28','구글 캘린더에서 2시간 넘는 일정은 수업인지 한 번 물어보고 넣어요. 회원 이름이 들어간 긴 일정이 수업으로 들어오지 않게 했어요.'],['12/26','거절·보류한 분도 「다시 연락할 날」(1개월~1년 뒤)을 정해 두면, 그날 상담 탭 맨 위 「📞 다시 연락하기로 한 분」에 나와요.'],
+const NEWS=[['1/2','결제 창에서 자주 바꾸는 상품·횟수·금액·수단·미수만 앞에 모았어요. 이용기간·메모·유입경로는 「더 적기」에 있고, 확인 내용과 저장은 화면 아래에 늘 붙어 있어요. 미수는 없음·일부·전액으로 골라요.'],['1/2','상담 탭에서 정리 안내는 「정리할 것」 한 줄로 접혔고, 단계를 누르면 명단이 바로 보여요. 「전환 현황」에는 문의에서 등록까지, 달마다 들어온 문의와 등록, 어디서 알고 왔는지가 그래프로 나와요.'],['1/2','홈 맨 위 한 칸에 이번 달 매출, 목표, 비용, 순이익을 모았어요. 매출 요약에는 지난달과 비교되는 매출 흐름 그래프가 생겼고, 손가락으로 쓸면 날짜마다 금액이 나와요. 이번 달은 지난달 같은 날짜까지와 비교해요. 위쪽 달 이름을 누르면 달을 바로 고를 수 있어요.'],['1/2','휴대폰에서 결제 목록을 옆으로 밀지 않아도 금액이 다 보여요. 줄 아무 데나 누르면 수정 창이 열려요. 분석 그래프는 막대마다 숫자가 있고, 손가락으로 쓸면 달마다 숫자가 바뀌어요. 작년과 비교하거나 그 달 결제로 바로 갈 수도 있어요.'],['1/2','「매출 → 분석」 맨 아래에 구글 시트처럼 그래프를 모았어요. 월별 매출과 목표, 순이익, 신규·재등록, 결제수단, 유입경로, 재등록 비중, 이용 기간을 한 번에 봐요. 최근 12개월이나 연도를 고르고, 막대를 누르면 그 달 숫자가 나와요.'],['1/2','「매출」을 열면 지금까지의 총 매출과 올해·작년·이번 달 매출이 한 칸에 나와요. 그 칸을 누르면 해마다, 달마다 볼 수 있고 「그래프·통계」로도 바로 가요.'],['1/1','달이 바뀐 뒤 열흘 동안은 「월말 정산」이 지난달부터 열려요(마감했으면 이번 달). 정산 창에서 ‹ › 로 다른 달도 바로 볼 수 있어요.'],['12/31','결제 창의 구분·상품·결제수단이 단추로 바뀌어 한 번에 골라요. 금액이 쉼표와 「만원」 단위로도 나와 읽기 쉽고, 저장 바로 위에서 회원·횟수·금액을 한 번 더 볼 수 있어요.'],['12/31','비용 창의 분류를 단추로 고르고, 오늘·어제·그제 단추가 날짜 옆 한 줄로 갔어요.'],['12/31','결제 등록에서 이름·초성(ㅎㄱㄷ)으로 회원을 찾고, 누르면 바로 결제 창이 열려요. 미수·잔여 1회·만기 임박 회원이 먼저 나와요.'],['12/31','상담 등록은 진행 상태를 단추로 고르고, 날짜 단추가 그 날짜 칸 바로 아래로 갔어요. 회원·상담·결제 찾기에 초성을 써도 돼요.'],['12/31','수업 메모를 적고 「완료」를 바로 눌러도 메모가 저장돼요.'],['12/29','잔여·만기·미수가 함께 걸린 회원이 있을 때 일정 화면이 옆으로 밀리던 것을 고쳤어요.'],['12/28','구글 캘린더에서 들어온 일정이 수업이 아니면, 일정에서 눌러 「🙈 수업 아니에요」로 빼요. 제목이 같은 일정은 한 번에 빠지고, 구글 캘린더에는 그대로 남아요.'],['12/28','취소로 적힌 수업을 구글 캘린더에서 다른 날로 옮기면 새 날짜에 예정으로 나와요. 캘린더 동기화를 3일 넘게 안 하면 일정 탭에 빨갛게 알려 드려요.'],['12/28','구글 캘린더에서 2시간 넘는 일정은 수업인지 한 번 물어보고 넣어요. 회원 이름이 들어간 긴 일정이 수업으로 들어오지 않게 했어요.'],['12/26','거절·보류한 분도 「다시 연락할 날」(1개월~1년 뒤)을 정해 두면, 그날 상담 탭 맨 위 「📞 다시 연락하기로 한 분」에 나와요.'],
  ['12/26','상담 「연락 기록」에서 거절·보류 사유를 바로 고를 수 있어요. 안 골라도 「결과 한 줄」에 적은 말로 사유를 넣어 줘요.'],
  ['12/26','새 기기 연결이 한 번으로: 설정 → 기기 연동의 연결 코드 하나로 수업·매출이 같이 이어져요. 코드는 두 기록의 열쇠이니 붙여 넣은 뒤 지워 주세요.'],
  ['12/26','매출 화면의 백업 알림이 「두 앱 함께 백업」으로 이어져요.'],
@@ -3098,6 +3098,50 @@ const st=document.createElement('style');st.textContent=`#dlg{word-break:keep-al
 #view .xls1{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}#view .xls1::-webkit-scrollbar{display:none}#view .xls1>*{flex:none;white-space:nowrap}
 .xldg{border:1px solid var(--line);border-radius:14px;padding:12px;margin:12px;--gn:light-dark(var(--pri),#2fae9f);--gl:rgba(127,127,127,.3)}.xldg h4{margin:0 0 6px;font-size:15.5px}.xldg p{margin:8px 0 0;font-size:14.5px;line-height:1.5}.xldg .st{margin:10px 0}.xldg .st>div{display:flex;justify-content:space-between;gap:8px;font-size:14.5px}.xldg .st b{white-space:nowrap}.xldg .st small{font-weight:400;color:var(--mute);font-size:13px}.xldg .st>i{display:block;height:14px;border-radius:7px;background:rgba(127,127,127,.12);margin-top:4px;overflow:hidden}.xldg .st u{display:block;height:100%;border-radius:7px;background:var(--gn)}.xldg .st u.o{background:var(--gl)}
 .xldg .mb{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;align-items:end;touch-action:pan-y;user-select:none;-webkit-user-select:none}.xldg .mb button{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:134px;border:0;background:none;color:var(--ink);font:inherit;border-radius:8px;padding:4px 0;cursor:pointer}.xldg .mb button.on{background:rgba(127,127,127,.16)}.xldg .mb em{font-style:normal;font-weight:700;font-size:13px;line-height:18px;min-height:18px}.xldg .mb .o{display:flex;align-items:flex-end;width:26px;background:var(--gl);border-radius:5px 5px 0 0;overflow:hidden}.xldg .mb .w{width:100%;background:var(--gn)}.xldg .mb small{font-size:12px;color:var(--mute);margin-top:4px}.xldg .lgd{display:flex;gap:14px;font-size:13px;color:var(--mute);margin-top:6px}.xldg .lgd i{display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--gn);margin-right:5px}.xldg .lgd i.o{background:var(--gl)}.xldg .tp{font-weight:700}`;document.head.appendChild(st);
+})();
+
+/* ===== EXT77: 결제 창 한 화면으로 — 자주 바꾸는 것만 앞에, 확인과 저장은 아래에 붙이기 (2027-01-02 대표님 요청)
+   칸의 이름과 저장 방법은 그대로예요. 자리와 보이는 모양만 바꿔요. ===== */
+(function(){
+const F=()=>{const f=$('#dlg #f');return dlg.open&&f&&f.dataset.pf?f:null},cell=e=>e.closest('.three>div,.two>div'),mk=(c,h)=>{const d=document.createElement('div');d.className=c;if(h)d.innerHTML=h;return d};
+let part=0;
+function sync(){const f=F();if(!f)return;const E=f.elements,two=/2인/.test(E.product.value)||!!E.m2.value,x=f.querySelector('.xp2');if(x)x.hidden=!two;
+ const u=+E.unpaid.value||0,am=+E.amount.value||0;if(u)part=1;const st=!u&&!part?'0':u&&am&&u===am?'all':'part';
+ f.querySelectorAll('.xpun button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===st));E.unpaid.hidden=st==='0';
+ f.querySelectorAll('[data-act=xcnt]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.n===E.count.value));
+ f.querySelectorAll('[data-act=xpsrc]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===E.src.value.trim()));
+ const s=f.querySelector('.xmore>summary small');if(s){const a=E.start.value||E.date.value,b=E.end.value;s.textContent=[a&&b?`${fmtD(a)} ~ ${fmtD(b)}`:'이용기간',E.memo.value.trim()?'메모 있음':'메모',E.src.value.trim()||'유입경로'].join(' · ')}}
+const later=()=>setTimeout(()=>{try{sync()}catch(e){console.error(e)}},0);
+const _pd=payDlg;payDlg=function(mid,id){const o=_pd.apply(this,arguments);try{const f=$('#dlg #f');if(!f||f.dataset.pf||!f.dataset.sg)return o;const E=f.elements,mo=f.querySelector('.xmore'),pv=$('#paypv'),gl=$('#xsgl');if(!mo||!pv||!gl||!E.m2||!E.start)return o;
+ f.dataset.pf=1;part=0;f.classList.add('xpf');const first=f.querySelector('.three'),box=mk('xpb');first.before(box);
+ /* 앞에 둘 것: 상품 → 횟수 → 금액 → 수단 → 미수 → 결제일·구분 */
+ const cn=f.querySelector('[data-act=xcnt]').parentElement,ccell=cell(E.count),dt=cell(E.date),un=cell(E.unpaid),row=mk('xpr'),amt=mk('xpa'),ty=mk('xpa xpty');
+ [...cn.querySelectorAll('span')].forEach(x=>x.remove());cn.className='xpcn';cn.prepend(E.count);ccell.append(cn);
+ amt.append(cell(E.amount),cell(E.unit));ty.append(dt,cell(E.type));
+ const ch=un.querySelector('.chips');ch.className='xpun';ch.removeAttribute('style');ch.innerHTML='<button type="button" class="chipb" data-act="xunp" data-v="0">없음</button><button type="button" class="chipb" data-act="xunpp" data-v="part">일부</button><button type="button" class="chipb" data-act="xunp" data-v="all">전액</button>';E.unpaid.before(ch);E.unpaid.placeholder='덜 받은 금액';
+ const p2=mk('xp2'),l2=E.m2.previousElementSibling;if(l2&&l2.tagName==='LABEL')p2.append(l2);p2.append(E.m2);
+ box.append(cell(E.product),p2,ccell,amt,cell(E.method),un,ty);
+ /* 처음 오신 분인데 어디서 오셨는지 비어 있으면 한 번에 고르기 */
+ if(!id&&E.type.value==='신규'&&!E.src.value.trim())box.append(mk('xps',`<label>어디서 오셨나요 (선택)</label><div class="chips">${SRC_LIST.filter(x=>x!=='기타').map(x=>`<button type="button" class="chipb" data-act="xpsrc" data-v="${esc(x)}">${esc(x)}</button>`).join('')}</div>`));
+ /* 접어 둘 것: 기간·유입경로·메모 */
+ const per=E.start.closest('.two'),inf=$('#xtinfo').parentElement,sc=cell(E.src),at=mo.querySelector('summary'),hint=[...f.querySelectorAll('.hint')].find(x=>/자동 계산돼요/.test(x.textContent));at.after(per,inf);if(sc&&!mo.contains(sc))mo.append(sc);if(hint)mo.append(hint);
+ mo.open=false;f.querySelectorAll(':scope>.three,:scope>.two').forEach(x=>{if(!x.querySelector('input,select,button'))x.remove()});
+ /* 아래에 붙는 확인 + 저장 */
+ const ac=gl.nextElementSibling,er=$('#err'),ft=mk('xpft');mo.before(pv);f.append(ft);ft.append(er,gl,ac);
+ const h=[...document.querySelectorAll('#dlg .hint')].find(x=>/지난 결제 내용을 불러왔어요/.test(x.textContent));if(h)h.textContent='지난 결제 내용을 불러왔어요. 다른 것만 바꾸세요.';
+ sync()}catch(e){console.error(e)}return o};
+ACT.xunpp=()=>{const f=F();if(!f)return;const E=f.elements;part=1;if(+E.unpaid.value===(+E.amount.value||0))E.unpaid.value='';xPayPv();sync();E.unpaid.focus()};
+const _un=ACT.xunp;ACT.xunp=function(b){part=0;const r=_un.apply(this,arguments);later();return r};
+ACT.xpsrc=b=>{const s=F().elements.src;s.value=s.value.trim()===b.dataset.v?'':b.dataset.v;sync()};
+['click','input','change'].forEach(t=>document.addEventListener(t,()=>{if(F())later()}));
+const st=document.createElement('style');st.textContent=`#dlg .xpf .xpb{display:grid;gap:10px}#dlg .xpf .xpb>div{grid-column:auto!important}#dlg .xpf .xpb>div[hidden],#dlg .xpf input[hidden]{display:none!important}#dlg .xpf .xpb label{margin-top:0}
+#dlg .xpcn{display:grid;grid-template-columns:minmax(64px,1.2fr) repeat(4,1fr);gap:6px;margin:0}#dlg .xpcn input.f{text-align:center;font-weight:700;font-size:18px;padding:0 4px;margin:0;min-height:46px}#dlg .xpcn .chipb{padding:0;min-height:46px;font-size:14.5px}
+#dlg .xpf .chipb[aria-pressed=true]{background:var(--pri);border-color:var(--pri);color:#fff}
+#dlg .xpa{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:10px}#dlg .xpa>div{grid-column:auto!important}#dlg .xpa input[name=amount]{font-size:21px;font-weight:700}#dlg .xpa.xpty{grid-template-columns:1fr 1fr}
+#dlg .xpun{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:0}#dlg .xpun .chipb{min-height:44px}#dlg .xpf input[name=unpaid]{margin-top:6px}
+#dlg .xps .chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0}#dlg .xps .chips::-webkit-scrollbar{display:none}#dlg .xps .chipb{flex:none;min-height:42px;white-space:nowrap}
+#dlg .xpf #paypv{margin:12px 0}#dlg .xpf #paypv .tg{margin:0!important;border:0;background:var(--soft);padding:10px 14px!important}#dlg .xpf #paypv h3{display:none}#dlg .xpf #paypv .tg>div{padding:0!important}#dlg .xpf .xmore{margin-bottom:12px}#dlg .xpf .xmore>summary small{flex:1;min-width:0;margin-left:10px;line-height:1.35}#dlg .xpf .xmore .hint{margin:10px 0}
+#dlg .xpft{position:sticky;bottom:0;z-index:3;background:var(--bg);border-top:1px solid var(--line);padding:10px 0 calc(6px + env(safe-area-inset-bottom));margin-top:4px}#dlg .xpft #xsgl{border:0;border-radius:0;padding:0;margin:0;font-size:15px;line-height:1.5}#dlg .xpft .acts{margin:8px 0 0;padding:0;border:0;position:static}#dlg .xpft .acts [data-act=savePay]{flex:1;margin-left:0;min-height:48px;font-size:17px}#dlg .xpft .err{margin:0 0 6px}#dlg .xpft .err:empty{display:none}@media(max-height:480px){#dlg .xpft{position:static}}`;document.head.appendChild(st);
 })();
 
 /* ===== EXT5: 홈 카드 보이기/숨기기 ===== */
