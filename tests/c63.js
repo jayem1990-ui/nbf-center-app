@@ -1,0 +1,15 @@
+// 매출 탭 맨 위 총 매출 (가짜 자료만)
+const {chromium}=require('playwright');(async()=>{const b=await chromium.launch();let fails=0;const errs=[],ck=(n,ok,x)=>{if(!ok){fails++;console.log('FAIL',n,x===undefined?'':JSON.stringify(x).slice(0,400))}};
+const pg=await (await b.newContext({viewport:{width:360,height:780},timezoneId:'Asia/Seoul'})).newPage();await pg.clock.setFixedTime(new Date('2027-03-10T10:00:00+09:00'));pg.on('pageerror',e=>errs.push(e.message));pg.setDefaultTimeout(6000);await pg.goto('file:///home/user/nbf-center-app/index.html');await pg.waitForTimeout(200);
+const ev=(f,a)=>pg.evaluate(f,a);
+await ev(()=>{D.cfg.gd=0;ACT.tab({dataset:{t:'rev'}})});ck('결제가 없으면 안 보임',!await pg.$('#xtot'));
+await ev(()=>{D.members.push({id:'m',name:'가상',phone:'',status:'진행중',adj:0});const p=(d,a,x)=>D.passes.push({id:uid(),mids:['m'],date:d,start:d,end:'',type:'재등록',product:'PT',count:10,unit:1,amount:a,unpaid:0,method:'이체',...x});p('2025-05-02',10000000);p('2026-02-01',20000000,{unpaid:5000000});p('2026-03-10',1000000);p('2026-12-01',30000000);p('2027-01-05',4000000);p('2027-03-02',123456789);p('2027-03-03',-1000000,{type:'환불',count:0});save();render()});
+const T=await pg.innerText('#xtot');ck('총·올해·작년·이번 달',/187,456,789원/.test(T)&&/올해\s*126,456,789원/.test(T)&&/작년\s*51,000,000원/.test(T)&&/이번 달\s*122,456,789원/.test(T)&&/2025년 5월부터/.test(T),T);
+ck('단추 아래 첫 칸·한 화면 안',await ev(()=>{const t=$('#xtot').getBoundingClientRect(),q=$('#view .big').getBoundingClientRect(),x=$('#view [data-act=xsettle]').getBoundingClientRect();return x.bottom<=t.top&&t.bottom<=q.top&&t.bottom<innerHeight-70}));
+ck('큰 금액도 안 넘침',await ev(()=>[...document.querySelectorAll('#xtot .g b')].every(x=>x.scrollWidth<=x.clientWidth+1)&&document.documentElement.scrollWidth<=innerWidth));
+ck('월별 매출을 더한 값과 같음',await ev(()=>{const y=[2025,2026,2027].map(k=>[...Array(12)].reduce((a,_,i)=>a+xrvD(k+'-'+pad(i+1)).rev,0));return y[0]===1e7&&y[1]===51e6&&y[2]===126456789}));
+const before=await ev(()=>JSON.stringify(D));await pg.click('#xtot');const d=await pg.innerText('#dlg');ck('작년 같은 날까지',/작년 같은 날까지 21,000,000원/.test(d)&&/올해 오늘까지 126,456,789원/.test(d)&&/미수는 들어/.test(d),d);ck('세 해',await ev(()=>document.querySelectorAll('.xty').length)===3);
+await pg.click('.xty summary >> nth=1');await pg.click('[data-act=xtotm][data-mo="2026-12"]');ck('달을 누르면 그 달',await ev(()=>ui.mon==='2026-12'&&!dlg.open));ck('다른 달이어도 총액은 그대로',/187,456,789/.test(await pg.innerText('#xtot')));
+await pg.click('#xtot');await pg.click('[data-act=xtotg]');ck('월별 그래프로',await ev(()=>{const h=[...document.querySelectorAll('#view h3')].find(x=>/월별 매출/.test(x.textContent));return ui.rv==='ana'&&!!h&&!!h.offsetParent&&h.getBoundingClientRect().top<innerHeight}));ck('분석에는 안 나옴',!await pg.$('#xtot'));ck('기록 안 바뀜',await ev(()=>JSON.stringify(D))===before);
+await ev(()=>ACT.xrv({dataset:{v:'sum'}}));await pg.screenshot({path:'/tmp/nbf-shots/tot1.png'});await pg.click('#xtot');await pg.click('.xty summary >> nth=0');await pg.screenshot({path:'/tmp/nbf-shots/tot2.png'});
+console.log('errors',JSON.stringify(errs),'fails',fails);await b.close()})().catch(e=>{console.log('CRASH',e.message);process.exit(1)});
